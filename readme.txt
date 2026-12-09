@@ -2,7 +2,7 @@
 Contributors: enginescript
 Tags: optimization, performance, cleanup
 Requires at least: 7.0
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 2.3.0
 Requires PHP: 8.3
 License: GPLv3 or later
