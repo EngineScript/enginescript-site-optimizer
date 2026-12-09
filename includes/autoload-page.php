@@ -85,6 +85,7 @@ function es_optimizer_autoload_unknown_action(): never {
 	/**
 	 * A custom wp_die() handler may return; the request must still end.
 	 *
+	 * @psalm-suppress UnevaluatedCode A custom wp_die() handler may return.
 	 * @phpstan-ignore deadCode.unreachable (A custom wp_die() handler may return.)
 	 */
 	exit;

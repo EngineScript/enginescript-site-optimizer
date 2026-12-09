@@ -523,6 +523,7 @@ try {
 	/**
 	 * A custom wp_die handler may return; never let core delete files after failure.
 	 *
+	 * @psalm-suppress UnevaluatedCode A returning custom handler must still prevent file deletion.
 	 * @phpstan-ignore deadCode.unreachable (A returning custom handler must still prevent file deletion.)
 	 */
 	exit( 1 );
