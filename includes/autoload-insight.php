@@ -334,31 +334,37 @@ function es_optimizer_autoload_search_sources( array $sources, array $patterns, 
  * @param array{names: array<array-key, array<int, string>>, prefixes: array<array-key, array<int, string>>, parts: array<array-key, array<string, bool>>, checked: array<int, string>} $hits     Hits so far, updated.
  */
 function es_optimizer_autoload_note_hits( string $content, string $key, array $patterns, array &$hits ): void {
-	if ( 0 < (int) preg_match_all( $patterns['names'], $content, $matches ) ) {
-		foreach ( array_unique( $matches[1] ) as $name ) {
-			$hits['names'][ $name ][] = $key;
+	foreach ( es_optimizer_autoload_matches( $patterns['names'], $content ) as $name ) {
+		$hits['names'][ $name ][] = $key;
 
-			if ( es_optimizer_autoload_checks_autoload( $content, $name ) ) {
-				$hits['checked'][] = $name;
-			}
+		if ( es_optimizer_autoload_checks_autoload( $content, $name ) ) {
+			$hits['checked'][] = $name;
 		}
 	}
 
-	$prefix_pattern = $patterns['prefixes'];
-
-	if ( '' !== $prefix_pattern && 0 < (int) preg_match_all( $prefix_pattern, $content, $matches ) ) {
-		foreach ( array_unique( $matches[1] ) as $prefix ) {
-			$hits['prefixes'][ $prefix ][] = $key;
-		}
+	foreach ( es_optimizer_autoload_matches( $patterns['prefixes'], $content ) as $prefix ) {
+		$hits['prefixes'][ $prefix ][] = $key;
 	}
 
-	$part_pattern = $patterns['parts'];
-
-	if ( '' !== $part_pattern && 0 < (int) preg_match_all( $part_pattern, $content, $matches ) ) {
-		foreach ( $matches[1] as $part ) {
-			$hits['parts'][ $key ][ $part ] = true;
-		}
+	foreach ( es_optimizer_autoload_matches( $patterns['parts'], $content ) as $part ) {
+		$hits['parts'][ $key ][ $part ] = true;
 	}
+}
+
+/**
+ * List the distinct strings a search pattern captures in one file.
+ *
+ * @since 2.5.0
+ * @param string $pattern Regular expression with one capture group, or an empty string for none.
+ * @param string $content File contents.
+ * @return array<int, string> Captured strings, each once.
+ */
+function es_optimizer_autoload_matches( string $pattern, string $content ): array {
+	if ( '' === $pattern || 0 === (int) preg_match_all( $pattern, $content, $matches ) ) {
+		return [];
+	}
+
+	return array_values( array_unique( $matches[1] ) );
 }
 
 /**

@@ -3,19 +3,24 @@
  * WooCommerce, in Chromium, Firefox, and WebKit. See tests/e2e/README.md for how to run it.
  * The environment variables are described in tests/e2e/README.md.
  */
-const { chromium, firefox, webkit } = require('@playwright/test');
-const { BASE, OUT, check, wp, php, submitForm, login, axe, pluginLogLines, runEngines, path } = require('./lib.js');
+const { chromium, firefox, webkit } = require( '@playwright/test' );
+const { BASE, check, wp, php, submitForm, axe, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
-const TAB = `${BASE}/wp-admin/options-general.php?page=es-optimizer-settings&tab=postmeta&es_post_type=product`;
+const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=postmeta&es_post_type=product`;
 
-/** The meta keys of a post, by key. */
-function metaOf(id) {
-	return php(`echo wp_json_encode(array_map(fn($v) => $v[0], get_post_meta(${Number(id)})));`);
+/**
+ * Read the meta of a post.
+ *
+ * @param {number} id Post ID.
+ * @return {Object<string, string>} The first value of each meta key, by key.
+ */
+function metaOf( id ) {
+	return php( `echo wp_json_encode(array_map(fn($v) => $v[0], get_post_meta(${ Number( id ) })));` );
 }
 
 /** Put the site back to its fixture state. */
 function reset() {
-	php(`
+	php( `
 		foreach (['es_optimizer_meta_blocked','es_optimizer_meta_recording','es_optimizer_meta_writes','es_test_break_home'] as $o) { delete_option($o); }
 		delete_transient('es_optimizer_meta_scan');
 		foreach (get_posts(['post_type'=>['product','post'],'post_status'=>'any','numberposts'=>-1,'s'=>'E2E']) as $p) { wp_delete_post($p->ID, true); }
@@ -25,239 +30,252 @@ function reset() {
 		update_post_meta($first, 'es_test_breaker', 'needed');
 		update_post_meta($first, '<img src=x onerror=alert(1)>', 'hostile key');
 		echo wp_json_encode(true);
-	`);
+	` );
 }
 
 /** A checksum of every meta row of the existing products, except the edited one and the edit locks. */
 function existingChecksum() {
-	return php(`
+	return php( `
 		global $wpdb;
 		$ids = get_posts(['post_type'=>'product','numberposts'=>-1,'fields'=>'ids','s'=>'Existing product','orderby'=>'ID','order'=>'ASC']);
 		$first = get_posts(['post_type'=>'product','title'=>'Existing product 1','fields'=>'ids'])[0];
 		$ids = array_values(array_diff($ids, [$first]));
 		$rows = $wpdb->get_results("SELECT meta_id, post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id IN (" . implode(',', array_map('intval', $ids)) . ") AND meta_key NOT IN ('_edit_lock','_edit_last') ORDER BY meta_id", ARRAY_A);
-		echo wp_json_encode(['count' => count($rows), 'md5' => md5(wp_json_encode($rows))]);
-	`);
+		echo wp_json_encode(['count' => count($rows), 'sha256' => hash('sha256', wp_json_encode($rows))]);
+	` );
 }
 
-/** Close a WooCommerce tour or notice that would cover the product form. */
-async function clearOverlays(page) {
-	for (const selector of ['.woocommerce-tour-kit-step__dismiss', 'button[aria-label="Close Tour"]', '.components-modal__header button[aria-label="Close"]']) {
-		const button = page.locator(selector).first();
-		if (await button.isVisible().catch(() => false)) {
-			await button.click().catch(() => {});
+/**
+ * Close a WooCommerce tour or notice that would cover the product form.
+ *
+ * @param {import('@playwright/test').Page} page Page with the product form.
+ */
+async function clearOverlays( page ) {
+	for ( const selector of [ '.woocommerce-tour-kit-step__dismiss', 'button[aria-label="Close Tour"]', '.components-modal__header button[aria-label="Close"]' ] ) {
+		const button = page.locator( selector ).first();
+		if ( await button.isVisible().catch( () => false ) ) {
+			await button.click().catch( () => undefined );
 		}
 	}
 }
 
-/** Add a product through the classic product editor and return its ID. */
-async function addProduct(page, title, price) {
-	await page.goto(`${BASE}/wp-admin/post-new.php?post_type=product`);
-	await clearOverlays(page);
-	await page.fill('#title', title);
-	await page.fill('#_regular_price', String(price));
-	await clearOverlays(page);
+/**
+ * Add a product through the classic product editor.
+ *
+ * @param {import('@playwright/test').Page} page  Page to use.
+ * @param {string}                          title Product title.
+ * @param {number}                          price Regular price.
+ * @return {Promise<{id: number, published: string}>} Product ID, and the notices after publishing.
+ */
+async function addProduct( page, title, price ) {
+	await page.goto( `${ BASE }/wp-admin/post-new.php?post_type=product` );
+	await clearOverlays( page );
+	await page.fill( '#title', title );
+	await page.fill( '#_regular_price', String( price ) );
+	await clearOverlays( page );
 	// WordPress posts the form, then redirects to the edit screen with message=6 ("published").
-	await submitForm(page, page.locator('#publish'));
-	const published = (await page.locator('.notice').allInnerTexts()).join(' | ');
-	const id = Number(new URL(page.url()).searchParams.get('post'));
+	await submitForm( page, page.locator( '#publish' ) );
+	const published = ( await page.locator( '.notice' ).allInnerTexts() ).join( ' | ' );
+	const id = Number( new URL( page.url() ).searchParams.get( 'post' ) );
 	return { id, published };
 }
 
-async function tickKeys(page, keys) {
-	for (const key of keys) {
-		await page.locator(`input[name="meta_keys[]"][value="${key}"]`).check();
+async function tickKeys( page, keys ) {
+	for ( const key of keys ) {
+		await page.locator( `input[name="meta_keys[]"][value="${ key }"]` ).check();
 	}
 }
 
-async function submitList(page) {
-	await submitForm(page, page.locator('form:has(input[name="es_optimizer_meta_action"][value="block"]), form:has(input[name="es_optimizer_meta_action"][value="unblock"])').locator('input[type="submit"][name="submit"]'));
-	return page.locator('.notice').first().innerText();
+async function submitList( page ) {
+	await submitForm( page, page.locator( 'form:has(input[name="es_optimizer_meta_action"][value="block"]), form:has(input[name="es_optimizer_meta_action"][value="unblock"])' ).locator( 'input[type="submit"][name="submit"]' ) );
+	return page.locator( '.notice' ).first().innerText();
 }
 
-async function pressButton(page, value) {
-	await submitForm(page, page.locator(`input[type="submit"][value="${value}"]`));
-	return page.locator('.notice').first().innerText();
+async function pressButton( page, value ) {
+	await submitForm( page, page.locator( `input[type="submit"][value="${ value }"]` ) );
+	return page.locator( '.notice' ).first().innerText();
 }
 
 function blocked() {
-	return php(`echo wp_json_encode(get_option('es_optimizer_meta_blocked', []));`);
+	return php( `echo wp_json_encode(get_option('es_optimizer_meta_blocked', []));` );
 }
 
-async function run(engineName, launcher) {
-	const e = engineName;
+// 1. The problem: a brand-new product gets the old theme's fields.
+async function reproduce( { e, page } ) {
+	const baseline = await addProduct( page, `E2E baseline ${ e }`, 5 );
+	check( e, 'Add New publishes a product', /Product published/.test( baseline.published ), baseline.published );
+	const baselineMeta = metaOf( baseline.id );
+	check( e, 'problem reproduced: a new product gets old_subtitle and its companion', 'old_subtitle' in baselineMeta && baselineMeta._old_subtitle === 'field_es_old_subtitle', Object.keys( baselineMeta ) );
+}
+
+// 2. Scan.
+async function scan( { e, page, state } ) {
+	await page.goto( TAB );
+	check( e, 'tab starts unscanned', ( await page.content() ).includes( 'Products have not been scanned yet.' ) );
+	check( e, 'scan notice', ( await pressButton( page, 'Scan Products' ) ).includes( 'The meta keys were scanned.' ) );
+	const subtitleRow = rowOf( page, 'old_subtitle' );
+	const owner = await subtitleRow.locator( '.column-owner' ).innerText();
+	check( e, 'owner: ACF field in the active old theme group', owner.includes( 'ACF field "Subtitle" in the active field group "Old theme product fields"' ), owner );
+	state.groupLink = await subtitleRow.locator( '.column-owner a' ).getAttribute( 'href' );
+	const groupId = php( `echo wp_json_encode(acf_get_field_group('group_es_old_theme')['ID']);` );
+	check( e, 'owner links to the field group', state.groupLink === `${ BASE }/wp-admin/post.php?post=${ groupId }&action=edit`, state.groupLink );
+	check( e, 'a group sub-field maps to its field group', ( await rowOf( page, 'old_box_title' ).locator( '.column-owner' ).innerText() ).includes( 'Old theme product fields' ) );
+	const priceRow = rowOf( page, '_price' );
+	check( e, 'WooCommerce keys are locked, without a checkbox', ( await priceRow.locator( '.column-owner' ).innerText() ).includes( 'WooCommerce (locked)' ) && ( await priceRow.locator( 'input[type="checkbox"]' ).count() ) === 0 );
+	check( e, 'hostile key is shown as text', ( await page.locator( 'img[src="x"]' ).count() ) === 0 && ( await page.content() ).includes( '&lt;img src=x onerror=alert(1)&gt;' ) );
+	await axe( page, e, 'All keys after a scan' );
+}
+
+// 3. Record a real save.
+async function recordSave( { e, page, context } ) {
+	check( e, 'recording started', ( await pressButton( page, 'Record my saves for 15 minutes' ) ).includes( 'Recording started.' ) );
+	const recordedPage = await context.newPage();
+	const recorded = await addProduct( recordedPage, `E2E recorded ${ e }`, 7 );
+	await recordedPage.close();
+	check( e, 'recorded product published', /Product published/.test( recorded.published ) );
+	await page.goto( `${ TAB }&view=recorded` );
+	const recordedSubtitle = await rowOf( page, 'old_subtitle' ).locator( '.column-recorded' ).innerText();
+	check( e, 'recording names the writer of old_subtitle', /Added by Secure Custom Fields \(active plugin\)/.test( recordedSubtitle ), recordedSubtitle );
+	const recordedPrice = await rowOf( page, '_price' ).locator( '.column-recorded' ).innerText();
+	check( e, 'recording names WooCommerce for _price', /WooCommerce \(active plugin\)/.test( recordedPrice ), recordedPrice );
+	check( e, 'recorded list leaves out keys nothing wrote', ( await page.locator( 'code', { hasText: /^es_test_breaker$/ } ).count() ) === 0 );
+	await axe( page, e, 'Written by the recorded saves' );
+	check( e, 'recording stopped', ( await pressButton( page, 'Stop recording' ) ).includes( 'Recording stopped.' ) );
+}
+
+// 4. Keys an active field group writes are held back until confirmed.
+async function blockWithConfirmation( { e, page } ) {
+	await page.goto( TAB );
+	await tickKeys( page, [ 'old_subtitle', 'old_badge' ] );
+	const held = await submitList( page );
+	check( e, 'without confirmation, active keys are held back', held.includes( 'were not blocked because active plugins, themes, or ACF field groups write them' ), held );
+	check( e, 'nothing blocked yet', JSON.stringify( blocked() ) === '[]', blocked() );
+
+	await tickKeys( page, [ 'old_subtitle', 'old_badge' ] );
+	await page.locator( '#es-optimizer-confirm-active' ).check();
+	const done = await submitList( page );
+	check( e, 'confirmed: 4 keys blocked, with their companions', done.includes( '4 keys are blocked' ), done );
+	check( e, 'the site check passed through the second server', done.includes( 'still load.' ), done );
+	check( e, 'block list holds the keys and their companions', JSON.stringify( [ ...( blocked().product || [] ) ].sort() ) === JSON.stringify( [ '_old_badge', '_old_subtitle', 'old_badge', 'old_subtitle' ] ), blocked() );
+}
+
+// 5. New products made every way leave out the blocked keys and keep the rest.
+async function newProductsLeaveOutBlockedKeys( { e, page } ) {
+	const after = await addProduct( page, `E2E after block ${ e }`, 9 );
+	check( e, 'Add New still publishes', /Product published/.test( after.published ), after.published );
+	const afterMeta = metaOf( after.id );
+	check( e, 'classic editor: blocked keys absent', [ 'old_subtitle', '_old_subtitle', 'old_badge', '_old_badge' ].every( ( key ) => ! ( key in afterMeta ) ), Object.keys( afterMeta ) );
+	check( e, 'classic editor: other keys kept', afterMeta._price === '9' && 'old_specs' in afterMeta && 'old_box_title' in afterMeta, afterMeta );
+
+	const restOut = wp( 'wc', 'product', 'create', '--user=admin', `--name=E2E rest ${ e }`, '--regular_price=3', '--meta_data=[{"key":"old_subtitle","value":"via REST"},{"key":"es_e2e_free","value":"kept"}]', '--porcelain' );
+	const restId = Number( restOut.split( '\n' ).pop() );
+	const restMeta = metaOf( restId );
+	check( e, 'WooCommerce REST (wp wc product create) succeeds', restId > 0, restOut );
+	check( e, 'REST: blocked key absent, other meta kept', ! ( 'old_subtitle' in restMeta ) && restMeta.es_e2e_free === 'kept', restMeta );
+
+	const source = php( `echo wp_json_encode(get_posts(['post_type'=>'product','title'=>'Existing product 2','fields'=>'ids'])[0]);` );
+	const duplicate = php( `$d = (new WC_Admin_Duplicate_Product())->product_duplicate(wc_get_product(${ source })); wp_update_post(['ID'=>$d->get_id(),'post_title'=>'E2E duplicate ${ e }']); echo wp_json_encode($d->get_id());` );
+	const duplicateMeta = metaOf( duplicate );
+	check( e, 'duplicate: blocked keys are not copied, others are', ! ( 'old_subtitle' in duplicateMeta ) && duplicateMeta.old_specs_0_spec === 'Spec 2', duplicateMeta );
+}
+
+// 6. An existing product still updates a blocked key it already has.
+async function existingProductUpdates( { e, page } ) {
+	const first = php( `echo wp_json_encode(get_posts(['post_type'=>'product','title'=>'Existing product 1','fields'=>'ids'])[0]);` );
+	await page.goto( `${ BASE }/wp-admin/post.php?post=${ first }&action=edit` );
+	await clearOverlays( page );
+	await page.fill( '#acf-field_es_old_subtitle', `Edited in ${ e }` );
+	await submitForm( page, page.locator( '#publish' ) );
+	check( e, 'existing product: blocked key still updates', metaOf( first ).old_subtitle === `Edited in ${ e }`, metaOf( first ).old_subtitle );
+}
+
+// 7. A block editor save (REST) succeeds with a key blocked for posts.
+async function blockEditorSave( { e, page } ) {
+	php( `es_optimizer_meta_block('post', ['es_e2e_post_key']); echo wp_json_encode(true);` );
+	await page.goto( `${ BASE }/wp-admin/post-new.php` );
+	await page.waitForFunction( () => globalThis.wp?.data?.select( 'core/editor' ), null, { timeout: 60000 } );
+	await page.evaluate( () => {
+		globalThis.wp.data.dispatch( 'core/preferences' ).set( 'core/edit-post', 'welcomeGuide', false );
+		globalThis.wp.data.dispatch( 'core/editor' ).editPost( { title: 'E2E block editor post', meta: {} } );
+	} );
+	const saved = await page.evaluate( async () => {
+		try {
+			await globalThis.wp.data.dispatch( 'core/editor' ).editPost( { status: 'publish' } );
+			await globalThis.wp.data.dispatch( 'core/editor' ).savePost();
+			const errors = globalThis.wp.data.select( 'core/notices' ).getNotices().filter( ( n ) => n.status === 'error' ).map( ( n ) => n.content );
+			return { id: globalThis.wp.data.select( 'core/editor' ).getCurrentPostId(), status: globalThis.wp.data.select( 'core/editor' ).getEditedPostAttribute( 'status' ), errors };
+		} catch ( error ) {
+			return { error: String( error ) };
+		}
+	} );
+	check( e, 'block editor publishes without an error', saved.status === 'publish' && saved.errors?.length === 0, saved );
+}
+
+// 8. The check undoes a block that breaks a page. 9. Keyboard: Space on a focused checkbox toggles it.
+async function breakingBlockAndKeyboard( { e, page } ) {
+	await page.goto( TAB );
+	// The breaker must-use plugin is named after the key, so the key counts as written by active code.
+	await tickKeys( page, [ 'es_test_breaker' ] );
+	await page.locator( '#es-optimizer-confirm-active' ).check();
+	const undone = await submitList( page );
+	check( e, 'a failing "Add New" screen undoes the block', undone.includes( 'a page answered with a server error, so the change was undone: 1 key can be added again.' ), undone );
+	check( e, 'the breaker key is not blocked afterwards', ! ( blocked().product || [] ).includes( 'es_test_breaker' ), blocked() );
+
+	const box = page.locator( 'input[name="meta_keys[]"]' ).first();
+	await box.focus();
+	await page.keyboard.press( 'Space' );
+	check( e, 'keyboard: Space toggles a row checkbox', await box.isChecked() );
+}
+
+// 10. Unblock everything from the Blocked list, with the select-all box.
+async function unblockAll( { e, page } ) {
+	await page.goto( `${ TAB }&view=blocked` );
+	await axe( page, e, 'Blocked' );
+	const boxes = page.locator( 'input[name="meta_keys[]"]' );
+	const blockedCount = await boxes.count();
+	await page.locator( '#es-optimizer-meta-select-all' ).check();
+	if ( ( await page.locator( 'input[name="meta_keys[]"]:checked' ).count() ) !== blockedCount ) {
+		// Without core's list-table script on this screen, tick each box.
+		for ( const each of await boxes.all() ) {
+			await each.check();
+		}
+	}
+	const lifted = await submitList( page );
+	check( e, 'unblock lifts all 4 keys', lifted.includes( '4 keys can be added to new posts again.' ), lifted );
+	check( e, 'block list for products is empty', ! blocked().product, blocked() );
+	const again = await addProduct( page, `E2E after unblock ${ e }`, 11 );
+	check( e, 'after unblock, new products get the keys again', 'old_subtitle' in metaOf( again.id ) );
+}
+
+// 11. The recommended fix: deactivating the field group stops its fields on new products.
+async function deactivateFieldGroup( { e, page, state } ) {
+	await page.goto( state.groupLink );
+	check( e, 'the link opens the field group editor', ( await page.content() ).includes( 'Old theme product fields' ) );
+	php( `$g = acf_get_field_group('group_es_old_theme'); $g['active'] = false; acf_update_field_group($g); echo wp_json_encode(true);` );
+	const inactive = await addProduct( page, `E2E group off ${ e }`, 12 );
+	const inactiveMeta = metaOf( inactive.id );
+	check( e, 'with the group inactive, a new product gets none of its fields', ! Object.keys( inactiveMeta ).some( ( key ) => /^_?old_/.test( key ) ), Object.keys( inactiveMeta ) );
+}
+
+const STEPS = [ reproduce, scan, recordSave, blockWithConfirmation, newProductsLeaveOutBlockedKeys, existingProductUpdates, blockEditorSave, breakingBlockAndKeyboard, unblockAll, deactivateFieldGroup ];
+
+async function run( e, launcher ) {
 	reset();
 	const before = existingChecksum();
-	const browser = await launcher.launch();
-	const context = await browser.newContext();
-	const page = await context.newPage();
-	let dialogs = 0;
-	page.on('dialog', async (dialog) => {
-		dialogs++;
-		await dialog.dismiss();
-	});
-
-	try {
-		await login(page);
-
-		// 1. The problem: a brand-new product gets the old theme's fields.
-		const baseline = await addProduct(page, `E2E baseline ${e}`, 5);
-		check(e, 'Add New publishes a product', /Product published/.test(baseline.published), baseline.published);
-		const baselineMeta = metaOf(baseline.id);
-		check(e, 'problem reproduced: a new product gets old_subtitle and its companion', 'old_subtitle' in baselineMeta && baselineMeta._old_subtitle === 'field_es_old_subtitle', Object.keys(baselineMeta));
-
-		// 2. Scan.
-		await page.goto(TAB);
-		check(e, 'tab starts unscanned', (await page.content()).includes('Products have not been scanned yet.'));
-		check(e, 'scan notice', (await pressButton(page, 'Scan Products')).includes('The meta keys were scanned.'));
-		const subtitleRow = page.locator('tr', { has: page.locator('code', { hasText: /^old_subtitle$/ }) });
-		const owner = await subtitleRow.locator('.column-owner').innerText();
-		check(e, 'owner: ACF field in the active old theme group', owner.includes('ACF field "Subtitle" in the active field group "Old theme product fields"'), owner);
-		const groupLink = await subtitleRow.locator('.column-owner a').getAttribute('href');
-		const groupId = php(`echo wp_json_encode(acf_get_field_group('group_es_old_theme')['ID']);`);
-		check(e, 'owner links to the field group', groupLink === `${BASE}/wp-admin/post.php?post=${groupId}&action=edit`, groupLink);
-		const specRow = page.locator('tr', { has: page.locator('code', { hasText: /^old_box_title$/ }) });
-		check(e, 'a group sub-field maps to its field group', (await specRow.locator('.column-owner').innerText()).includes('Old theme product fields'));
-		const priceRow = page.locator('tr', { has: page.locator('code', { hasText: /^_price$/ }) });
-		check(e, 'WooCommerce keys are locked, without a checkbox', (await priceRow.locator('.column-owner').innerText()).includes('WooCommerce (locked)') && (await priceRow.locator('input[type="checkbox"]').count()) === 0);
-		check(e, 'hostile key is shown as text', (await page.locator('img[src="x"]').count()) === 0 && (await page.content()).includes('&lt;img src=x onerror=alert(1)&gt;'));
-		await axe(page, e, 'All keys after a scan');
-
-		// 3. Record a real save.
-		check(e, 'recording started', (await pressButton(page, 'Record my saves for 15 minutes')).includes('Recording started.'));
-		const recordedPage = await context.newPage();
-		const recorded = await addProduct(recordedPage, `E2E recorded ${e}`, 7);
-		await recordedPage.close();
-		check(e, 'recorded product published', /Product published/.test(recorded.published));
-		await page.goto(`${TAB}&view=recorded`);
-		const recordedSubtitle = await page.locator('tr', { has: page.locator('code', { hasText: /^old_subtitle$/ }) }).locator('.column-recorded').innerText();
-		check(e, 'recording names the writer of old_subtitle', /Added by Secure Custom Fields \(active plugin\)/.test(recordedSubtitle), recordedSubtitle);
-		const recordedPrice = await page.locator('tr', { has: page.locator('code', { hasText: /^_price$/ }) }).locator('.column-recorded').innerText();
-		check(e, 'recording names WooCommerce for _price', /WooCommerce \(active plugin\)/.test(recordedPrice), recordedPrice);
-		check(e, 'recorded list leaves out keys nothing wrote', (await page.locator('code', { hasText: /^es_test_breaker$/ }).count()) === 0);
-		await axe(page, e, 'Written by the recorded saves');
-		check(e, 'recording stopped', (await pressButton(page, 'Stop recording')).includes('Recording stopped.'));
-
-		// 4. Keys an active field group writes are held back until confirmed.
-		await page.goto(TAB);
-		await tickKeys(page, ['old_subtitle', 'old_badge']);
-		const held = await submitList(page);
-		check(e, 'without confirmation, active keys are held back', held.includes('were not blocked because active plugins, themes, or ACF field groups write them'), held);
-		check(e, 'nothing blocked yet', JSON.stringify(blocked()) === '[]', blocked());
-
-		await tickKeys(page, ['old_subtitle', 'old_badge']);
-		await page.locator('#es-optimizer-confirm-active').check();
-		const done = await submitList(page);
-		check(e, 'confirmed: 4 keys blocked, with their companions', done.includes('4 keys are blocked'), done);
-		check(e, 'the site check passed through the second server', done.includes('still load.'), done);
-		check(e, 'block list holds the keys and their companions', JSON.stringify([...(blocked().product || [])].sort()) === JSON.stringify(['_old_badge', '_old_subtitle', 'old_badge', 'old_subtitle']), blocked());
-
-		// 5. New products made every way leave out the blocked keys and keep the rest.
-		const after = await addProduct(page, `E2E after block ${e}`, 9);
-		check(e, 'Add New still publishes', /Product published/.test(after.published), after.published);
-		const afterMeta = metaOf(after.id);
-		check(e, 'classic editor: blocked keys absent', !('old_subtitle' in afterMeta) && !('_old_subtitle' in afterMeta) && !('old_badge' in afterMeta) && !('_old_badge' in afterMeta), Object.keys(afterMeta));
-		check(e, 'classic editor: other keys kept', afterMeta._price === '9' && 'old_specs' in afterMeta && 'old_box_title' in afterMeta, afterMeta);
-
-		const restOut = wp('wc', 'product', 'create', '--user=admin', `--name=E2E rest ${e}`, '--regular_price=3', '--meta_data=[{"key":"old_subtitle","value":"via REST"},{"key":"es_e2e_free","value":"kept"}]', '--porcelain');
-		const restId = Number(restOut.split('\n').pop());
-		const restMeta = metaOf(restId);
-		check(e, 'WooCommerce REST (wp wc product create) succeeds', restId > 0, restOut);
-		check(e, 'REST: blocked key absent, other meta kept', !('old_subtitle' in restMeta) && restMeta.es_e2e_free === 'kept', restMeta);
-
-		const source = php(`echo wp_json_encode(get_posts(['post_type'=>'product','title'=>'Existing product 2','fields'=>'ids'])[0]);`);
-		const duplicate = php(`$d = (new WC_Admin_Duplicate_Product())->product_duplicate(wc_get_product(${source})); wp_update_post(['ID'=>$d->get_id(),'post_title'=>'E2E duplicate ${e}']); echo wp_json_encode($d->get_id());`);
-		const duplicateMeta = metaOf(duplicate);
-		check(e, 'duplicate: blocked keys are not copied, others are', !('old_subtitle' in duplicateMeta) && duplicateMeta.old_specs_0_spec === 'Spec 2', duplicateMeta);
-
-		// 6. An existing product still updates a blocked key it already has.
-		const first = php(`echo wp_json_encode(get_posts(['post_type'=>'product','title'=>'Existing product 1','fields'=>'ids'])[0]);`);
-		await page.goto(`${BASE}/wp-admin/post.php?post=${first}&action=edit`);
-		await clearOverlays(page);
-		await page.fill('#acf-field_es_old_subtitle', `Edited in ${e}`);
-		await submitForm(page, page.locator('#publish'));
-		check(e, 'existing product: blocked key still updates', metaOf(first).old_subtitle === `Edited in ${e}`, metaOf(first).old_subtitle);
-
-		// 7. A block editor save (REST) succeeds with a key blocked for posts.
-		php(`es_optimizer_meta_block('post', ['es_e2e_post_key']); echo wp_json_encode(true);`);
-		await page.goto(`${BASE}/wp-admin/post-new.php`);
-		await page.waitForFunction(() => window.wp?.data?.select('core/editor'), null, { timeout: 60000 });
-		await page.evaluate(() => {
-			window.wp.data.dispatch('core/preferences').set('core/edit-post', 'welcomeGuide', false);
-			window.wp.data.dispatch('core/editor').editPost({ title: 'E2E block editor post', meta: {} });
-		});
-		const saved = await page.evaluate(async () => {
-			try {
-				await window.wp.data.dispatch('core/editor').editPost({ status: 'publish' });
-				await window.wp.data.dispatch('core/editor').savePost();
-				const errors = window.wp.data.select('core/notices').getNotices().filter((n) => n.status === 'error').map((n) => n.content);
-				return { id: window.wp.data.select('core/editor').getCurrentPostId(), status: window.wp.data.select('core/editor').getEditedPostAttribute('status'), errors };
-			} catch (error) {
-				return { error: String(error) };
-			}
-		});
-		check(e, 'block editor publishes without an error', saved.status === 'publish' && saved.errors && saved.errors.length === 0, saved);
-
-		// 8. The check undoes a block that breaks a page.
-		await page.goto(TAB);
-		// The breaker must-use plugin is named after the key, so the key counts as written by active code.
-		await tickKeys(page, ['es_test_breaker']);
-		await page.locator('#es-optimizer-confirm-active').check();
-		const undone = await submitList(page);
-		check(e, 'a failing "Add New" screen undoes the block', undone.includes('a page answered with a server error, so the change was undone: 1 key can be added again.'), undone);
-		check(e, 'the breaker key is not blocked afterwards', !(blocked().product || []).includes('es_test_breaker'), blocked());
-
-		// 9. Keyboard: Space on a focused checkbox toggles it.
-		const box = page.locator('input[name="meta_keys[]"]').first();
-		await box.focus();
-		await page.keyboard.press('Space');
-		check(e, 'keyboard: Space toggles a row checkbox', await box.isChecked());
-
-		// 10. Unblock everything from the Blocked list, with the select-all box.
-		await page.goto(`${TAB}&view=blocked`);
-		await axe(page, e, 'Blocked');
-		const blockedCount = await page.locator('input[name="meta_keys[]"]').count();
-		await page.locator('#es-optimizer-meta-select-all').check();
-		if ((await page.locator('input[name="meta_keys[]"]:checked').count()) !== blockedCount) {
-			// Without core's list-table script on this screen, tick each box.
-			for (const each of await page.locator('input[name="meta_keys[]"]').all()) {
-				await each.check();
-			}
-		}
-		const lifted = await submitList(page);
-		check(e, 'unblock lifts all 4 keys', lifted.includes('4 keys can be added to new posts again.'), lifted);
-		check(e, 'block list for products is empty', !blocked().product, blocked());
-		const again = await addProduct(page, `E2E after unblock ${e}`, 11);
-		check(e, 'after unblock, new products get the keys again', 'old_subtitle' in metaOf(again.id));
-
-		// 11. The recommended fix: deactivating the field group stops its fields on new products.
-		await page.goto(groupLink);
-		check(e, 'the link opens the field group editor', (await page.content()).includes('Old theme product fields'));
-		php(`$g = acf_get_field_group('group_es_old_theme'); $g['active'] = false; acf_update_field_group($g); echo wp_json_encode(true);`);
-		const inactive = await addProduct(page, `E2E group off ${e}`, 12);
-		const inactiveMeta = metaOf(inactive.id);
-		check(e, 'with the group inactive, a new product gets none of its fields', !Object.keys(inactiveMeta).some((key) => /^_?old_/.test(key)), Object.keys(inactiveMeta));
-
-		check(e, 'no script dialog ever opened', dialogs === 0, dialogs);
-	} catch (error) {
-		check(e, 'run completed', false, String(error?.stack ? error.stack : error));
-		await page.screenshot({ path: path.join(OUT, `postmeta-${e}-failure.png`), fullPage: true }).catch(() => {});
-	} finally {
-		await browser.close();
-	}
+	await browse( 'postmeta', e, launcher, STEPS );
 
 	const afterChecksum = existingChecksum();
-	check(e, 'existing products\' meta unchanged (checksum)', before.md5 === afterChecksum.md5 && before.count === afterChecksum.count, { before, after: afterChecksum });
+	check( e, 'existing products\' meta unchanged (checksum)', before.sha256 === afterChecksum.sha256 && before.count === afterChecksum.count, { before, after: afterChecksum } );
 	const pluginLines = pluginLogLines();
-	check(e, 'no PHP notice from the plugin in debug.log', pluginLines.length === 0, pluginLines.slice(0, 3));
+	check( e, 'no PHP notice from the plugin in debug.log', pluginLines.length === 0, pluginLines.slice( 0, 3 ) );
 }
 
 runEngines(
 	'postmeta',
 	[
-		['chromium', chromium],
-		['firefox', firefox],
-		['webkit', webkit],
+		[ 'chromium', chromium ],
+		[ 'firefox', firefox ],
+		[ 'webkit', webkit ],
 	],
 	run,
 	reset,

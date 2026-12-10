@@ -3,119 +3,219 @@
  * See tests/e2e/README.md for the environment variables.
  */
 
-const AxeBuilder = require('@axe-core/playwright').default;
-const { spawn, spawnSync } = require('node:child_process');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
+const AxeBuilder = require( '@axe-core/playwright' ).default;
+const { spawn, spawnSync } = require( 'node:child_process' );
+const fs = require( 'node:fs' );
+const os = require( 'node:os' );
+const path = require( 'node:path' );
 
-function required(name) {
-	const value = process.env[name];
-	if (!value) {
-		console.error(`Set ${name}; see tests/e2e/README.md.`);
-		process.exit(2);
+/**
+ * Read a required environment variable, or stop with a pointer to the README.
+ *
+ * @param {string} name Variable name.
+ * @return {string} Its value.
+ */
+function required( name ) {
+	const value = process.env[ name ];
+	if ( ! value ) {
+		console.error( `Set ${ name }; see tests/e2e/README.md.` );
+		process.exit( 2 );
 	}
 	return value;
 }
 
-const BASE = (process.env.E2E_BASE_URL || 'http://127.0.0.1:8894').replace(/\/$/, '');
-const PASS = required('E2E_ADMIN_PASSWORD');
-const WP_CLI = JSON.parse(required('E2E_WP_CLI'));
+const BASE = ( process.env.E2E_BASE_URL || 'http://127.0.0.1:8894' ).replace( /\/$/, '' );
+const PASS = required( 'E2E_ADMIN_PASSWORD' );
+const WP_CLI = JSON.parse( required( 'E2E_WP_CLI' ) );
 const SERVER_ROOT = process.env.E2E_PHP_SERVER_ROOT || '';
 const OUT = process.env.E2E_OUT || os.tmpdir();
 
 const state = { checks: 0, failures: 0, results: [] };
 
-/** Record one check. */
-function check(engine, label, ok, detail) {
+/**
+ * Record one check and print it.
+ *
+ * @param {string}  engine Browser engine.
+ * @param {string}  label  What the check proves.
+ * @param {boolean} ok     Whether it passed.
+ * @param {unknown} detail What to print when it fails.
+ */
+function check( engine, label, ok, detail ) {
 	state.checks++;
-	if (!ok) {
+	if ( ! ok ) {
 		state.failures++;
 	}
-	const line = `${ok ? 'PASS' : 'FAIL'} [${engine}] ${label}${ok || detail === undefined ? '' : ` :: ${JSON.stringify(detail).slice(0, 400)}`}`;
-	state.results.push(line);
-	console.log(line);
+	const line = `${ ok ? 'PASS' : 'FAIL' } [${ engine }] ${ label }${ ok || detail === undefined ? '' : ` :: ${ JSON.stringify( detail ).slice( 0, 400 ) }` }`;
+	state.results.push( line );
+	console.log( line );
 }
 
-/** Run WP-CLI on the site and return its standard output. */
-function wp(...args) {
-	const run = spawnSync(WP_CLI[0], [...WP_CLI.slice(1), ...args], { encoding: 'utf8' });
-	return (run.stdout || '').split('\n').filter((line) => !/Deprecated|_load_textdomain|^Notice/.test(line)).join('\n').trim();
+/**
+ * Run WP-CLI on the site.
+ *
+ * @param {...string} args WP-CLI arguments.
+ * @return {string} Standard output, without PHP's deprecation lines.
+ */
+function wp( ...args ) {
+	const run = spawnSync( WP_CLI[ 0 ], [ ...WP_CLI.slice( 1 ), ...args ], { encoding: 'utf8' } );
+	return ( run.stdout || '' ).split( '\n' ).filter( ( line ) => ! /Deprecated|_load_textdomain|^Notice/.test( line ) ).join( '\n' ).trim();
 }
 
-/** Evaluate PHP on the site and parse the JSON it prints last. */
-function php(code) {
-	const out = wp('eval', code);
+/**
+ * Evaluate PHP on the site.
+ *
+ * @param {string} code PHP code that prints JSON on its last line.
+ * @return {unknown} The parsed JSON, or { error } with the output when it is not JSON.
+ */
+function php( code ) {
+	const out = wp( 'eval', code );
 	try {
-		return JSON.parse(out.split('\n').pop());
+		return JSON.parse( out.split( '\n' ).pop() );
 	} catch {
 		return { error: out };
 	}
 }
 
-/** Serve a local WordPress folder with PHP's built-in server on the site's port and the next one. */
+/**
+ * Serve a local WordPress folder with PHP's built-in server on the site's port and the next one.
+ *
+ * @return {import('node:child_process').ChildProcess[]} The servers, none without E2E_PHP_SERVER_ROOT.
+ */
 function startServers() {
-	if (!SERVER_ROOT) {
+	if ( ! SERVER_ROOT ) {
 		return [];
 	}
-	const port = Number(new URL(BASE).port || 80);
-	return [port, port + 1].map((each) => spawn('php', ['-d', 'error_reporting=E_ALL&~E_DEPRECATED', '-S', `127.0.0.1:${each}`, '-t', SERVER_ROOT], { stdio: 'ignore' }));
+	const port = Number( new URL( BASE ).port || 80 );
+	return [ port, port + 1 ].map( ( each ) => spawn( 'php', [ '-d', 'error_reporting=E_ALL&~E_DEPRECATED', '-S', `127.0.0.1:${ each }`, '-t', SERVER_ROOT ], { stdio: 'ignore' } ) );
 }
 
-/** Submit a form and wait until the next page has loaded: a new document, not the old one. */
-async function submitForm(page, button) {
-	const origin = await page.evaluate(() => performance.timeOrigin);
+/**
+ * Submit a form and wait until the next page has loaded: a new document, not the old one.
+ *
+ * @param {import('@playwright/test').Page}    page   Page with the form.
+ * @param {import('@playwright/test').Locator} button Submit button.
+ */
+async function submitForm( page, button ) {
+	const origin = await page.evaluate( () => performance.timeOrigin );
 	await button.click();
-	await page.waitForFunction((before) => performance.timeOrigin !== before && document.readyState === 'complete', origin, { timeout: 120000, polling: 250 });
+	await page.waitForFunction( ( before ) => performance.timeOrigin !== before && document.readyState === 'complete', origin, { timeout: 120000, polling: 250 } );
 }
 
-async function login(page) {
-	await page.goto(`${BASE}/wp-login.php`);
-	await page.fill('#user_login', 'admin');
-	await page.fill('#user_pass', PASS);
-	await submitForm(page, page.locator('#wp-submit'));
+/**
+ * Log in as the site's administrator.
+ *
+ * @param {import('@playwright/test').Page} page Page to log in with.
+ */
+async function login( page ) {
+	await page.goto( `${ BASE }/wp-login.php` );
+	await page.fill( '#user_login', 'admin' );
+	await page.fill( '#user_pass', PASS );
+	await submitForm( page, page.locator( '#wp-submit' ) );
 }
 
 /**
  * Check a screen of the plugin with axe-core, limited to the plugin's own markup: the screen's
  * .wrap, or the first element a Playwright selector finds (such as a row on the Plugins screen).
+ *
+ * @param {import('@playwright/test').Page} page     Page to check.
+ * @param {string}                          engine   Browser engine.
+ * @param {string}                          label    Name of the screen in the results.
+ * @param {string}                          selector Playwright selector, or empty for the .wrap.
  */
-async function axe(page, engine, label, selector = '') {
+async function axe( page, engine, label, selector = '' ) {
 	let target = '#wpbody-content .wrap';
-	if (selector) {
-		await page.locator(selector).first().evaluate((node) => node.setAttribute('data-e2e-axe', '1'));
+	if ( selector ) {
+		await page.locator( selector ).first().evaluate( ( node ) => node.setAttribute( 'data-e2e-axe', '1' ) );
 		target = '[data-e2e-axe="1"]';
 	}
-	const result = await new AxeBuilder({ page }).include(target).analyze();
-	check(engine, `axe: ${label}`, result.violations.length === 0, result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`));
+	const result = await new AxeBuilder( { page } ).include( target ).analyze();
+	check( engine, `axe: ${ label }`, result.violations.length === 0, result.violations.map( ( v ) => `${ v.id }: ${ v.nodes.map( ( n ) => n.target.join( ' ' ) ).join( ', ' ) }` ) );
 }
 
-/** The plugin's lines in the site's debug.log. */
-function pluginLogLines() {
-	const log = wp('eval', "$f = WP_CONTENT_DIR . '/debug.log'; echo file_exists($f) ? file_get_contents($f) : '';");
-	return log.split('\n').filter((line) => /enginescript-site-optimizer/.test(line) && !/wp-cli\.phar/.test(line));
+/**
+ * Find the table row whose code cell reads exactly this text.
+ *
+ * @param {import('@playwright/test').Page} page Page with the table.
+ * @param {string}                          text Option name or meta key.
+ * @return {import('@playwright/test').Locator} The row.
+ */
+function rowOf( page, text ) {
+	return page.locator( `tr:has(code:text-is(${ JSON.stringify( text ) }))` );
 }
 
-/** Run each engine (or the one named on the command line), then report and exit. */
-async function runEngines(name, engines, run, after) {
-	const servers = startServers();
-	await new Promise((resolve) => setTimeout(resolve, servers.length > 0 ? 1500 : 0));
+/**
+ * Open a browser, log in, and run each step in turn with { e, page, context, state }. A step that
+ * throws ends the run as one failed check, with a screenshot; a script dialog counts as a failure.
+ *
+ * @param {string}                                 name     Test name, for the screenshot file.
+ * @param {string}                                 e        Browser engine.
+ * @param {import('@playwright/test').BrowserType} launcher Playwright launcher for the engine.
+ * @param {Array<function(Object): Promise<void>>} steps    Steps, in order.
+ * @param {Object}                                 shared   Values the steps pass on to later steps.
+ */
+async function browse( name, e, launcher, steps, shared = {} ) {
+	const browser = await launcher.launch();
+	const context = await browser.newContext();
+	const page = await context.newPage();
+	let dialogs = 0;
+	page.on( 'dialog', async ( dialog ) => {
+		dialogs++;
+		await dialog.dismiss();
+	} );
+
 	try {
-		const only = process.argv[2];
-		for (const [engine, launcher] of engines) {
-			if (!only || only === engine) {
-				await run(engine, launcher);
+		await login( page );
+		for ( const step of steps ) {
+			await step( { e, page, context, state: shared } );
+		}
+		check( e, 'no script dialog ever opened', dialogs === 0, dialogs );
+	} catch ( error ) {
+		check( e, 'run completed', false, String( error?.stack || error ) );
+		await page.screenshot( { path: path.join( OUT, `${ name }-${ e }-failure.png` ), fullPage: true } ).catch( () => undefined );
+	} finally {
+		await browser.close();
+	}
+}
+
+/**
+ * Read the plugin's lines in the site's debug.log.
+ *
+ * @return {string[]} Lines that name the plugin, apart from WP-CLI's own.
+ */
+function pluginLogLines() {
+	const log = wp( 'eval', "$f = WP_CONTENT_DIR . '/debug.log'; echo file_exists($f) ? file_get_contents($f) : '';" );
+	return log.split( '\n' ).filter( ( line ) => /enginescript-site-optimizer/.test( line ) && ! /wp-cli\.phar/.test( line ) );
+}
+
+/**
+ * Run each engine (or the one named on the command line), then report and exit.
+ *
+ * @param {string}                                                                  name    Test name, for the results file.
+ * @param {Array<[string, import('@playwright/test').BrowserType]>}                 engines Engines and their launchers.
+ * @param {function(string, import('@playwright/test').BrowserType): Promise<void>} run     Runs the test in one engine.
+ * @param {function(): void}                                                        after   Puts the site back at the end.
+ */
+async function runEngines( name, engines, run, after ) {
+	const servers = startServers();
+	await new Promise( ( resolve ) => setTimeout( resolve, servers.length > 0 ? 1500 : 0 ) );
+	try {
+		const only = process.argv[ 2 ];
+		for ( const [ engine, launcher ] of engines ) {
+			if ( ! only || only === engine ) {
+				await run( engine, launcher );
 			}
 		}
 	} finally {
-		for (const server of servers) {
+		for ( const server of servers ) {
 			server.kill();
 		}
 		after();
 	}
-	console.log(`\n${state.checks - state.failures} of ${state.checks} checks passed.`);
-	fs.writeFileSync(path.join(OUT, `${name}-browser-results.txt`), `${state.results.join('\n')}\n`);
-	process.exit(state.failures === 0 ? 0 : 1);
+	console.log( `\n${ state.checks - state.failures } of ${ state.checks } checks passed.` );
+	// The folder is E2E_OUT, set by whoever runs the test, and the name is one of the two test names.
+	// nosemgrep: javascript_pathtraversal_rule-non-literal-fs-filename, gitlab.eslint.detect-non-literal-fs-filename
+	fs.writeFileSync( path.join( OUT, `${ name }-browser-results.txt` ), `${ state.results.join( '\n' ) }\n` );
+	process.exit( state.failures === 0 ? 0 : 1 );
 }
 
-module.exports = { BASE, OUT, check, wp, php, submitForm, login, axe, pluginLogLines, runEngines, path };
+module.exports = { BASE, check, wp, php, submitForm, axe, rowOf, browse, pluginLogLines, runEngines };

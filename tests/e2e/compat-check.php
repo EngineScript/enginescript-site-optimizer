@@ -15,8 +15,8 @@ $check = static function ( string $label, bool $ok, $detail = null ) use ( &$fai
 	WP_CLI::log( ( $ok ? 'PASS ' : 'FAIL ' ) . $label . ( $ok || null === $detail ? '' : ' :: ' . wp_json_encode( $detail ) ) );
 };
 $flag = static fn ( string $name ) => $wpdb->get_var( $wpdb->prepare( 'SELECT autoload FROM ' . $wpdb->options . ' WHERE option_name = %s', $name ) );
-$options_checksum = static fn () => md5( wp_json_encode( $wpdb->get_results( 'SELECT option_name, option_value FROM ' . $wpdb->options . " WHERE option_name NOT LIKE '%transient%' AND option_name NOT LIKE 'es_optimizer_%' AND option_name <> 'cron' ORDER BY option_name", ARRAY_A ) ) );
-$meta_checksum = static fn () => md5( wp_json_encode( $wpdb->get_results( 'SELECT meta_id, post_id, meta_key, meta_value FROM ' . $wpdb->postmeta . ' ORDER BY meta_id', ARRAY_A ) ) );
+$options_checksum = static fn () => hash( 'sha256', wp_json_encode( $wpdb->get_results( 'SELECT option_name, option_value FROM ' . $wpdb->options . " WHERE option_name NOT LIKE '%transient%' AND option_name NOT LIKE 'es_optimizer_%' AND option_name <> 'cron' ORDER BY option_name", ARRAY_A ) ) );
+$meta_checksum = static fn () => hash( 'sha256', wp_json_encode( $wpdb->get_results( 'SELECT meta_id, post_id, meta_key, meta_value FROM ' . $wpdb->postmeta . ' ORDER BY meta_id', ARRAY_A ) ) );
 
 // ---------- Autoload ----------
 $names = [ 'es_s_on' => 'on', 'es_s_auto' => 'auto', 'es_s_auto_on' => 'auto-on', 'es_s_yes' => 'yes', 'es_s_pct%_x' => 'on', "es_s_quote'\"" => 'on', 'es_s_ü' => 'on' ];

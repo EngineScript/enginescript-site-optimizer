@@ -493,24 +493,37 @@ function es_optimizer_meta_acf_posts( array $field_keys ): array {
 
 	// Fields nest inside repeaters, groups, and flexible content: walk up at most five levels to reach each group.
 	for ( $level = 0; $level < 6 && [] !== $rows; $level++ ) {
-		$parents = [];
-
-		foreach ( $rows as $post ) {
-			$posts[ '#' . $post['id'] ] = $post;
-
-			if ( 0 === $level ) {
-				$posts[ $post['name'] ] = $post;
-			}
-
-			if ( 'acf-field' === $post['type'] && $post['parent'] > 0 && ! isset( $posts[ '#' . $post['parent'] ] ) ) {
-				$parents[ $post['parent'] ] = $post['parent'];
-			}
-		}
-
-		$rows = es_optimizer_meta_acf_rows( $database, 'ID', array_values( $parents ) );
+		$rows = es_optimizer_meta_acf_rows( $database, 'ID', es_optimizer_meta_note_acf_posts( $rows, 0 === $level, $posts ) );
 	}
 
 	return $posts;
+}
+
+/**
+ * Keep one level of ACF posts, and list the parent fields not read yet.
+ *
+ * @since 2.5.0
+ * @param array<int, array{id: int, name: string, title: string, parent: int, type: string, status: string}>    $rows    Posts of this level.
+ * @param bool                                                                                                  $by_name Whether to keep the posts by field key as well, for the first level.
+ * @param array<string, array{id: int, name: string, title: string, parent: int, type: string, status: string}> $posts   Posts kept so far, updated.
+ * @return array<int, int> IDs of the parents to read next.
+ */
+function es_optimizer_meta_note_acf_posts( array $rows, bool $by_name, array &$posts ): array {
+	$parents = [];
+
+	foreach ( $rows as $post ) {
+		$posts[ '#' . $post['id'] ] = $post;
+
+		if ( $by_name ) {
+			$posts[ $post['name'] ] = $post;
+		}
+
+		if ( 'acf-field' === $post['type'] && $post['parent'] > 0 && ! isset( $posts[ '#' . $post['parent'] ] ) ) {
+			$parents[ $post['parent'] ] = $post['parent'];
+		}
+	}
+
+	return array_values( $parents );
 }
 
 /**

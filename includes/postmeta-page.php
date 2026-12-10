@@ -395,38 +395,50 @@ function es_optimizer_meta_get_result_lines( array $result ): array {
 		];
 	}
 
-	$changed = $result['changed'];
-	$lines   = [];
-
-	if ( $changed > 0 && 'failed' !== $result['check'] ) {
-		$lines[] = sprintf(
-			'unblock' === $result['action']
-				/* translators: %d: Number of keys. */
-				? _n( '%d key can be added to new posts again.', '%d keys can be added to new posts again.', $changed, 'enginescript-site-optimizer' )
-				/* translators: %d: Number of keys. */
-				: _n( '%d key is blocked: it is no longer added to posts that do not have it. Existing values are unchanged.', '%d keys are blocked: they are no longer added to posts that do not have them. Existing values are unchanged.', $changed, 'enginescript-site-optimizer' ),
-			$changed
-		);
-	}
-
-	$check = es_optimizer_meta_get_check_message( $result['check'], $result['undone'] );
-
-	if ( '' !== $check ) {
-		$lines[] = $check;
-	}
+	// Both messages are full sentences or empty, so array_filter() drops only the empty ones.
+	$lines = array_filter(
+		[
+			es_optimizer_meta_get_changed_message( $result ),
+			es_optimizer_meta_get_check_message( $result['check'], $result['undone'] ),
+		]
+	);
 
 	foreach ( $result['skipped'] as $reason => $count ) {
 		$lines[] = es_optimizer_meta_get_skip_message( $reason, $count );
 	}
 
 	return [
-		'lines' => [] === $lines ? [ __( 'Nothing was selected, so nothing was changed.', 'enginescript-site-optimizer' ) ] : $lines,
+		'lines' => [] === $lines ? [ __( 'Nothing was selected, so nothing was changed.', 'enginescript-site-optimizer' ) ] : array_values( $lines ),
 		'type'  => match ( true ) {
 			'failed' === $result['check'] => 'error',
-			0 === $changed || count( $lines ) > 1 => 'warning',
+			0 === $result['changed'] || count( $lines ) > 1 => 'warning',
 			default => 'success',
 		},
 	];
+}
+
+/**
+ * Say how many keys an action blocked or unblocked.
+ *
+ * @since 2.5.0
+ * @param array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string} $result Result of the action.
+ * @return string Message, or an empty string when nothing changed or the check failed and the change was undone.
+ */
+function es_optimizer_meta_get_changed_message( array $result ): string {
+	$changed = $result['changed'];
+
+	if ( $changed < 1 || 'failed' === $result['check'] ) {
+		return '';
+	}
+
+	return sprintf(
+		'unblock' === $result['action']
+			/* translators: %d: Number of keys. */
+			? _n( '%d key can be added to new posts again.', '%d keys can be added to new posts again.', $changed, 'enginescript-site-optimizer' )
+			/* translators: %d: Number of keys. */
+			: _n( '%d key is blocked: it is no longer added to posts that do not have it. Existing values are unchanged.', '%d keys are blocked: they are no longer added to posts that do not have them. Existing values are unchanged.', $changed, 'enginescript-site-optimizer' ),
+		$changed
+	);
 }
 
 /**
@@ -537,7 +549,7 @@ function es_optimizer_meta_read_view( array $types ): array {
 		'view'      => in_array( $view, [ 'recorded', 'blocked' ], true ) ? $view : 'all',
 		'paged'     => isset( $_GET['paged'] ) && is_string( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1,
 		'search'    => isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ) : '',
-		'find'      => isset( $_GET['es_find'] ) && is_string( $_GET['es_find'] ) && false !== wp_verify_nonce( sanitize_key( wp_unslash( $_GET['es_find'] ) ), 'es_optimizer_meta_find' ),
+		'find'      => es_optimizer_autoload_read_find( 'es_optimizer_meta_find' ),
 	];
 	// phpcs:enable
 }
@@ -675,7 +687,7 @@ function es_optimizer_meta_render_recording_panel( string $post_type, array $wri
  * @param string $post_type Post type shown.
  */
 function es_optimizer_meta_render_action_button( string $action, string $label, string $post_type ): void {
-	echo '<form method="post" action="' . esc_url( es_optimizer_meta_page_url( [ 'es_post_type' => $post_type ] ) ) . '" style="display:inline-block;margin:0 8px 8px 0">';
+	echo '<form method="post" action="' . esc_url( es_optimizer_meta_page_url( [ 'es_post_type' => $post_type ] ) ) . '" style="display:inline-block;margin:0 8px 8px 0">'; /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */
 	wp_nonce_field( 'es_optimizer_meta' );
 	echo '<input type="hidden" name="es_optimizer_meta_action" value="' . esc_attr( $action ) . '" />';
 	echo '<input type="hidden" name="es_post_type" value="' . esc_attr( $post_type ) . '" />';

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10T03:19:34+00:00\n"
+"POT-Creation-Date: 2026-12-10T04:38:24+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -362,20 +362,20 @@ msgid "Lookups are cheap, so a longer list does little harm, but each entry only
 msgstr ""
 
 #: includes/admin.php:333
-#: includes/autoload-page.php:572
-#: includes/postmeta-page.php:553
+#: includes/autoload-page.php:573
+#: includes/postmeta-page.php:565
 msgid "What it does:"
 msgstr ""
 
 #: includes/admin.php:334
-#: includes/autoload-page.php:573
-#: includes/postmeta-page.php:554
+#: includes/autoload-page.php:574
+#: includes/postmeta-page.php:566
 msgid "Effect on your site:"
 msgstr ""
 
 #: includes/admin.php:335
-#: includes/autoload-page.php:574
-#: includes/postmeta-page.php:555
+#: includes/autoload-page.php:575
+#: includes/postmeta-page.php:567
 msgid "Performance:"
 msgstr ""
 
@@ -540,7 +540,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: includes/autoload-page.php:401
-#: includes/postmeta-page.php:423
+#: includes/postmeta-page.php:411
 msgid "Nothing was selected, so nothing was changed."
 msgstr ""
 
@@ -591,230 +591,230 @@ msgstr ""
 msgid "Every page loads all of these options in one query, and with a persistent object cache, such as Redis, they are kept together in one cache entry, which a very large total can push past the cache server's size limit. A smaller total makes that load faster and lighter on memory. Each option you switch off that a page still needs costs that page one extra small query when no persistent object cache is in use. Recording adds a little work to each page while it runs, and the code search reads many files once, when you ask for it."
 msgstr ""
 
-#: includes/autoload-page.php:559
+#: includes/autoload-page.php:560
 msgid "When you delete Site Optimizer, it first loads every option it switched off on every page again, with the setting each one had before. Deactivating the plugin changes nothing."
 msgstr ""
 
-#: includes/autoload-page.php:595
+#: includes/autoload-page.php:596
 msgid "Loaded on every page"
 msgstr ""
 
 #. translators: %d: Number of options switched off by the plugin.
-#: includes/autoload-page.php:597
+#: includes/autoload-page.php:598
 #, php-format
 msgid "Switched off by Site Optimizer (%d)"
 msgstr ""
 
-#: includes/autoload-page.php:601
+#: includes/autoload-page.php:602
 msgid "Autoloaded option lists"
 msgstr ""
 
-#: includes/autoload-page.php:642
+#: includes/autoload-page.php:643
 msgid "A persistent object cache is in use."
 msgstr ""
 
-#: includes/autoload-page.php:643
+#: includes/autoload-page.php:644
 msgid "No persistent object cache is in use."
 msgstr ""
 
 #. translators: 1: Number of options, 2: Total size such as "412 KB", 3: Site Health's limit such as "781 KB".
-#: includes/autoload-page.php:650
+#: includes/autoload-page.php:651
 #, php-format
 msgid "%1$d option is loaded on every page, %2$s in total. WordPress's Site Health check warns above %3$s."
 msgid_plural "%1$d options are loaded on every page, %2$s in total. WordPress's Site Health check warns above %3$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:680
+#: includes/autoload-page.php:681
 msgid "Select all options on this page"
 msgstr ""
 
 #. translators: %s: Option name.
-#: includes/autoload-page.php:706
+#: includes/autoload-page.php:707
 #, php-format
 msgid "Select %s"
 msgstr ""
 
-#: includes/autoload-page.php:763
-#: includes/autoload-page.php:1063
+#: includes/autoload-page.php:764
+#: includes/autoload-page.php:1064
 msgid "Option"
 msgstr ""
 
-#: includes/autoload-page.php:764
-#: includes/autoload-page.php:1064
-#: includes/postmeta-page.php:923
+#: includes/autoload-page.php:765
+#: includes/autoload-page.php:1065
+#: includes/postmeta-page.php:935
 msgid "Size"
 msgstr ""
 
-#: includes/autoload-page.php:765
+#: includes/autoload-page.php:766
 msgid "Autoload setting"
 msgstr ""
 
-#: includes/autoload-page.php:769
+#: includes/autoload-page.php:770
 msgid "Read on"
 msgstr ""
 
-#: includes/autoload-page.php:772
-#: includes/postmeta-page.php:924
+#: includes/autoload-page.php:773
+#: includes/postmeta-page.php:936
 msgid "Probably from"
 msgstr ""
 
-#: includes/autoload-page.php:776
+#: includes/autoload-page.php:777
 msgid "No autoloaded options match."
 msgstr ""
 
-#: includes/autoload-page.php:787
+#: includes/autoload-page.php:788
 msgid "Stop loading the selected options on every page"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages, 3: Number of matching options.
-#: includes/autoload-page.php:792
+#: includes/autoload-page.php:793
 #, php-format
 msgid "Page %1$d of %2$d (%3$d options)."
 msgstr ""
 
-#: includes/autoload-page.php:821
+#: includes/autoload-page.php:822
 msgid "(locked)"
 msgstr ""
 
-#: includes/autoload-page.php:822
+#: includes/autoload-page.php:823
 msgid "(locked: installed code checks whether it is loaded on every page)"
 msgstr ""
 
-#: includes/autoload-page.php:853
+#: includes/autoload-page.php:854
 msgid "No recorded page"
 msgstr ""
 
 #. translators: 1: Pages that read the option, 2: Pages recorded.
-#: includes/autoload-page.php:857
+#: includes/autoload-page.php:858
 #, php-format
 msgid "%1$d of %2$d recorded page"
 msgid_plural "%1$d of %2$d recorded pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:872
+#: includes/autoload-page.php:873
 msgid "Search option names"
 msgstr ""
 
-#: includes/autoload-page.php:874
-#: includes/postmeta-page.php:880
+#: includes/autoload-page.php:875
+#: includes/postmeta-page.php:892
 msgid "Search"
 msgstr ""
 
-#: includes/autoload-page.php:896
+#: includes/autoload-page.php:897
 msgid "Search installed plugins and themes for the options on this page"
 msgstr ""
 
-#: includes/autoload-page.php:897
+#: includes/autoload-page.php:898
 msgid "Reads their PHP files to find which one uses each option name, for up to 20 seconds. Results are kept for a day."
 msgstr ""
 
-#: includes/autoload-page.php:916
+#: includes/autoload-page.php:917
 msgid "The installed plugins and themes were searched for the options on this page."
 msgstr ""
 
-#: includes/autoload-page.php:917
+#: includes/autoload-page.php:918
 msgid "The search stopped after 20 seconds; the options it found are marked. Search again to continue with the rest."
 msgstr ""
 
 #. translators: 1: Time the recording ends, 2: Pages recorded so far.
-#: includes/autoload-page.php:939
+#: includes/autoload-page.php:940
 #, php-format
 msgid "Recording which options pages read until %1$s: %2$d page so far."
 msgid_plural "Recording which options pages read until %1$s: %2$d pages so far."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:945
-#: includes/postmeta-page.php:651
+#: includes/autoload-page.php:946
+#: includes/postmeta-page.php:663
 msgid "Stop recording"
 msgstr ""
 
-#: includes/autoload-page.php:951
+#: includes/autoload-page.php:952
 msgid "Record which options pages read, and which plugin or theme reads each one: while recording, every page loaded on the front end or in the dashboard is noted, at a small cost per page."
 msgstr ""
 
-#: includes/autoload-page.php:952
+#: includes/autoload-page.php:953
 msgid "Record for 10 minutes"
 msgstr ""
 
-#: includes/autoload-page.php:953
+#: includes/autoload-page.php:954
 msgid "Record for 1 hour"
 msgstr ""
 
-#: includes/autoload-page.php:956
-#: includes/postmeta-page.php:663
+#: includes/autoload-page.php:957
+#: includes/postmeta-page.php:675
 msgid "Clear the recorded results"
 msgstr ""
 
-#: includes/autoload-page.php:1021
-#: includes/postmeta-page.php:1007
+#: includes/autoload-page.php:1022
+#: includes/postmeta-page.php:1019
 msgid "Previous page"
 msgstr ""
 
-#: includes/autoload-page.php:1025
-#: includes/postmeta-page.php:1011
+#: includes/autoload-page.php:1026
+#: includes/postmeta-page.php:1023
 msgid "Next page"
 msgstr ""
 
-#: includes/autoload-page.php:1038
+#: includes/autoload-page.php:1039
 msgid "Not loaded on every page"
 msgstr ""
 
-#: includes/autoload-page.php:1039
+#: includes/autoload-page.php:1040
 msgid "Loaded on every page again by other code"
 msgstr ""
 
-#: includes/autoload-page.php:1040
+#: includes/autoload-page.php:1041
 msgid "Deleted by other code"
 msgstr ""
 
-#: includes/autoload-page.php:1041
+#: includes/autoload-page.php:1042
 msgid "Setting changed by other code"
 msgstr ""
 
-#: includes/autoload-page.php:1054
+#: includes/autoload-page.php:1055
 msgid "The current settings of these options could not be read. Reload the page to try again."
 msgstr ""
 
-#: includes/autoload-page.php:1065
+#: includes/autoload-page.php:1066
 msgid "Setting before"
 msgstr ""
 
-#: includes/autoload-page.php:1066
+#: includes/autoload-page.php:1067
 msgid "Now"
 msgstr ""
 
-#: includes/autoload-page.php:1067
+#: includes/autoload-page.php:1068
 msgid "Switched off"
 msgstr ""
 
-#: includes/autoload-page.php:1072
+#: includes/autoload-page.php:1073
 msgid "Site Optimizer has not switched off any option."
 msgstr ""
 
-#: includes/autoload-page.php:1090
+#: includes/autoload-page.php:1091
 msgid "Load the selected options on every page again"
 msgstr ""
 
-#: includes/autoload-page.php:1113
+#: includes/autoload-page.php:1114
 msgid "Site Optimizer has stopped some options from loading on every page. Deleting the plugin loads them on every page again, with the settings they had before. Deactivating it changes nothing."
 msgstr ""
 
 #: includes/autoload.php:907
-#: includes/postmeta.php:715
+#: includes/postmeta.php:728
 msgid "Not found in any installed plugin or theme: probably left behind by one that was removed"
 msgstr ""
 
 #: includes/autoload.php:913
-#: includes/postmeta.php:723
+#: includes/postmeta.php:736
 msgid "Unknown, possibly a removed plugin or theme"
 msgstr ""
 
 #: includes/autoload.php:932
 #: includes/autoload.php:1103
-#: includes/postmeta-page.php:1110
+#: includes/postmeta-page.php:1122
 msgid "WordPress"
 msgstr ""
 
@@ -1040,7 +1040,7 @@ msgid "Recording started. In another browser tab, add a new post of this type an
 msgstr ""
 
 #. translators: %d: Number of keys.
-#: includes/postmeta-page.php:405
+#: includes/postmeta-page.php:437
 #, php-format
 msgid "%d key can be added to new posts again."
 msgid_plural "%d keys can be added to new posts again."
@@ -1048,77 +1048,77 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of keys.
-#: includes/postmeta-page.php:407
+#: includes/postmeta-page.php:439
 #, php-format
 msgid "%d key is blocked: it is no longer added to posts that do not have it. Existing values are unchanged."
 msgid_plural "%d keys are blocked: they are no longer added to posts that do not have them. Existing values are unchanged."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/postmeta-page.php:442
+#: includes/postmeta-page.php:454
 msgid "The home page, the newest post of this type, the dashboard, and the \"Add New\" screen still load."
 msgstr ""
 
 #. translators: %d: Number of keys.
-#: includes/postmeta-page.php:444
+#: includes/postmeta-page.php:456
 #, php-format
 msgid "After the change, a page answered with a server error, so the change was undone: %d key can be added again."
 msgid_plural "After the change, a page answered with a server error, so the change was undone: %d keys can be added again."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/postmeta-page.php:445
+#: includes/postmeta-page.php:457
 msgid "The site could not be checked after the change, because it did not answer a request from itself. Add a new post of this type and save it to check it yourself."
 msgstr ""
 
-#: includes/postmeta-page.php:481
+#: includes/postmeta-page.php:493
 msgid "Lists the meta keys that the posts of a type carry: how many posts have each key, how many of those values are empty, and their total size. For each key it shows who probably writes it: WordPress, WooCommerce, an ACF field group (active or not), a plugin or theme, or nothing installed at all. To see exactly what is written when a post is created, record your next saves, add a new post, and save it: the list then shows each key that save wrote and the code that wrote it. A key that a removed theme or plugin left behind can then be blocked, so that it is no longer added to new posts."
 msgstr ""
 
-#: includes/postmeta-page.php:482
+#: includes/postmeta-page.php:494
 msgid "Blocking a key only stops it from being added to a post that does not have it yet. Posts that already have the key keep their value, and it can still be updated there; nothing is ever deleted. For a key that belongs to an ACF field group, the better fix is to deactivate that field group in ACF, using the link in the list; blocking also blocks the field's hidden \"_\" companion key. Code that expects a blocked key to be saved will not find it on new posts, so keys that active plugins, themes, or ACF field groups write must be confirmed before they are blocked. After each block, the plugin loads the home page, the newest post of the type, the dashboard, and the \"Add New\" screen, and undoes the block at once if any answers with a server error. Keys that WordPress and WooCommerce need are locked. WP-CLI can lift every block, even with all plugins skipped: see the plugin's FAQ. Deleting the plugin deletes the block list."
 msgstr ""
 
-#: includes/postmeta-page.php:483
+#: includes/postmeta-page.php:495
 msgid "Each blocked key is one meta row fewer for every new post, so the postmeta table grows more slowly and posts load a little less data. While any key is blocked, each meta key added to a post costs one quick in-memory check. Scanning reads all the meta of the post type once, when you ask for it, and can take a few seconds on a large site; the result is kept for a day. Recording adds a little work to each meta write you make while it runs, and nothing to anyone else's requests."
 msgstr ""
 
-#: includes/postmeta-page.php:502
+#: includes/postmeta-page.php:514
 msgid "No post type has an admin screen."
 msgstr ""
 
-#: includes/postmeta-page.php:580
+#: includes/postmeta-page.php:592
 msgid "Post type"
 msgstr ""
 
-#: includes/postmeta-page.php:586
+#: includes/postmeta-page.php:598
 msgid "Show"
 msgstr ""
 
 #. translators: %s: Post type label, such as "Products".
-#: includes/postmeta-page.php:605
+#: includes/postmeta-page.php:617
 #, php-format
 msgid "%s have not been scanned yet. Scanning reads all their meta once, which can take a few seconds on a large site."
 msgstr ""
 
 #. translators: %s: Post type label, such as "Products".
-#: includes/postmeta-page.php:607
+#: includes/postmeta-page.php:619
 #, php-format
 msgid "Scan %s"
 msgstr ""
 
 #. translators: 1: Date and time, 2: Number of posts, 3: Number of keys, 4: Seconds.
-#: includes/postmeta-page.php:618
+#: includes/postmeta-page.php:630
 #, php-format
 msgid "Scanned %1$s: %2$d posts with %3$d different meta keys, in %4$s seconds."
 msgstr ""
 
-#: includes/postmeta-page.php:626
+#: includes/postmeta-page.php:638
 msgid "Scan again"
 msgstr ""
 
 #. translators: 1: Time the recording ends, 2: Number of posts written so far.
-#: includes/postmeta-page.php:646
+#: includes/postmeta-page.php:658
 #, php-format
 msgid "Recording the saves you make until %1$s: %2$d post written so far. In another browser tab, add a new post and save or publish it, then reload this page."
 msgid_plural "Recording the saves you make until %1$s: %2$d posts written so far. In another browser tab, add a new post and save or publish it, then reload this page."
@@ -1126,23 +1126,23 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: Time the recording ends, 2: Number of posts written so far.
-#: includes/postmeta-page.php:648
+#: includes/postmeta-page.php:660
 #, php-format
 msgid "Another administrator is recording their saves until %1$s: %2$d post written so far."
 msgid_plural "Another administrator is recording their saves until %1$s: %2$d posts written so far."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/postmeta-page.php:657
+#: includes/postmeta-page.php:669
 msgid "Record which meta keys are written, and by which code, when you create or save a post: while recording, only your own saves are noted, for 15 minutes."
 msgstr ""
 
-#: includes/postmeta-page.php:658
+#: includes/postmeta-page.php:670
 msgid "Record my saves for 15 minutes"
 msgstr ""
 
 #. translators: %d: Number of posts.
-#: includes/postmeta-page.php:662
+#: includes/postmeta-page.php:674
 #, php-format
 msgid "The last recording saw writes to %d post."
 msgid_plural "The last recording saw writes to %d posts."
@@ -1150,159 +1150,159 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of keys.
-#: includes/postmeta-page.php:796
+#: includes/postmeta-page.php:808
 #, php-format
 msgid "All keys (%d)"
 msgstr ""
 
 #. translators: %d: Number of keys.
-#: includes/postmeta-page.php:798
+#: includes/postmeta-page.php:810
 #, php-format
 msgid "Written by the recorded saves (%d)"
 msgstr ""
 
 #. translators: %d: Number of keys.
-#: includes/postmeta-page.php:800
+#: includes/postmeta-page.php:812
 #, php-format
 msgid "Blocked (%d)"
 msgstr ""
 
-#: includes/postmeta-page.php:803
+#: includes/postmeta-page.php:815
 msgid "Meta key lists"
 msgstr ""
 
-#: includes/postmeta-page.php:854
+#: includes/postmeta-page.php:866
 msgid "No meta keys to show. Scan the post type, or record a save."
 msgstr ""
 
-#: includes/postmeta-page.php:878
+#: includes/postmeta-page.php:890
 msgid "Search meta keys"
 msgstr ""
 
-#: includes/postmeta-page.php:904
+#: includes/postmeta-page.php:916
 msgid "Search installed plugins and themes for the keys on this page"
 msgstr ""
 
-#: includes/postmeta-page.php:905
+#: includes/postmeta-page.php:917
 msgid "Reads their PHP files to find which one uses each key, for up to 20 seconds. Results are kept for a day."
 msgstr ""
 
-#: includes/postmeta-page.php:920
+#: includes/postmeta-page.php:932
 msgid "Meta key"
 msgstr ""
 
-#: includes/postmeta-page.php:921
+#: includes/postmeta-page.php:933
 msgid "Posts with it"
 msgstr ""
 
-#: includes/postmeta-page.php:922
+#: includes/postmeta-page.php:934
 msgid "Empty values"
 msgstr ""
 
-#: includes/postmeta-page.php:925
+#: includes/postmeta-page.php:937
 msgid "Recorded save"
 msgstr ""
 
-#: includes/postmeta-page.php:926
+#: includes/postmeta-page.php:938
 msgid "Status"
 msgstr ""
 
-#: includes/postmeta-page.php:946
+#: includes/postmeta-page.php:958
 msgid "Select all keys on this page"
 msgstr ""
 
-#: includes/postmeta-page.php:973
+#: includes/postmeta-page.php:985
 msgid "Also block selected keys that an active plugin, theme, or ACF field group writes. Saving a new post will then no longer store them, and that code may expect them."
 msgstr ""
 
-#: includes/postmeta-page.php:978
+#: includes/postmeta-page.php:990
 msgid "Let the selected keys be added to new posts again"
 msgstr ""
 
-#: includes/postmeta-page.php:978
+#: includes/postmeta-page.php:990
 msgid "Block the selected keys on new posts"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages, 3: Number of matching keys.
-#: includes/postmeta-page.php:981
+#: includes/postmeta-page.php:993
 #, php-format
 msgid "Page %1$d of %2$d (%3$d keys)."
 msgstr ""
 
-#: includes/postmeta-page.php:1035
+#: includes/postmeta-page.php:1047
 msgid "(hidden)"
 msgstr ""
 
-#: includes/postmeta-page.php:1041
+#: includes/postmeta-page.php:1053
 msgid "Edit or deactivate the field group"
 msgstr ""
 
-#: includes/postmeta-page.php:1043
+#: includes/postmeta-page.php:1055
 msgid "Locked: saved through the REST API"
 msgstr ""
 
 #. translators: %s: Meta key.
-#: includes/postmeta-page.php:1071
+#: includes/postmeta-page.php:1083
 #, php-format
 msgid "Select meta key %s"
 msgstr ""
 
 #. translators: %s: Plugin, theme, or "WordPress".
-#: includes/postmeta-page.php:1115
+#: includes/postmeta-page.php:1127
 #, php-format
 msgid "Added by %s"
 msgstr ""
 
 #. translators: %s: Plugin, theme, or "WordPress".
-#: includes/postmeta-page.php:1117
+#: includes/postmeta-page.php:1129
 #, php-format
 msgid "Updated by %s"
 msgstr ""
 
-#: includes/postmeta-page.php:1120
+#: includes/postmeta-page.php:1132
 msgid "(empty value)"
 msgstr ""
 
-#: includes/postmeta-page.php:1134
+#: includes/postmeta-page.php:1146
 msgid "Blocked on new posts"
 msgstr ""
 
-#: includes/postmeta-page.php:1135
+#: includes/postmeta-page.php:1147
 msgid "Locked"
 msgstr ""
 
-#: includes/postmeta-page.php:1136
+#: includes/postmeta-page.php:1148
 msgid "Added normally"
 msgstr ""
 
-#: includes/postmeta.php:638
+#: includes/postmeta.php:651
 msgid "WooCommerce (locked)"
 msgstr ""
 
-#: includes/postmeta.php:638
+#: includes/postmeta.php:651
 msgid "WordPress (locked)"
 msgstr ""
 
 #. translators: 1: Field label, 2: Field group title.
-#: includes/postmeta.php:678
+#: includes/postmeta.php:691
 #, php-format
 msgid "ACF field \"%1$s\" in the active field group \"%2$s\""
 msgstr ""
 
 #. translators: 1: Field label, 2: Field group title.
-#: includes/postmeta.php:680
+#: includes/postmeta.php:693
 #, php-format
 msgid "ACF field \"%1$s\" in the inactive field group \"%2$s\""
 msgstr ""
 
 #. translators: %s: Field label or key.
-#: includes/postmeta.php:682
+#: includes/postmeta.php:695
 #, php-format
 msgid "ACF field \"%s\", defined in code or in a deleted field group"
 msgstr ""
 
 #. translators: %s: Plugin or theme folder, such as "plugin:old-builder".
-#: includes/postmeta.php:706
+#: includes/postmeta.php:719
 #, php-format
 msgid "Code in %s, which is no longer installed"
 msgstr ""

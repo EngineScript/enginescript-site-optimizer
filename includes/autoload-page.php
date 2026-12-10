@@ -534,14 +534,15 @@ function es_optimizer_autoload_read_view(): array {
  *
  * @since 2.5.0
  * @SuppressWarnings("PHPMD.Superglobals") Reads the code search button's nonce.
+ * @param string $action Nonce action of the page's code search button.
  * @return bool Whether the request carries a valid code search nonce.
  */
-function es_optimizer_autoload_read_find(): bool {
+function es_optimizer_autoload_read_find( string $action = 'es_optimizer_autoload_find' ): bool {
 	if ( ! isset( $_GET['es_find'] ) || ! is_string( $_GET['es_find'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The value is the nonce, checked below.
 		return false;
 	}
 
-	return false !== wp_verify_nonce( sanitize_key( wp_unslash( $_GET['es_find'] ) ), 'es_optimizer_autoload_find' );
+	return false !== wp_verify_nonce( sanitize_key( wp_unslash( $_GET['es_find'] ) ), $action );
 }
 
 /**
