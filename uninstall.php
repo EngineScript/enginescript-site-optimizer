@@ -193,7 +193,7 @@ function es_optimizer_uninstall_get_site_ids( int $last_id, int $maximum_id ): a
  * deleted, so the record of what to restore is kept for a later attempt.
  *
  * @since 2.2.0
- * @since 2.5.0 Restores switched-off options and deletes their log.
+ * @since 2.5.0 Restores switched-off options and deletes their log, and deletes the post meta block list and recording.
  * @throws RuntimeException If an option cannot be restored, the site changes, verification fails or a row remains.
  */
 function es_optimizer_uninstall_current_site_options(): void {
@@ -223,6 +223,11 @@ function es_optimizer_uninstall_current_site_options(): void {
 	delete_option( ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION );
 	delete_option( ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION );
 	delete_transient( 'es_optimizer_autoload_code' );
+	// Blocking a meta key never changed a stored value, so deleting the block list is all there is to undo.
+	delete_option( 'es_optimizer_meta_blocked' );
+	delete_option( 'es_optimizer_meta_recording' );
+	delete_option( 'es_optimizer_meta_writes' );
+	delete_transient( 'es_optimizer_meta_scan' );
 
 	if ( get_current_blog_id() !== $site_id ) {
 		es_optimizer_uninstall_fail(
@@ -237,7 +242,7 @@ function es_optimizer_uninstall_current_site_options(): void {
 	// delete_option can mark notoptions even after a failed DELETE; bypass that cache.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Only a successful physical read proves absence after native deletion.
 	$rows = $database->query(
-		(string) $database->prepare( 'SELECT option_id FROM %i WHERE option_name IN (%s, %s, %s, %s) LIMIT 1', $database->options, 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION )
+		(string) $database->prepare( 'SELECT option_id FROM %i WHERE option_name IN (%s, %s, %s, %s, %s, %s, %s) LIMIT 1', $database->options, 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes' )
 	);
 
 	if ( ! is_int( $rows ) ) {

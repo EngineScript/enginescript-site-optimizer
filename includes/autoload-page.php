@@ -138,6 +138,18 @@ function es_optimizer_autoload_notice_url( string $notice ): string {
  * @return string 'ok', 'failed' when a page answers with a server error, or 'unchecked' when a page could not be requested.
  */
 function es_optimizer_autoload_check_site(): string {
+	return es_optimizer_autoload_check_pages( [ home_url( '/' ) ], [ admin_url() ] );
+}
+
+/**
+ * Request pages of this site, as a visitor and as the current administrator, and report whether any fails.
+ *
+ * @since 2.5.0
+ * @param array<int, string> $front  Front-end addresses, requested without cookies and past the page cache.
+ * @param array<int, string> $admin  Dashboard addresses, requested with the administrator's login cookies.
+ * @return string 'ok', 'failed' when a page answers with a server error, or 'unchecked' when a page could not be requested.
+ */
+function es_optimizer_autoload_check_pages( array $front, array $admin ): string {
 	$base     = [
 		// A loaded dashboard can take more than VIP's 3 seconds; this runs once, for an administrator.
 		'timeout'     => 15, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout
@@ -146,11 +158,17 @@ function es_optimizer_autoload_check_site(): string {
 		'sslverify'   => (bool) apply_filters( 'https_local_ssl_verify', false ),
 		'headers'     => [ 'Cache-Control' => 'no-cache' ],
 	];
-	$requests = [
-		[ add_query_arg( 'es-optimizer-check', (string) time(), home_url( '/' ) ), $base ],
-		[ admin_url(), $base + [ 'cookies' => es_optimizer_autoload_auth_cookies() ] ],
-	];
-	$status   = 'ok';
+	$requests = [];
+
+	foreach ( $front as $url ) {
+		$requests[] = [ add_query_arg( 'es-optimizer-check', (string) time(), $url ), $base ];
+	}
+
+	foreach ( $admin as $url ) {
+		$requests[] = [ $url, $base + [ 'cookies' => es_optimizer_autoload_auth_cookies() ] ];
+	}
+
+	$status = 'ok';
 
 	foreach ( $requests as [ $url, $args ] ) {
 		// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- A request to this site itself, as Site Health makes, not to a remote service.
@@ -263,6 +281,8 @@ function es_optimizer_autoload_get_skip_message( string $reason, int $count ): s
 		/* translators: %d: Number of options. */
 		'locked' => _n( '%d locked option was left as it is: WordPress or this plugin reads it on every page.', '%d locked options were left as they are: WordPress or this plugin reads them on every page.', $count, 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of options. */
+		'checked_by_code' => _n( '%d option was left as it is: installed code checks whether it is loaded on every page, so switching it off would change what that code does.', '%d options were left as they are: installed code checks whether they are loaded on every page, so switching them off would change what that code does.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
 		'missing' => _n( '%d option no longer exists.', '%d options no longer exist.', $count, 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of options. */
 		'not_autoloaded' => _n( '%d option was already not loaded on every page.', '%d options were already not loaded on every page.', $count, 'enginescript-site-optimizer' ),
@@ -294,7 +314,7 @@ function es_optimizer_autoload_read_result(): ?array {
 
 	$skipped = [];
 
-	foreach ( [ 'locked', 'missing', 'not_autoloaded', 'failed', 'invalid', 'not_logged', 'changed_elsewhere', 'log_failed' ] as $reason ) {
+	foreach ( [ 'locked', 'checked_by_code', 'missing', 'not_autoloaded', 'failed', 'invalid', 'not_logged', 'changed_elsewhere', 'log_failed' ] as $reason ) {
 		$skipped[ $reason ] = es_optimizer_autoload_query_int( 'es_skipped_' . $reason ) ?? 0;
 	}
 
@@ -464,7 +484,7 @@ function es_optimizer_autoload_render_result(): void {
  */
 function es_optimizer_autoload_get_help(): array {
 	return [
-		'what'        => __( 'Lists the options that WordPress loads from the database on every page, largest first, and lets you stop loading the ones you select on every page. Only the option\'s autoload setting changes; its value stays in the database, and WordPress still reads it when code asks for it. WordPress does not record which plugin or theme created an option, so the "Probably from" column is an informed guess. To firm it up, search the installed code for the names on a page, or record which options pages actually read and which code reads them.', 'enginescript-site-optimizer' ),
+		'what'        => __( 'Lists the options that WordPress loads from the database on every page, largest first, and lets you stop loading the ones you select on every page. Only the option\'s autoload setting changes; its value stays in the database, and WordPress still reads it when code asks for it. WordPress does not record which plugin or theme created an option, so the "Probably from" column is an informed guess. To firm it up, search the installed code for the names on a page, or record which options pages actually read and which code reads them. The search also counts a name that code builds from a prefix, and locks an option that code checks against the autoloaded options. The recording starts when Site Optimizer loads, so reads made while plugins earlier in the alphabet load are not counted.', 'enginescript-site-optimizer' ),
 		'effect'      => __( 'Code that needs a switched-off option still gets it, so a site rarely breaks; after each change the plugin loads your home page and the dashboard, and undoes the change at once if either answers with a server error. The best candidates are large options that no recorded page reads, or that no installed plugin or theme contains: those were usually left behind by a removed plugin. A plugin can switch an option back on when it saves it, and the second list shows when that has happened. Options that WordPress and this plugin need are locked. If a site still breaks, WP-CLI can undo every change, even with all plugins skipped: see the plugin\'s FAQ.', 'enginescript-site-optimizer' ),
 		'performance' => __( 'Every page loads all of these options in one query, and with a persistent object cache, such as Redis, they are kept together in one cache entry, which a very large total can push past the cache server\'s size limit. A smaller total makes that load faster and lighter on memory. Each option you switch off that a page still needs costs that page one extra small query when no persistent object cache is in use. Recording adds a little work to each page while it runs, and the code search reads many files once, when you ask for it.', 'enginescript-site-optimizer' ),
 	];
@@ -691,15 +711,17 @@ function es_optimizer_autoload_render_checkbox_cell( string $name, int $index ):
 }
 
 /**
- * Print the checkbox cell of a row in the main list; a locked option gets an empty cell.
+ * Print the checkbox cell of a row in the main list; a locked option, or one that code checks, gets an empty cell.
  *
  * @since 2.5.0
- * @param string $name  Option name.
- * @param int    $index Row number, for a unique ID.
+ * @param string             $name    Option name.
+ * @param int                $index   Row number, for a unique ID.
+ * @param array<int, string> $checked Options the code search found inside a check of the autoloaded options.
  */
-function es_optimizer_autoload_render_switch_off_cell( string $name, int $index ): void {
-	if ( es_optimizer_autoload_is_locked( $name ) ) {
-		echo '<th scope="row" class="check-column"></th>';
+function es_optimizer_autoload_render_switch_off_cell( string $name, int $index, array $checked = [] ): void {
+	if ( es_optimizer_autoload_is_locked( $name ) || in_array( $name, $checked, true ) ) {
+		// A data cell, not an empty row header, which screen readers would announce as a header without a name.
+		echo '<td class="check-column"></td>';
 
 		return;
 	}
@@ -736,6 +758,7 @@ function es_optimizer_autoload_render_loaded_table( array $view ): void {
 
 	es_optimizer_autoload_render_find_form( $paged, $search );
 	$code    = es_optimizer_autoload_get_code_results( $sources );
+	$checked = es_optimizer_autoload_get_checked_names();
 	$columns = [
 		'name'     => __( 'Option', 'enginescript-site-optimizer' ),
 		'size'     => __( 'Size', 'enginescript-site-optimizer' ),
@@ -754,7 +777,7 @@ function es_optimizer_autoload_render_loaded_table( array $view ): void {
 	}
 
 	foreach ( $page['rows'] as $index => $row ) {
-		es_optimizer_autoload_render_loaded_row( $row, $index, $sources, $code[ $row['name'] ] ?? null, $usage );
+		es_optimizer_autoload_render_loaded_row( $row, $index, $sources, $code[ $row['name'] ] ?? null, $usage, $checked );
 	}
 	?>
 			</tbody>
@@ -788,19 +811,24 @@ function es_optimizer_autoload_render_loaded_table( array $view ): void {
  * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}> $sources Installed plugins and themes.
  * @param array{found: array<int, string>, searched: bool}|null                                                             $code    Code search result for the option, if any.
  * @param array{pages: int, options: array<array-key, array{pages: int, reader: string}>}                                   $usage   Results of the last usage recording.
+ * @param array<int, string>                                                                                                $checked Options the code search found inside a check of the autoloaded options.
  */
-function es_optimizer_autoload_render_loaded_row( array $row, int $index, array $sources, ?array $code, array $usage ): void {
+function es_optimizer_autoload_render_loaded_row( array $row, int $index, array $sources, ?array $code, array $usage, array $checked = [] ): void {
 	$read   = $usage['options'][ $row['name'] ] ?? null;
 	$reader = null !== $read && 'core' !== $read['reader'] ? $read['reader'] : null;
 	$source = es_optimizer_autoload_guess_source( $row['name'], $sources, $code, $reader );
-	$locked = es_optimizer_autoload_is_locked( $row['name'] );
+	$note   = match ( true ) {
+		es_optimizer_autoload_is_locked( $row['name'] ) => __( '(locked)', 'enginescript-site-optimizer' ),
+		in_array( $row['name'], $checked, true ) => __( '(locked: installed code checks whether it is loaded on every page)', 'enginescript-site-optimizer' ),
+		default => '',
+	};
 
 	echo '<tr>';
-	es_optimizer_autoload_render_switch_off_cell( $row['name'], $index );
+	es_optimizer_autoload_render_switch_off_cell( $row['name'], $index, $checked );
 	printf(
 		'<td class="column-name"><code>%1$s</code>%2$s</td><td class="column-size">%3$s</td><td class="column-autoload">%4$s</td>',
 		esc_html( $row['name'] ),
-		$locked ? ' <span class="description">' . esc_html__( '(locked)', 'enginescript-site-optimizer' ) . '</span>' : '',
+		'' !== $note ? ' <span class="description">' . esc_html( $note ) . '</span>' : '',
 		esc_html( es_optimizer_autoload_format_bytes( $row['bytes'] ) ),
 		esc_html( $row['autoload'] )
 	);

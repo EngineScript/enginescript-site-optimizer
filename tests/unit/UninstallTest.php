@@ -113,13 +113,21 @@ final class UninstallTest extends EsOptimizerTestCase {
 
 	public function test_single_site_removes_the_option_and_restores_error_suppression(): void {
 		$this->store_options( array() );
+		$GLOBALS['es_optimizer_test_options']['es_optimizer_meta_blocked']   = array( 'product' => array( 'old_key' ) );
+		$GLOBALS['es_optimizer_test_options']['es_optimizer_meta_recording'] = '1|1';
+		$GLOBALS['es_optimizer_test_options']['es_optimizer_meta_writes']    = array();
+		$GLOBALS['es_optimizer_test']['transients']['es_optimizer_meta_scan'] = array();
 		$database = self::database( static fn (): int => 0 );
 
 		es_optimizer_uninstall_options();
 
 		$this->assertFalse( get_option( 'es_optimizer_options' ) );
+		$this->assertFalse( get_option( 'es_optimizer_meta_blocked' ), 'Deleting the block list is all a block needs to undo.' );
+		$this->assertFalse( get_option( 'es_optimizer_meta_recording' ) );
+		$this->assertFalse( get_option( 'es_optimizer_meta_writes' ) );
+		$this->assertArrayNotHasKey( 'es_optimizer_meta_scan', $GLOBALS['es_optimizer_test']['transients'] );
 		$this->assertFalse( $database->suppressing );
-		$this->assertStringContainsString( 'option_name IN (es_optimizer_options, es_optimizer_autoload_changes, es_optimizer_autoload_recording, es_optimizer_autoload_usage)', $database->queries[0], 'One physical read proves every plugin option is gone.' );
+		$this->assertStringContainsString( 'option_name IN (es_optimizer_options, es_optimizer_autoload_changes, es_optimizer_autoload_recording, es_optimizer_autoload_usage, es_optimizer_meta_blocked, es_optimizer_meta_recording, es_optimizer_meta_writes)', $database->queries[0], 'One physical read proves every plugin option is gone.' );
 	}
 
 	public function test_single_site_fails_when_the_option_is_still_stored(): void {

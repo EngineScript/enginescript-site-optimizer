@@ -52,35 +52,59 @@ const ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_MAX_OPTIONS = 5000;
  * Search the installed plugins and themes for the given option names.
  *
  * A name counts as found in a plugin or theme when one of its PHP files has the
- * name as a quoted string. Names under four characters are skipped: they match
- * too much. When the time budget runs out, the names found so far are kept and
- * the others are left unsearched.
+ * name as a quoted string. Code often builds a name at runtime from a prefix and
+ * a variable, as in '_wc_gla_' . $field, so a name that no file has whole counts
+ * as found where a file has its longest prefix of at least two words, such as
+ * '_wc_gla_', as the start of a quoted string, or where one plugin or theme has
+ * both a prefix and the rest of the name as quoted strings, as for 'gla_' and
+ * 'merchant_id'. When several have a name, the one with the most files that have
+ * it comes first. Names under four characters are
+ * skipped: they match too much. When the time budget runs out, the names found
+ * so far are kept and the others are left unsearched.
+ *
+ * Names that code looks up in wp_load_alloptions() directly are listed as
+ * checked: that code behaves differently when the option is not autoloaded.
  *
  * @since 2.5.0
  * @param array<int, string>                                                                                                $names   Option names.
  * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}> $sources Installed plugins and themes.
  * @param float                                                                                                             $budget  Seconds the search may take.
- * @return array{results: array<string, array{found: array<int, string>, searched: bool}>, complete: bool} Plugin or theme keys ("plugin:slug") per name, and whether every file was read.
+ * @return array{results: array<string, array{found: array<int, string>, searched: bool}>, complete: bool, checked: array<int, string>} Plugin or theme keys ("plugin:slug") per name, whether every file was read, and the names code checks against the autoloaded options.
  */
 function es_optimizer_autoload_find_in_code( array $names, array $sources, float $budget = ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_SECONDS ): array {
-	$names = array_values( array_filter( $names, static fn ( string $name ): bool => strlen( $name ) >= 4 ) );
-	$found = array_fill_keys( $names, [] );
+	$names = array_values( array_unique( array_filter( $names, static fn ( string $name ): bool => strlen( $name ) >= 4 ) ) );
 
 	if ( [] === $names ) {
 		return [
 			'results'  => [],
 			'complete' => true,
+			'checked'  => [],
 		];
 	}
 
-	$pattern  = '/[\'"](' . implode( '|', array_map( static fn ( string $name ): string => preg_quote( $name, '/' ), $names ) ) . ')[\'"]/';
-	$deadline = microtime( true ) + $budget;
-	$complete = es_optimizer_autoload_search_sources( $sources, $pattern, $deadline, $found );
+	$prefixes = es_optimizer_autoload_name_prefixes( $names );
+	$parts    = es_optimizer_autoload_name_parts( $names );
+	$hits     = [
+		'names'    => [],
+		'prefixes' => [],
+		'parts'    => [],
+		'checked'  => [],
+	];
+	$patterns = [
+		'names'    => '/[\'"](' . implode( '|', array_map( static fn ( string $name ): string => preg_quote( $name, '/' ), $names ) ) . ')[\'"]/',
+		'prefixes' => es_optimizer_autoload_alternatives( $prefixes, '' ),
+		'parts'    => es_optimizer_autoload_alternatives( $parts, '[\'"]' ),
+	];
+	$complete = es_optimizer_autoload_search_sources( $sources, $patterns, microtime( true ) + $budget, $hits );
 	$results  = [];
 
-	foreach ( $found as $name => $keys ) {
-		$results[ (string) $name ] = [
-			'found'    => array_values( array_unique( $keys ) ),
+	foreach ( $names as $name ) {
+		$keys = es_optimizer_autoload_by_frequency( $hits['names'][ $name ] ?? [] );
+		$keys = [] !== $keys ? $keys : es_optimizer_autoload_prefix_owners( $name, $hits['prefixes'] );
+		$keys = [] !== $keys ? $keys : es_optimizer_autoload_part_owners( $name, $hits['parts'] );
+
+		$results[ $name ] = [
+			'found'    => $keys,
 			'searched' => $complete || [] !== $keys,
 		];
 	}
@@ -88,20 +112,199 @@ function es_optimizer_autoload_find_in_code( array $names, array $sources, float
 	return [
 		'results'  => $results,
 		'complete' => $complete,
+		'checked'  => array_values( array_unique( $hits['checked'] ) ),
 	];
+}
+
+/**
+ * Get the prefixes a name may be built from at runtime: each start of it that ends at a "_" or "-" and has at least two words.
+ *
+ * A one-word prefix such as "woocommerce_" is left out: too much code has it.
+ *
+ * @since 2.5.0
+ * @param array<int, string> $names Names.
+ * @return array<int, string> Distinct prefixes.
+ */
+function es_optimizer_autoload_name_prefixes( array $names ): array {
+	$prefixes = [];
+
+	foreach ( $names as $name ) {
+		foreach ( es_optimizer_autoload_prefixes_of( $name ) as $prefix ) {
+			$prefixes[ $prefix ] = $prefix;
+		}
+	}
+
+	return array_values( $prefixes );
+}
+
+/**
+ * Build a pattern that captures any of the given strings after a quote, or an empty string for none.
+ *
+ * @since 2.5.0
+ * @param array<int, string> $strings Strings.
+ * @param string             $after   Pattern that must follow each string: a closing quote, or nothing.
+ * @return string Pattern, or an empty string.
+ */
+function es_optimizer_autoload_alternatives( array $strings, string $after ): string {
+	return [] === $strings ? '' : '/[\'"](' . implode( '|', array_map( static fn ( string $part ): string => preg_quote( $part, '/' ), $strings ) ) . ')' . $after . '/';
+}
+
+/**
+ * Order plugin and theme keys by how many files had the name, most first; keys with equal counts keep their order.
+ *
+ * @since 2.5.0
+ * @param array<int, string> $keys One key per file that had the name.
+ * @return array<int, string> Distinct keys.
+ */
+function es_optimizer_autoload_by_frequency( array $keys ): array {
+	$counts = array_count_values( $keys );
+	arsort( $counts );
+
+	return array_map( strval( ... ), array_keys( $counts ) );
+}
+
+/**
+ * Get every way to split each name into a prefix ending at a "_" or "-" and a rest of at least four characters.
+ *
+ * Code often keeps the rest as a constant and adds the prefix when it reads the option, as in 'gla_' . 'merchant_id'.
+ *
+ * @since 2.5.0
+ * @param array<int, string> $names Names.
+ * @return array<int, string> Distinct prefixes and rests.
+ */
+function es_optimizer_autoload_name_parts( array $names ): array {
+	$parts = [];
+
+	foreach ( $names as $name ) {
+		foreach ( es_optimizer_autoload_splits_of( $name ) as [ $prefix, $rest ] ) {
+			$parts[ $prefix ] = $prefix;
+			$parts[ $rest ]   = $rest;
+		}
+	}
+
+	return array_values( $parts );
+}
+
+/**
+ * Get one name's splits into a prefix of at least three characters ending at a "_" or "-", and a rest of at least four.
+ *
+ * @since 2.5.0
+ * @param string $name Name.
+ * @return array<int, array{0: string, 1: string}> Prefix and rest, longest prefix first.
+ */
+function es_optimizer_autoload_splits_of( string $name ): array {
+	$splits = [];
+
+	for ( $i = strlen( $name ) - 5; $i >= 2; $i-- ) {
+		if ( '_' === $name[ $i ] || '-' === $name[ $i ] ) {
+			$splits[] = [ substr( $name, 0, $i + 1 ), substr( $name, $i + 1 ) ];
+		}
+	}
+
+	return $splits;
+}
+
+/**
+ * Get the plugins and themes that have both parts of one of a name's splits as quoted strings.
+ *
+ * @since 2.5.0
+ * @param string                                $name  Name found neither whole nor by a prefix.
+ * @param array<array-key, array<string, bool>> $parts Quoted strings found, by plugin or theme key.
+ * @return array<int, string> Plugin and theme keys, or none.
+ */
+function es_optimizer_autoload_part_owners( string $name, array $parts ): array {
+	foreach ( es_optimizer_autoload_splits_of( $name ) as [ $prefix, $rest ] ) {
+		$owners = [];
+
+		foreach ( $parts as $key => $strings ) {
+			if ( isset( $strings[ $prefix ], $strings[ $rest ] ) ) {
+				$owners[] = (string) $key;
+			}
+		}
+
+		if ( [] !== $owners ) {
+			return $owners;
+		}
+	}
+
+	return [];
+}
+
+/**
+ * Get one name's runtime prefixes, longest first.
+ *
+ * @since 2.5.0
+ * @param string $name Name.
+ * @return array<int, string> Prefixes of at least six characters and two words (one word when the rest is all digits, an ID), each ending at a "_" or "-" before the name's end.
+ */
+function es_optimizer_autoload_prefixes_of( string $name ): array {
+	$prefixes = [];
+	$length   = strlen( $name );
+
+	for ( $i = $length - 2; $i >= 5; $i-- ) {
+		if ( '_' !== $name[ $i ] && '-' !== $name[ $i ] ) {
+			continue;
+		}
+
+		$prefix = substr( $name, 0, $i + 1 );
+		$words  = array_filter( (array) preg_split( '/[_-]/', $prefix ), static fn ( mixed $word ): bool => '' !== $word );
+
+		// One word is enough when the rest is an ID, as in Sensei's '_order_' . $course_id.
+		if ( count( $words ) >= 2 || ( [] !== $words && ctype_digit( substr( $name, $i + 1 ) ) ) ) {
+			$prefixes[] = $prefix;
+		}
+	}
+
+	return $prefixes;
+}
+
+/**
+ * Get the plugins and themes whose code has the longest of a name's prefixes.
+ *
+ * @since 2.5.0
+ * @param string                               $name     Name no file has whole.
+ * @param array<array-key, array<int, string>> $prefixes Plugin and theme keys per prefix found.
+ * @return array<int, string> Plugin and theme keys, or none.
+ */
+function es_optimizer_autoload_prefix_owners( string $name, array $prefixes ): array {
+	foreach ( es_optimizer_autoload_prefixes_of( $name ) as $prefix ) {
+		if ( isset( $prefixes[ $prefix ] ) ) {
+			return $prefixes[ $prefix ];
+		}
+	}
+
+	return [];
+}
+
+/**
+ * Check whether code looks a name up in the autoloaded options directly, as in array_key_exists( 'name', wp_load_alloptions() ).
+ *
+ * @since 2.5.0
+ * @param string $content PHP file contents.
+ * @param string $name    Name found in it.
+ * @return bool Whether the name and a wp_load_alloptions() call are in the same expression: within 80 characters, with no ";", "{", or "}" between them.
+ */
+function es_optimizer_autoload_checks_autoload( string $content, string $name ): bool {
+	if ( ! str_contains( $content, 'wp_load_alloptions' ) ) {
+		return false;
+	}
+
+	$quoted = '[\'"]' . preg_quote( $name, '/' ) . '[\'"]';
+
+	return 1 === preg_match( '/wp_load_alloptions\s*\([^)]*\)[^;{}]{0,80}?' . $quoted . '|' . $quoted . '[^;{}]{0,80}?wp_load_alloptions\s*\(/', $content );
 }
 
 /**
  * Read each plugin's and theme's PHP files and note which names each contains.
  *
  * @since 2.5.0
- * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}> $sources  Installed plugins and themes.
- * @param non-empty-string                                                                                                  $pattern  Pattern that captures a quoted name.
- * @param float                                                                                                             $deadline Time at which to stop.
- * @param array<array-key, array<int, string>>                                                                              $found    Keys per name, updated.
+ * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}>                                                             $sources  Installed plugins and themes.
+ * @param array{names: non-empty-string, prefixes: string, parts: string}                                                                                                               $patterns Pattern that captures a quoted name, and one that captures a quoted prefix (empty for none).
+ * @param float                                                                                                                                                                         $deadline Time at which to stop.
+ * @param array{names: array<array-key, array<int, string>>, prefixes: array<array-key, array<int, string>>, parts: array<array-key, array<string, bool>>, checked: array<int, string>} $hits Keys per name and per prefix, and names checked against the autoloaded options, updated.
  * @return bool Whether every file was read before the deadline.
  */
-function es_optimizer_autoload_search_sources( array $sources, string $pattern, float $deadline, array &$found ): bool {
+function es_optimizer_autoload_search_sources( array $sources, array $patterns, float $deadline, array &$hits ): bool {
 	foreach ( $sources as $source ) {
 		$key = $source['type'] . ':' . $source['slug'];
 
@@ -112,17 +315,50 @@ function es_optimizer_autoload_search_sources( array $sources, string $pattern, 
 
 			$content = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPressVIPMinimum.Performance.FetchingRemoteData.FileGetContentsUnknown -- A local plugin or theme file, read to search for option names.
 
-			if ( false === $content || 1 > (int) preg_match_all( $pattern, $content, $matches ) ) {
-				continue;
-			}
-
-			foreach ( array_unique( $matches[1] ) as $name ) {
-				$found[ $name ][] = $key;
+			if ( false !== $content ) {
+				es_optimizer_autoload_note_hits( $content, $key, $patterns, $hits );
 			}
 		}
 	}
 
 	return true;
+}
+
+/**
+ * Note the names and prefixes one file contains, and the names it checks against the autoloaded options.
+ *
+ * @since 2.5.0
+ * @param string                                                                                                                                                                        $content  File contents.
+ * @param string                                                                                                                                                                        $key      The plugin or theme key, "plugin:slug".
+ * @param array{names: non-empty-string, prefixes: string, parts: string}                                                                                                               $patterns Search patterns.
+ * @param array{names: array<array-key, array<int, string>>, prefixes: array<array-key, array<int, string>>, parts: array<array-key, array<string, bool>>, checked: array<int, string>} $hits     Hits so far, updated.
+ */
+function es_optimizer_autoload_note_hits( string $content, string $key, array $patterns, array &$hits ): void {
+	if ( 0 < (int) preg_match_all( $patterns['names'], $content, $matches ) ) {
+		foreach ( array_unique( $matches[1] ) as $name ) {
+			$hits['names'][ $name ][] = $key;
+
+			if ( es_optimizer_autoload_checks_autoload( $content, $name ) ) {
+				$hits['checked'][] = $name;
+			}
+		}
+	}
+
+	$prefix_pattern = $patterns['prefixes'];
+
+	if ( '' !== $prefix_pattern && 0 < (int) preg_match_all( $prefix_pattern, $content, $matches ) ) {
+		foreach ( array_unique( $matches[1] ) as $prefix ) {
+			$hits['prefixes'][ $prefix ][] = $key;
+		}
+	}
+
+	$part_pattern = $patterns['parts'];
+
+	if ( '' !== $part_pattern && 0 < (int) preg_match_all( $part_pattern, $content, $matches ) ) {
+		foreach ( $matches[1] as $part ) {
+			$hits['parts'][ $key ][ $part ] = true;
+		}
+	}
 }
 
 /**
@@ -203,12 +439,14 @@ function es_optimizer_autoload_code_entry( mixed $result ): ?array {
 function es_optimizer_autoload_search_and_keep( array $names, array $sources ): bool {
 	$search  = es_optimizer_autoload_find_in_code( $names, $sources );
 	$results = array_merge( es_optimizer_autoload_get_code_results( $sources ), $search['results'] );
+	$checked = array_merge( array_diff( es_optimizer_autoload_get_checked_names(), $names ), $search['checked'] );
 
 	set_transient(
 		ES_SITE_OPTIMIZER_AUTOLOAD_CODE_TRANSIENT,
 		[
 			'signature' => es_optimizer_autoload_sources_signature( $sources ),
 			'results'   => $results,
+			'checked'   => array_values( array_unique( $checked ) ),
 		],
 		ES_SITE_OPTIMIZER_AUTOLOAD_CODE_SECONDS
 	);

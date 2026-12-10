@@ -241,7 +241,7 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 		$this->assertNull( es_optimizer_autoload_code_entry( array( 'found' => 'x' ) ) );
 		$this->assertSame( array( 'found' => array( 'plugin:a' ), 'searched' => false ), es_optimizer_autoload_code_entry( array( 'found' => array( 'plugin:a', 3 ) ) ) );
 
-		$this->assertSame( array( 'results' => array(), 'complete' => true ), es_optimizer_autoload_find_in_code( array( 'abc', '' ), array() ), 'Names under four characters match too much code to mean anything.' );
+		$this->assertSame( array( 'results' => array(), 'complete' => true, 'checked' => array() ), es_optimizer_autoload_find_in_code( array( 'abc', '' ), array() ), 'Names under four characters match too much code to mean anything.' );
 	}
 
 	/**
@@ -294,6 +294,85 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 		$this->assertTrue( es_optimizer_autoload_search_and_keep( array( 'wpseo_titles' ), $sources ) );
 		$this->assertSame( array( 'plugin:seo' ), es_optimizer_autoload_get_code_results( $sources )['wpseo_titles']['found'] );
 		$this->assertSame( array(), es_optimizer_autoload_get_code_results( array_slice( $sources, 0, 1 ) ), 'Kept results end when the plugins or themes change.' );
+	}
+
+	/**
+	 * A name built at runtime counts as found where code has its longest prefix of two or more words;
+	 * active owners come first; and a name code looks up in the autoloaded options is listed as checked.
+	 * Found on real sites: Google Listings & Ads builds '_wc_gla_' keys, Jetpack and Action Scheduler
+	 * build option names, WP Crontrol checks wp_load_alloptions(), and several plugins bundle Action Scheduler.
+	 *
+	 * @return void
+	 */
+	public function test_code_search_finds_runtime_names_and_autoload_checks(): void {
+		$this->folder = sys_get_temp_dir() . '/es-optimizer-prefix-' . getmypid();
+		$this->write( 'plugins/gla/src/meta.php', "<?php update_post_meta( \$id, '_wc_gla_' . \$field, \$value ); \$lock = 'action_scheduler_lock_' . \$type;" );
+		$this->write( 'plugins/lms/lesson.php', "<?php update_post_meta( \$lesson, '_order_' . \$course_id, \$position );" );
+		$this->write( 'plugins/old-cache/vendor/as.php', "<?php get_option( 'as_has_wp_comment_logs' );" );
+		$this->write( 'plugins/shop/vendor/as.php', "<?php get_option( 'as_has_wp_comment_logs' ); \$x = 'woocommerce_' . \$id;" );
+		$this->write( 'plugins/cron/log.php', "<?php if ( ! array_key_exists( 'crontrol_log', wp_load_alloptions() ) ) { return; } \$alloptions = 1; get_option( 'far_away_option' );" );
+		$sources = array(
+			array( 'type' => 'plugin', 'slug' => 'gla', 'name' => 'GLA', 'active' => true, 'keys' => array(), 'path' => $this->folder . '/plugins/gla' ),
+			array( 'type' => 'plugin', 'slug' => 'old-cache', 'name' => 'Old Cache', 'active' => false, 'keys' => array(), 'path' => $this->folder . '/plugins/old-cache' ),
+			array( 'type' => 'plugin', 'slug' => 'shop', 'name' => 'Shop', 'active' => true, 'keys' => array(), 'path' => $this->folder . '/plugins/shop' ),
+			array( 'type' => 'plugin', 'slug' => 'cron', 'name' => 'Cron', 'active' => true, 'keys' => array(), 'path' => $this->folder . '/plugins/cron' ),
+		);
+
+		$sources[] = array( 'type' => 'plugin', 'slug' => 'lms', 'name' => 'LMS', 'active' => true, 'keys' => array(), 'path' => $this->folder . '/plugins/lms' );
+		$search = es_optimizer_autoload_find_in_code( array( '_order_20', '_wc_gla_sync_status', 'action_scheduler_lock_async-request-runner', 'as_has_wp_comment_logs', 'woocommerce_gone_addon_key', 'crontrol_log', 'far_away_option', 'never_anywhere_key' ), $sources );
+
+		$this->assertSame( array( 'plugin:gla' ), $search['results']['_wc_gla_sync_status']['found'], 'Built from the prefix "_wc_gla_".' );
+		$this->assertSame( array( 'plugin:lms' ), $search['results']['_order_20']['found'], 'Built from "_order_" and an ID.' );
+		$this->assertSame( array( 'plugin:gla' ), $search['results']['action_scheduler_lock_async-request-runner']['found'], 'The longest matching prefix wins.' );
+		$this->assertSame( array( 'plugin:old-cache', 'plugin:shop' ), $search['results']['as_has_wp_comment_logs']['found'] );
+		$this->assertSame( array(), $search['results']['woocommerce_gone_addon_key']['found'], 'A one-word prefix such as "woocommerce_" proves nothing.' );
+		$this->assertSame( array(), $search['results']['never_anywhere_key']['found'] );
+		$this->assertSame( array( 'crontrol_log' ), $search['checked'], 'Only the name next to wp_load_alloptions() is checked.' );
+		$this->assertSame( array( 'action_scheduler_lock_async-request-', 'action_scheduler_lock_async-', 'action_scheduler_lock_', 'action_scheduler_' ), es_optimizer_autoload_prefixes_of( 'action_scheduler_lock_async-request-runner' ) );
+		$this->assertSame( array( '_wc_gla_sync_', '_wc_gla_' ), es_optimizer_autoload_prefixes_of( '_wc_gla_sync_status' ) );
+		$this->assertSame( array(), es_optimizer_autoload_prefixes_of( 'woocommerce_x' ) );
+		$this->assertSame( array( '_order_' ), es_optimizer_autoload_prefixes_of( '_order_20' ), 'One word is enough before an ID.' );
+		$this->assertSame( array(), es_optimizer_autoload_prefixes_of( '_order_x20' ) );
+
+		$shop = es_optimizer_autoload_guess_source( 'as_has_wp_comment_logs', $sources, $search['results']['as_has_wp_comment_logs'] );
+		$this->assertSame( 'Shop (active plugin)', $shop['label'], 'An active plugin is preferred to an inactive one that bundles the same code.' );
+		$this->assertNull( es_optimizer_autoload_found_source( array( 'plugin:missing' ), $sources ) );
+		$this->assertSame( 'Old Cache', es_optimizer_autoload_found_source( array( 'plugin:old-cache' ), $sources )['name'], 'Only an inactive one: that one.' );
+
+		$this->assertTrue( es_optimizer_autoload_search_and_keep( array( 'crontrol_log', 'far_away_option' ), $sources ) );
+		$this->assertSame( array( 'crontrol_log' ), es_optimizer_autoload_get_checked_names() );
+		$this->assertTrue( es_optimizer_autoload_search_and_keep( array( 'far_away_option' ), $sources ) );
+		$this->assertSame( array( 'crontrol_log' ), es_optimizer_autoload_get_checked_names(), 'A later search of other names keeps the list.' );
+
+		// A prefix in one place and the rest as a constant, as Google Listings & Ads does: 'gla_' . 'merchant_id'.
+		$this->write( 'plugins/gla/src/options.php', "<?php const MERCHANT_ID = 'merchant_id'; function opt( \$n ) { return get_option( 'gla_' . \$n ); }" );
+		$this->write( 'plugins/shop/vendor/constants.php', "<?php const X = 'merchant_id';" );
+		// Several files of one plugin outrank one file of another: The Events Calendar against a compatibility file in Jetpack Boost.
+		$this->write( 'plugins/events/a.php', "<?php get_post_meta( 1, '_EventAllDay', true );" );
+		$this->write( 'plugins/events/b.php', "<?php update_post_meta( 1, '_EventAllDay', 'yes' );" );
+		$this->write( 'plugins/boost/compat.php', "<?php \$skip = array( '_EventAllDay' );" );
+		$more   = array(
+			array( 'type' => 'plugin', 'slug' => 'boost', 'name' => 'Boost', 'active' => true, 'keys' => array(), 'path' => $this->folder . '/plugins/boost' ),
+			array( 'type' => 'plugin', 'slug' => 'events', 'name' => 'Events', 'active' => true, 'keys' => array(), 'path' => $this->folder . '/plugins/events' ),
+		);
+		$second = es_optimizer_autoload_find_in_code( array( 'gla_merchant_id', '_EventAllDay', 'gla_unknown_setting' ), array_merge( $sources, $more ) );
+
+		$this->assertSame( array( 'plugin:gla' ), $second['results']['gla_merchant_id']['found'], 'The prefix and the rest in the same plugin.' );
+		$this->assertSame( array( 'plugin:events', 'plugin:boost' ), $second['results']['_EventAllDay']['found'], 'Most files first.' );
+		$this->assertSame( array(), $second['results']['gla_unknown_setting']['found'], 'The prefix alone proves nothing.' );
+		$this->assertSame( array( array( 'gla_merchant_', 'id_x' ), array( 'gla_', 'merchant_id_x' ) ), es_optimizer_autoload_splits_of( 'gla_merchant_id_x' ) );
+		$this->assertSame( array( 'b', 'a' ), es_optimizer_autoload_by_frequency( array( 'a', 'b', 'b' ) ) );
+		$this->assertSame( '', es_optimizer_autoload_alternatives( array(), '' ) );
+
+		$core = es_optimizer_autoload_get_sources();
+		$this->assertSame( array( 'core', 'wp-includes', 'WordPress' ), array( $core[0]['type'], $core[0]['slug'], $core[0]['name'] ), 'WordPress\'s own code is searched too.' );
+		$this->assertSame( 'wp-admin', $core[1]['slug'] );
+		$this->assertSame( 'WordPress', es_optimizer_autoload_source_label( $core[0] ) );
+
+		$GLOBALS['es_optimizer_test']['transients']['es_optimizer_autoload_code'] = array( 'checked' => array( 'x', 3 ) );
+		$this->assertSame( array( 'x' ), es_optimizer_autoload_get_checked_names() );
+		$GLOBALS['es_optimizer_test']['transients']['es_optimizer_autoload_code'] = 'junk';
+		$this->assertSame( array(), es_optimizer_autoload_get_checked_names() );
 	}
 
 	/**

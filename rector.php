@@ -47,7 +47,7 @@ return RectorConfig::configure()
 			ExplicitNullableObjectInstanceRector::class,
 			FlipNegatedTernaryInstanceofRector::class,
 			// Plugin Check accepts the direct-access guard of the WP-CLI command file only as `defined( 'ABSPATH' ) || exit`.
-			InlineIfToExplicitIfRector::class   => [ __DIR__ . '/includes/class-es-optimizer-autoload-command.php' ],
-			SimplifyDeMorganBinaryRector::class => [ __DIR__ . '/includes/class-es-optimizer-autoload-command.php' ],
+			InlineIfToExplicitIfRector::class   => [ __DIR__ . '/includes/class-es-optimizer-autoload-command.php', __DIR__ . '/includes/class-es-optimizer-meta-command.php' ],
+			SimplifyDeMorganBinaryRector::class => [ __DIR__ . '/includes/class-es-optimizer-autoload-command.php', __DIR__ . '/includes/class-es-optimizer-meta-command.php' ],
 		]
 	);

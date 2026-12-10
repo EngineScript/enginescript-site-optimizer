@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 1.6.0
  */
 function es_optimizer_init_plugin(): void {
-	es_optimizer_autoload_init_recording();
+	es_optimizer_meta_init();
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
 	es_optimizer_init_plugin_links();
@@ -70,6 +70,10 @@ function es_optimizer_init_plugin_links(): void {
 }
 
 add_action( 'plugins_loaded', 'es_optimizer_init_plugin' );
+
+// A usage recording starts as soon as this file loads, not on plugins_loaded: plugins read options
+// while they load and early in plugins_loaded, and those reads count too.
+es_optimizer_autoload_init_recording();
 
 // Jetpack reads its promotion filters during plugins_loaded, before init, so they are added when the plugin loads.
 es_optimizer_disable_jetpack_ads();
