@@ -1,0 +1,84 @@
+# End-to-end tests
+
+These tests drive the two features that change data the plugin does not own,
+the Autoloaded Options tab and the Post Meta tab, on a real WordPress site.
+CI does not run them yet; run them before a change to either feature is merged.
+
+| File | What it does |
+| --- | --- |
+| `docker-site.sh` | Starts a disposable WordPress site with MariaDB in Docker, with WooCommerce, Secure Custom Fields, this plugin, and the old-site fixture |
+| `fixture-oldsite.php` | Adds field groups for a theme that is gone (one active, one inactive) and 12 products that already carry their meta |
+| `compat-check.php` | Checks both features against the database: exact autoload flags, `LIKE` escaping, and checksums of every option value and meta row |
+| `large-site.php` | Adds 300,000 meta rows and 5,000 autoloaded options, then times the scan, a block, the list, and switching options off and on |
+| `autoload.browser.js` | Drives the Autoloaded Options tab in Chromium, Firefox, and WebKit, and the WP-CLI rescue of both features |
+| `postmeta.browser.js` | Drives the Post Meta tab in the three browsers, with products added through the editor, the REST API, WP-CLI, and duplication |
+| `lib.js` | Helpers the browser tests share |
+| `sqlite-site.sh` | Builds a site on SQLite with PHP's built-in server, for running `compat-check.php` on SQLite |
+| `mu-plugins/es-test-breaker.php` | Breaks a page when a chosen key or option is switched off, so the tests can prove the plugin undoes the change |
+| `mu-plugins/es-test-loopback.php` | Only for PHP's built-in server: sends the site's requests to itself to a second server |
+
+All the test data is invented. The fixture stands in for a site whose new
+products get meta from field groups made for a theme that is no longer used.
+
+## Requirements
+
+- Docker, for the MariaDB site.
+- Node.js with `@playwright/test` (and its browsers) and `@axe-core/playwright`,
+  installed globally or in the project.
+- Git Bash on Windows, or any POSIX shell.
+
+## MariaDB site
+
+```bash
+bash tests/e2e/docker-site.sh start
+```
+
+The script prints the site address and `E2E_ADMIN_PASSWORD=...`. It accepts
+`WP_VERSION` (default `7.2`), `PHP_TAG` (default `php8.3-apache`), and
+`E2E_PORT` (default `8894`).
+
+Run the database checks and the large-site check inside the container:
+
+```bash
+docker exec -u www-data -w /var/www/html es-e2e-wp wp eval-file /tmp/compat-check.php
+docker cp tests/e2e/large-site.php es-e2e-wp:/tmp/large-site.php
+docker exec -u www-data -w /var/www/html es-e2e-wp wp eval-file /tmp/large-site.php
+```
+
+Run the browser tests, all three browsers or one (`chromium`, `firefox`, or
+`webkit`) named after the script:
+
+```bash
+export E2E_ADMIN_PASSWORD=...   # printed by docker-site.sh
+export E2E_WP_CLI='["docker","exec","-u","www-data","-w","/var/www/html","es-e2e-wp","wp"]'
+export NODE_PATH="$(npm root -g)"
+node tests/e2e/autoload.browser.js
+node tests/e2e/postmeta.browser.js chromium
+```
+
+Each test resets the site before each browser, so they can run again on the
+same site. They print one line per check and write
+`<name>-browser-results.txt` and any failure screenshot to `E2E_OUT` (default:
+the temporary folder).
+
+Remove the site, its volumes, and its network when done, and then the images:
+
+```bash
+bash tests/e2e/docker-site.sh stop
+docker image rm wordpress:php8.3-apache mariadb:11.8
+```
+
+## SQLite site
+
+```bash
+WORK=/c/wpt bash tests/e2e/sqlite-site.sh
+php "$HOME/.local/share/wp-cli/wp-cli.phar" --path=/c/wpt/s eval-file tests/e2e/compat-check.php
+```
+
+`WORK` must be a short folder: WordPress and plugin trees are deep, and some
+Windows tools skip paths over 260 characters.
+
+To run the browser tests on this site too, install WooCommerce and Secure
+Custom Fields, copy both files from `mu-plugins/` into the site, run
+`fixture-oldsite.php`, and set `E2E_PHP_SERVER_ROOT` to the site folder, so the
+tests start PHP's built-in server on the site's port and the next one.
