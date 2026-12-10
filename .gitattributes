@@ -22,6 +22,8 @@
 /bandit.yml export-ignore
 /.pylintrc export-ignore
 /biome.json export-ignore
+/eslint.config.mjs export-ignore
+/eslint.wordpress.config.mjs export-ignore
 /phpcs-wordpress.xml export-ignore
 /phpmd.xml export-ignore
 /phpmd-extra.xml export-ignore

@@ -67,6 +67,8 @@
 /phpcs.xml
 /bandit.yml
 /biome.json
+/eslint.config.mjs
+/eslint.wordpress.config.mjs
 /phpcs-wordpress.xml
 /phpmd.xml
 /phpmd-extra.xml

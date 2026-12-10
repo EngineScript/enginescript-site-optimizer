@@ -28,6 +28,7 @@ The Python tools are installed from `.github/lint-requirements.txt`, which pins 
 - **Ruff** (`ruff check` and `ruff format --check`) on `.github/scripts`, with the rules in `.ruff.toml`.
 - **mypy** in strict mode on `.github/scripts`, configured in `.mypy.ini`.
 - **markdownlint** on every Markdown file that git does not ignore (`npm run lint:md`), with the rules in `.markdownlint.json`.
+- **ESLint** with the WordPress JavaScript coding standards (`npm run lint:js`) on the browser tests, configured in `eslint.wordpress.config.mjs` (the WordPress standards plus `eslint.config.mjs`, which Codacy reads).
 
 ### Next Steps
 
@@ -39,6 +40,7 @@ The Python tools are installed from `.github/lint-requirements.txt`, which pins 
    - `ruff check .github/scripts` and `ruff format --check .github/scripts`
    - `mypy`
    - `npm run lint:md`
+   - `npm run lint:js`
 3. Re-run the workflow.
 
 This issue was automatically created by the CI/CD pipeline.
