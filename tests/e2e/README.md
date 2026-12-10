@@ -2,7 +2,9 @@
 
 These tests drive the two features that change data the plugin does not own,
 the Autoloaded Options tab and the Post Meta tab, on a real WordPress site.
-CI does not run them yet; run them before a change to either feature is merged.
+The compatibility workflow runs the browser tests and the database checks on
+every push and pull request, one job per browser. Run them locally too
+before you push a change to either feature.
 
 | File | What it does |
 | --- | --- |
@@ -23,8 +25,9 @@ products get meta from field groups made for a theme that is no longer used.
 ## Requirements
 
 - Docker, for the MariaDB site.
-- Node.js with `@playwright/test` (and its browsers) and `@axe-core/playwright`,
-  installed globally or in the project.
+- Node.js, with the project's packages (`npm ci`, which installs
+  `@playwright/test` and `@axe-core/playwright`) and Playwright's browsers
+  (`npx playwright install`).
 - Git Bash on Windows, or any POSIX shell.
 
 ## MariaDB site
@@ -51,7 +54,6 @@ Run the browser tests, all three browsers or one (`chromium`, `firefox`, or
 ```bash
 export E2E_ADMIN_PASSWORD=...   # printed by docker-site.sh
 export E2E_WP_CLI='["docker","exec","-u","www-data","-w","/var/www/html","es-e2e-wp","wp"]'
-export NODE_PATH="$(npm root -g)"
 node tests/e2e/autoload.browser.js
 node tests/e2e/postmeta.browser.js chromium
 ```

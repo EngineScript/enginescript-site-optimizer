@@ -44,7 +44,7 @@ This project follows the [WordPress Community Code of Conduct](https://make.word
 
 This project follows [WordPress Coding Standards](https://developer.wordpress.org/coding-standards/) for PHP, HTML, and accessibility.
 
-The plugin ships no JavaScript and no CSS. Its settings screen is rendered by PHP through the WordPress Settings API. If a change needs a script or a stylesheet, open an issue first.
+The plugin ships no JavaScript and no CSS. Its settings screen is rendered by PHP through the WordPress Settings API. If a change needs a script or a stylesheet, open an issue first. The browser tests in `tests/e2e/` are JavaScript; `npm run lint:js` checks them with the WordPress JavaScript coding standards.
 
 ### Key Principles
 
@@ -67,10 +67,19 @@ composer test
 
 `composer run check-all` runs these checks, Psalm's taint analysis, and the unit tests in one go. PHPStan runs at level `max` and Psalm at error level 1, with no baseline.
 
+For Markdown and the browser tests' JavaScript:
+
+```bash
+npm run lint:md
+npm run lint:js
+npm run lint:biome
+```
+
 ### Test Layers
 
 - **Unit tests** (`tests/unit`, run by `composer test`): PHPUnit tests that run without WordPress. `tests/bootstrap.php` defines stand-ins for the WordPress functions the plugin calls.
 - **WordPress integration tests**: the compatibility workflow writes this suite on the runner and runs it against real WordPress versions, on a single site and on multisite. It is not kept in the repository.
+- **End-to-end tests** (`tests/e2e`): browser tests of the Autoloaded Options and Post Meta tabs in Chromium, Firefox, and WebKit, and database checks, on a disposable WordPress site with MariaDB in Docker. The compatibility workflow runs them on every push and pull request; `tests/e2e/README.md` explains how to run them locally.
 
 ## File Structure
 
@@ -102,6 +111,8 @@ enginescript-site-optimizer/
 |-- phpmd.xml                           # PHPMD configuration (Codacy reads it with PHPMD 2)
 |-- phpmd-extra.xml                     # PHPMD 3 rules (composer phpmd and CI pass both files)
 |-- biome.json                          # Biome lint rules (npm run lint:biome, CI, Codacy)
+|-- eslint.wordpress.config.mjs         # ESLint configuration (npm run lint:js, CI)
+|-- eslint.config.mjs                   # Its settings without the WordPress standards, for Codacy
 |-- .pylintrc                           # Pylint checks for .github/scripts (CI, Codacy)
 |-- bandit.yml                          # Bandit settings for .github/scripts (CI, Codacy)
 |-- psalm.xml                           # Psalm configuration
@@ -112,7 +123,7 @@ enginescript-site-optimizer/
 
 The release package holds the main plugin file, `uninstall.php`, `readme.txt`, `LICENSE`, `includes/`, and `languages/`. When you add a top-level file or directory, add it to `.distignore` and `.gitattributes` unless it must ship; `.github/scripts/check-plugin-package.py` fails when the package lists disagree.
 
-Codacy reads `phpcs.xml`, and `phpmd.xml`, but it installs no WordPress coding standards, no PHPCSExtra, and only PHPMD 2. Keep those files to what Codacy installs; the full configurations add the rest. After changing `phpcs-wordpress.xml`, or updating their packages, regenerate the Codacy copies with `python .github/scripts/codacy-configs.py phpcs`. CI fails when they are out of date. Codacy also reads `biome.json`, `.pylintrc`, and `bandit.yml`, and CI runs Biome (`npm run lint:biome`), Pylint, and Bandit with the same files, so a pull request gets every check Codacy runs before Codacy does.
+Codacy reads `phpcs.xml`, `phpmd.xml`, and `eslint.config.mjs`, but it installs no WordPress coding standards, no PHPCSExtra, no WordPress ESLint package, and only PHPMD 2. Keep those files to what Codacy installs; the full configurations add the rest. After changing `phpcs-wordpress.xml`, or updating their packages, regenerate the Codacy copies with `python .github/scripts/codacy-configs.py phpcs`. CI fails when they are out of date. Codacy also reads `biome.json`, `.pylintrc`, and `bandit.yml`, and CI runs Biome (`npm run lint:biome`), Pylint, and Bandit with the same files, so a pull request gets every check Codacy runs before Codacy does.
 
 ## Making Changes
 
@@ -168,7 +179,7 @@ function es_optimizer_example_function( string $input ): string {
    - Run PHPCS for coding standards.
    - Run PHPStan and Psalm for static analysis.
    - Run PHPMD for code quality checks.
-   - The compatibility workflow on GitHub runs all of these, the unit tests, and the WordPress integration tests, on every push and pull request.
+   - The compatibility workflow on GitHub runs all of these, the unit tests, the WordPress integration tests, and the end-to-end tests, on every push and pull request.
 
 ## Submitting Changes
 

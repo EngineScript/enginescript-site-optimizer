@@ -226,8 +226,10 @@ The Autoloaded Options and Post Meta tabs change data that other plugins own,
 so they also have end-to-end tests in `tests/e2e/`: browser tests in Chromium,
 Firefox, and WebKit on a disposable WordPress site with MariaDB, WooCommerce,
 and field groups like those a removed theme leaves behind; database checks for
-MariaDB, MySQL, and SQLite; and a large-site timing check. CI does not run them;
-see [tests/e2e/README.md](tests/e2e/README.md) to run them locally.
+MariaDB, MySQL, and SQLite; and a large-site timing check. The compatibility
+workflow runs the browser tests in all three browsers and the MariaDB database
+checks on every push and pull request; see [tests/e2e/README.md](tests/e2e/README.md)
+to run them locally.
 
 ## Contributing
 

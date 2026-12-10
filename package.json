@@ -1,17 +1,24 @@
 {
   "name": "enginescript-site-optimizer",
   "private": true,
-  "description": "Development tooling for EngineScript Site Optimizer: the Markdown linter.",
+  "description": "Development tooling for EngineScript Site Optimizer: the browser tests, and the JavaScript and Markdown linters.",
   "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=22.22.2"
   },
   "scripts": {
     "lint:biome": "biome lint .",
+    "lint:js": "eslint --config eslint.wordpress.config.mjs --max-warnings 0 .",
     "lint:md": "markdownlint-cli2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.9",
+    "@playwright/test": "1.65.2",
+    "@wordpress/eslint-plugin": "28.2.0",
+    "eslint": "9.39.5",
+    "eslint-plugin-unicorn": "65.0.1",
+    "globals": "17.14.0",
     "markdownlint-cli2": "0.24.2"
   },
   "overrides": {
