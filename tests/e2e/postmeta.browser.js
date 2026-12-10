@@ -73,6 +73,11 @@ async function addProduct( page, title, price ) {
 	await page.fill( '#title', title );
 	await page.fill( '#_regular_price', String( price ) );
 	await clearOverlays( page );
+	// A title on a new post starts an autosave that fetches the permalink, and WordPress ignores
+	// Publish (the button has the "disabled" class) until it ends. Wait for both, or a fast click
+	// is lost.
+	await page.locator( '#sample-permalink' ).waitFor();
+	await page.locator( '#publish:not(.disabled)' ).waitFor();
 	// WordPress posts the form, then redirects to the edit screen with message=6 ("published").
 	await submitForm( page, page.locator( '#publish' ) );
 	const published = ( await page.locator( '.notice' ).allInnerTexts() ).join( ' | ' );
