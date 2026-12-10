@@ -535,9 +535,10 @@ function es_optimizer_add_settings_page(): void {
 		'es_optimizer_settings_page'
 	);
 
-	// The Autoloaded Options tab posts its changes back to this page.
+	// The Autoloaded Options and Post Meta tabs post their changes back to this page.
 	if ( is_string( $hook ) && '' !== $hook ) {
 		add_action( "load-{$hook}", 'es_optimizer_autoload_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_meta_handle_request' );
 	}
 }
 
@@ -545,12 +546,14 @@ function es_optimizer_add_settings_page(): void {
  * Get the tab of the settings page that is shown.
  *
  * @since 2.5.0
- * @SuppressWarnings("PHPMD.Superglobals") Reads only which tab to show, reduced to one of two known values.
- * @return string 'settings' or 'autoload'.
+ * @SuppressWarnings("PHPMD.Superglobals") Reads only which tab to show, reduced to one of three known values.
+ * @return string 'settings', 'autoload', or 'postmeta'.
  */
 function es_optimizer_get_settings_tab(): string {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only choice of tab.
-	return isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) && 'autoload' === sanitize_key( wp_unslash( $_GET['tab'] ) ) ? 'autoload' : 'settings';
+	$tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+
+	return in_array( $tab, [ 'autoload', 'postmeta' ], true ) ? $tab : 'settings';
 }
 
 /**
@@ -563,6 +566,7 @@ function es_optimizer_render_settings_tabs( string $current ): void {
 	$tabs = [
 		'settings' => [ admin_url( 'options-general.php?page=es-optimizer-settings' ), __( 'Settings', 'enginescript-site-optimizer' ) ],
 		'autoload' => [ es_optimizer_autoload_page_url(), __( 'Autoloaded Options', 'enginescript-site-optimizer' ) ],
+		'postmeta' => [ es_optimizer_meta_page_url(), __( 'Post Meta', 'enginescript-site-optimizer' ) ],
 	];
 
 	printf( '<nav class="nav-tab-wrapper" aria-label="%s">', esc_attr__( 'Site Optimizer sections', 'enginescript-site-optimizer' ) );
@@ -600,6 +604,10 @@ function es_optimizer_settings_page(): void {
 
 		if ( 'autoload' === $tab ) {
 			es_optimizer_autoload_render_tab();
+		}
+
+		if ( 'postmeta' === $tab ) {
+			es_optimizer_meta_render_tab();
 		}
 
 		if ( 'settings' === $tab ) {

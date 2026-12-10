@@ -14,11 +14,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - shows when other code has loaded a switched-off option again or deleted it.
 - Evidence of who owns an option, which WordPress does not record:
   - the guess matches installed plugins and themes by folder name and text domain;
-  - on request, a search of the installed plugins' and themes' PHP files shows which one uses each name on the page, and marks names found nowhere as probably left behind by a removed plugin;
-  - an optional recording, for 10 minutes or an hour, counts which options the pages loaded meanwhile read, and which plugin or theme read each one.
+  - on request, a search of the installed plugins' and themes' PHP files shows which one uses each name on the page, and marks names found nowhere as probably left behind by a removed plugin. A name that code builds from a prefix, such as `'_wc_gla_' . $field`, counts as used, and when several plugins have a name, an active one is named first;
+  - an option that the code search finds inside a check of the autoloaded options, as in `array_key_exists( 'name', wp_load_alloptions() )`, is locked: switching it off would change what that code does;
+  - an optional recording, for 10 minutes or an hour, counts which options the pages loaded meanwhile read, from the moment Site Optimizer loads, and which plugin or theme read each one.
 - After options are switched off, the plugin loads the home page and the dashboard, and undoes the change at once if either answers with a server error.
 - WP-CLI commands `wp site-optimizer autoload list` and `wp site-optimizer autoload restore [<option>...] [--all]`. The restore also works on a site a plugin breaks, with every plugin and theme skipped (see the FAQ).
 - Deleting the plugin first restores every option it switched off, on every site of a network. Deactivating changes nothing. While changes exist, the Autoloaded Options tab and the plugin's row on the Plugins screen say so.
+- A Post Meta tab on the Site Optimizer settings page, for meta that new posts get from plugins, themes, or field groups that are no longer used:
+  - lists the meta keys the posts of a type carry, with how many posts have each key, how many of the values are empty, and their size;
+  - shows who probably writes each key: WordPress, WooCommerce, an ACF field group (active or inactive, with a link to edit or deactivate it), a plugin or theme, or no installed code at all;
+  - an optional 15-minute recording of your own saves shows which keys a new post gets, and which plugin or theme wrote each one;
+  - blocks the selected keys on posts that do not have them yet, so they are no longer added to new posts, and lifts the block again; an ACF field is blocked together with its hidden "_" companion;
+  - never changes or deletes a stored value: a post that has a blocked key keeps it and can still update it;
+  - keeps keys locked that WordPress or WooCommerce needs, and keys registered for the REST API, whose saves would fail without them; keys that active plugins, themes, or ACF field groups write need a confirmation;
+  - after a block, loads the home page, the newest post of the type, the dashboard, and the "Add New" screen, and undoes the block at once if any of them answers with a server error.
+- WP-CLI commands `wp site-optimizer meta list` and `wp site-optimizer meta unblock [<key>...] [--post-type=<type>] [--all]`. The unblock also works on a site a plugin breaks, with every plugin and theme skipped (see the FAQ). Deleting the plugin deletes the block list; no meta needs restoring.
 - "Remove REST API Link": remove the REST API address from the page head and the Link response header. The REST API keeps working.
 - "Remove oEmbed Discovery Links": remove the links other sites read to embed your posts, at both priorities WordPress adds them.
 - "Remove Feed Links": remove the RSS feed links from the page head. The feeds keep working.

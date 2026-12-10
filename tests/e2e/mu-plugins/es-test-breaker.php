@@ -1,0 +1,30 @@
+<?php
+/**
+ * Plugin Name: ES test breaker (disposable site only)
+ * Description: Stands in for code that cannot cope without a meta key: while the key
+ * "es_test_breaker" is blocked for products, the product "Add New" screen fails with a
+ * server error, and the dashboard while the option "es_test_break_dashboard" is set. The
+ * post meta and autoload checks must then undo the change.
+ */
+
+add_action(
+	'admin_init',
+	static function (): void {
+		global $pagenow;
+		$blocked = get_option( 'es_optimizer_meta_blocked', [] );
+
+		if ( 'post-new.php' === $pagenow && isset( $_GET['post_type'] ) && 'product' === $_GET['post_type'] && in_array( 'es_test_breaker', $blocked['product'] ?? [], true ) ) {
+			throw new RuntimeException( 'ES test breaker: a needed meta key is blocked.' );
+		}
+	}
+);
+
+add_action(
+	'template_redirect',
+	static function (): void {
+		// The autoload check: while this option is not autoloaded, the home page fails.
+		if ( false !== get_option( 'es_test_break_home', false ) && ! array_key_exists( 'es_test_break_home', wp_load_alloptions() ) ) {
+			throw new RuntimeException( 'ES test breaker: an option the home page needs is not autoloaded.' );
+		}
+	}
+);

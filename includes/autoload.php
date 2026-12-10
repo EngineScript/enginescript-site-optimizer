@@ -220,8 +220,9 @@ function es_optimizer_autoload_get_core_options(): array {
  * @return bool Whether the option may not be switched off.
  */
 function es_optimizer_autoload_is_locked( string $name ): bool {
-	// WordPress refuses to change these two names at all; 'es_optimizer_options' is read on every request.
-	if ( in_array( $name, [ 'alloptions', 'notoptions', 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION ], true ) ) {
+	// WordPress refuses to change these two names at all. The plugin's own options are read on every
+	// request, or are found through the autoloaded options, so switching one off would break it quietly.
+	if ( in_array( $name, [ 'alloptions', 'notoptions' ], true ) || in_array( $name, es_optimizer_autoload_get_own_options(), true ) ) {
 		return true;
 	}
 
@@ -677,11 +678,13 @@ function es_optimizer_autoload_switch_off( mixed $names ): array {
  */
 function es_optimizer_autoload_get_switch_off_candidates( array $names, array $stored, array &$result ): array {
 	$loading    = es_optimizer_autoload_get_loading_flags();
+	$checked    = es_optimizer_autoload_get_checked_names();
 	$candidates = [];
 
 	foreach ( $names as $name ) {
 		$reason = match ( true ) {
 			es_optimizer_autoload_is_locked( $name ) => 'locked',
+			in_array( $name, $checked, true ) => 'checked_by_code',
 			! isset( $stored[ $name ] ) => 'missing',
 			! in_array( $stored[ $name ]['autoload'], $loading, true ) => 'not_autoloaded',
 			default => '',
@@ -888,7 +891,7 @@ function es_optimizer_autoload_guess_source( string $name, array $sources, ?arra
 	}
 
 	$owner = es_optimizer_autoload_source_by_key( $reader, $sources )
-		?? es_optimizer_autoload_source_by_key( $code['found'][0] ?? null, $sources )
+		?? es_optimizer_autoload_found_source( $code['found'] ?? [], $sources )
 		?? es_optimizer_autoload_match_source( strtolower( ltrim( $name, '_' ) ), $sources );
 
 	if ( null !== $owner ) {
@@ -943,7 +946,8 @@ function es_optimizer_autoload_get_fixed_source( string $name ): ?array {
  * @return array<int, string> Option names.
  */
 function es_optimizer_autoload_get_own_options(): array {
-	return [ 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION ];
+	// The post meta options are named here as text, so this file still loads on its own, as for the WP-CLI rescue.
+	return [ 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes' ];
 }
 
 /**
@@ -955,6 +959,7 @@ function es_optimizer_autoload_get_own_options(): array {
  */
 function es_optimizer_autoload_source_label( array $source ): string {
 	$format = match ( true ) {
+		'core' === $source['type'] => '%s',
 		/* translators: %s: Theme name. */
 		'theme' === $source['type'] && $source['active'] => __( '%s (active theme)', 'enginescript-site-optimizer' ),
 		/* translators: %s: Theme name. */
@@ -966,6 +971,52 @@ function es_optimizer_autoload_source_label( array $source ): string {
 	};
 
 	return sprintf( $format, $source['name'] );
+}
+
+/**
+ * Choose the owner among the plugins and themes whose code has a name: an active one first.
+ *
+ * Code that several plugins bundle, such as Action Scheduler, has the same names in each.
+ *
+ * @since 2.5.0
+ * @param array<int, string>                                                                                                $found   Plugin and theme keys the code search found the name in.
+ * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}> $sources Installed plugins and themes.
+ * @return array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}|null The first active one, else the first found, or null.
+ */
+function es_optimizer_autoload_found_source( array $found, array $sources ): ?array {
+	$first = null;
+
+	foreach ( $found as $key ) {
+		$source = es_optimizer_autoload_source_by_key( $key, $sources );
+
+		if ( null !== $source && $source['active'] ) {
+			return $source;
+		}
+
+		$first ??= $source;
+	}
+
+	return $first;
+}
+
+/**
+ * Get the options whose names the code search found inside a check of the autoloaded options.
+ *
+ * Kept with the code search results, for a day; the list is used even when the set of plugins has
+ * changed since, as refusing to switch an option off is the careful mistake.
+ *
+ * @since 2.5.0
+ * @return array<int, string> Option names.
+ */
+function es_optimizer_autoload_get_checked_names(): array {
+	// The transient's name is written out: this file also loads on its own, for the WP-CLI rescue.
+	$stored = get_transient( 'es_optimizer_autoload_code' );
+
+	if ( ! is_array( $stored ) || ! isset( $stored['checked'] ) || ! is_array( $stored['checked'] ) ) {
+		return [];
+	}
+
+	return array_values( array_filter( $stored['checked'], is_string( ... ) ) );
 }
 
 /**
@@ -1042,7 +1093,19 @@ function es_optimizer_autoload_source_keys( string $slug, string $text_domain ):
  * @return array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}> Sources, each with its name keys and its folder or file.
  */
 function es_optimizer_autoload_get_sources(): array {
+	// WordPress's own code is searched too: many of its options are not in the locked list.
 	$sources = [];
+
+	foreach ( [ 'wp-includes', 'wp-admin' ] as $folder ) {
+		$sources[] = [
+			'type'   => 'core',
+			'slug'   => $folder,
+			'name'   => __( 'WordPress', 'enginescript-site-optimizer' ),
+			'active' => true,
+			'keys'   => [],
+			'path'   => es_optimizer_autoload_constant( 'ABSPATH' ) . $folder,
+		];
+	}
 
 	if ( function_exists( 'get_plugins' ) ) {
 		foreach ( get_plugins() as $key => $data ) {

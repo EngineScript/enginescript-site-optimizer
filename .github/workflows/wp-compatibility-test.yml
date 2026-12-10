@@ -3107,6 +3107,302 @@ jobs:
               }
 
               /**
+               * Count the physical meta rows of a post and key, past every cache.
+               *
+               * @since 2.5.0
+               * @param int    $post_id Post ID.
+               * @param string $key     Meta key.
+               * @return int Rows.
+               */
+              private function meta_rows(int $post_id, string $key): int {
+                  global $wpdb;
+                  return (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i WHERE post_id = %d AND meta_key = %s', $wpdb->postmeta, $post_id, $key));
+              }
+
+              /**
+               * Take the post meta hooks off again, so the next test starts clean.
+               *
+               * @since 2.5.0
+               * @return void
+               */
+              private function remove_meta_hooks(): void {
+                  remove_filter('add_post_metadata', 'es_optimizer_meta_filter_add', 20);
+                  remove_filter('add_post_metadata', 'es_optimizer_meta_record_add', 1);
+                  remove_filter('update_post_metadata', 'es_optimizer_meta_record_update', 1);
+                  remove_action('shutdown', 'es_optimizer_meta_save_writes');
+                  delete_option('es_optimizer_meta_blocked');
+                  delete_option('es_optimizer_meta_recording');
+                  delete_option('es_optimizer_meta_writes');
+                  delete_transient('es_optimizer_meta_scan');
+              }
+
+              /**
+               * A blocked key is not added to a new post by any core path, while existing values, other keys, and other types are untouched.
+               *
+               * @since 2.5.0
+               * @return void
+               */
+              public function test_postmeta_block_with_the_real_meta_api(): void {
+                  global $wpdb;
+                  $hard     = "es t %_'\"\u{00fc}\u{1F600}";
+                  $long     = str_repeat('k', 255);
+                  $existing = self::factory()->post->create(array('post_type' => 'post'));
+                  add_post_meta($existing, 'es_t_old', 'kept');
+                  add_post_meta($existing, $hard, 'kept too');
+
+                  try {
+                      $result = es_optimizer_meta_block('post', array('es_t_old', $hard, $long, '_thumbnail_id', '123'));
+                      $this->assertSame(array('es_t_old', $hard, $long, '123'), $result['changed']);
+                      $this->assertSame(array('locked' => 1), $result['skipped']);
+                      $this->assertSame('on', $this->stored_flag('es_optimizer_meta_blocked'), 'Autoloaded, so the filter needs no query.');
+                      wp_cache_delete('alloptions', 'options');
+                      es_optimizer_meta_init();
+                      $this->assertSame(20, has_filter('add_post_metadata', 'es_optimizer_meta_filter_add'));
+                      $before = $wpdb->num_queries;
+                      es_optimizer_meta_get_blocked();
+                      $this->assertSame($before, $wpdb->num_queries, 'Reading the block list costs no query.');
+
+                      $new = wp_insert_post(array('post_title' => 'New', 'post_status' => 'publish', 'post_type' => 'post', 'meta_input' => array('es_t_old' => 'x', $hard => 'x', $long => 'x', '123' => 'x', 'es_t_free' => 'y')));
+                      foreach (array('es_t_old', $hard, $long, '123') as $key) {
+                          $this->assertSame(0, $this->meta_rows($new, $key), "{$key} was not added by meta_input.");
+                      }
+                      $this->assertSame('y', get_post_meta($new, 'es_t_free', true), 'Other keys are saved.');
+                      $this->assertFalse(add_post_meta($new, 'es_t_old', 'x'));
+                      $this->assertFalse(update_post_meta($new, 'es_t_old', 'x'), 'An update that would add the key is refused too.');
+                      $this->assertSame(0, $this->meta_rows($new, 'es_t_old'));
+
+                      $this->assertTrue(update_post_meta($existing, 'es_t_old', 'changed'), 'A post that has the key can still update it.');
+                      $this->assertSame('changed', get_post_meta($existing, 'es_t_old', true));
+                      $this->assertSame('kept too', get_post_meta($existing, $hard, true));
+                      $this->assertTrue(delete_post_meta($existing, $hard), 'And delete it.');
+
+                      $page = self::factory()->post->create(array('post_type' => 'page', 'meta_input' => array('es_t_old' => 'page')));
+                      $this->assertSame('page', get_post_meta($page, 'es_t_old', true), 'Another post type is not blocked.');
+
+                      $unblocked = es_optimizer_meta_unblock('post', null);
+                      $this->assertCount(4, $unblocked['changed']);
+                      $this->assertNull($this->stored_flag('es_optimizer_meta_blocked'), 'An empty list is deleted.');
+                      $again = self::factory()->post->create(array('post_type' => 'post', 'meta_input' => array('es_t_old' => 'back')));
+                      $this->assertSame('back', get_post_meta($again, 'es_t_old', true), 'Unblocked keys are added again.');
+                  } finally {
+                      $this->remove_meta_hooks();
+                  }
+              }
+
+              /**
+               * A key registered for the REST API is refused, because the REST API would fail the save without it.
+               *
+               * @since 2.5.0
+               * @return void
+               */
+              public function test_postmeta_rest_registered_key_is_refused(): void {
+                  register_post_meta('post', 'es_t_rest', array('show_in_rest' => true, 'single' => true, 'type' => 'string'));
+                  try {
+                      $this->assertContains('es_t_rest', es_optimizer_meta_rest_keys('post'));
+                      $this->assertNotContains('es_t_rest', es_optimizer_meta_rest_keys('page'));
+                      $result = es_optimizer_meta_block('post', array('es_t_rest'));
+                      $this->assertSame(array(), $result['changed']);
+                      $this->assertSame(array('rest' => 1), $result['skipped']);
+
+                      // Why: with the key blocked behind the plugin's back, a REST save fails.
+                      update_option('es_optimizer_meta_blocked', array('post' => array('es_t_rest')), true);
+                      wp_cache_delete('alloptions', 'options');
+                      es_optimizer_meta_init();
+                      wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
+                      if (is_multisite()) {
+                          grant_super_admin(get_current_user_id());
+                      }
+                      $request = new WP_REST_Request('POST', '/wp/v2/posts');
+                      $request->set_body_params(array('title' => 'REST', 'status' => 'draft', 'meta' => array('es_t_rest' => 'value')));
+                      $response = rest_do_request($request);
+                      $this->assertSame(500, $response->get_status());
+                      $this->assertSame('rest_meta_database_error', $response->get_data()['code']);
+                  } finally {
+                      unregister_post_meta('post', 'es_t_rest');
+                      $this->remove_meta_hooks();
+                  }
+              }
+
+              /**
+               * The scan counts match the table, leave out unsaved drafts, and the ACF lookup follows real field and group posts.
+               *
+               * @since 2.5.0
+               * @return void
+               */
+              public function test_postmeta_scan_and_acf_lookup_on_the_database(): void {
+                  global $wpdb;
+                  $type   = 'es_t_type';
+                  $group  = wp_insert_post(array('post_type' => 'acf-field-group', 'post_status' => 'publish', 'post_title' => 'Old theme', 'post_name' => 'group_old'));
+                  $off    = wp_insert_post(array('post_type' => 'acf-field-group', 'post_status' => 'publish', 'post_title' => 'Switched off', 'post_name' => 'group_off'));
+                  $wpdb->update($wpdb->posts, array('post_status' => 'acf-disabled'), array('ID' => $off));
+                  $field  = wp_insert_post(array('post_type' => 'acf-field', 'post_status' => 'publish', 'post_title' => 'Subtitle', 'post_name' => 'field_aaa111', 'post_parent' => $group));
+                  $rows   = wp_insert_post(array('post_type' => 'acf-field', 'post_status' => 'publish', 'post_title' => 'Specs', 'post_name' => 'field_bbb222', 'post_parent' => $group));
+                  $sub    = wp_insert_post(array('post_type' => 'acf-field', 'post_status' => 'publish', 'post_title' => 'Spec', 'post_name' => 'field_ccc333', 'post_parent' => $rows));
+                  $banner = wp_insert_post(array('post_type' => 'acf-field', 'post_status' => 'publish', 'post_title' => 'Banner', 'post_name' => 'field_ddd444', 'post_parent' => $off));
+                  $this->assertGreaterThan(0, $field + $sub + $banner);
+                  $posts = array();
+                  for ($i = 0; $i < 4; ++$i) {
+                      $posts[] = $id = wp_insert_post(array('post_type' => $type, 'post_status' => 'publish', 'post_title' => "P{$i}"));
+                      add_post_meta($id, 'subtitle', 0 === $i ? '' : 'text');
+                      add_post_meta($id, '_subtitle', 'field_aaa111');
+                      add_post_meta($id, 'specs_0_spec', 'x');
+                      add_post_meta($id, '_specs_0_spec', 'field_ccc333');
+                      add_post_meta($id, 'banner', 'y');
+                      add_post_meta($id, '_banner', 'field_ddd444');
+                      add_post_meta($id, '_coded', 'field_in_php');
+                  }
+                  add_post_meta($posts[0], "es t %_'\"", 'odd');
+                  add_post_meta($posts[1], '123', 'numeric');
+                  $draft = wp_insert_post(array('post_type' => $type, 'post_status' => 'auto-draft', 'post_title' => 'Auto'));
+                  add_post_meta($draft, 'only_on_auto_draft', 'z');
+
+                  try {
+                      $this->assertTrue(es_optimizer_meta_rescan($type));
+                      $scan = es_optimizer_meta_get_scan($type);
+                      $keys = array_column($scan['keys'], null, 'key');
+                      $this->assertSame(4, $scan['posts'], 'The unsaved draft is left out.');
+                      $this->assertArrayNotHasKey('only_on_auto_draft', $keys);
+                      $this->assertSame(4, $keys['subtitle']['posts']);
+                      $this->assertSame(1, $keys['subtitle']['empty']);
+                      $direct = (int) $wpdb->get_var($wpdb->prepare("SELECT SUM(LENGTH(meta_value)) FROM %i pm JOIN %i p ON p.ID = pm.post_id WHERE p.post_type = %s AND pm.meta_key = 'subtitle'", $wpdb->postmeta, $wpdb->posts, $type));
+                      $this->assertSame($direct, $keys['subtitle']['bytes']);
+                      $this->assertSame(1, $keys["es t %_'\""]['posts']);
+                      $this->assertSame(1, $keys['123']['posts'], 'A numeric key is listed.');
+
+                      $acf = $scan['acf'];
+                      $this->assertSame(array('field' => 'field_aaa111', 'label' => 'Subtitle', 'group' => 'Old theme', 'group_id' => $group, 'status' => 'active'), $acf['subtitle']);
+                      $this->assertSame('Old theme', $acf['specs_0_spec']['group'], 'A sub-field reaches its group.');
+                      $this->assertSame('inactive', $acf['banner']['status']);
+                      $this->assertSame('missing', $acf['coded']['status']);
+                      $this->assertSame(array('subtitle', '_subtitle'), es_optimizer_meta_with_partners(array('subtitle'), $acf));
+                  } finally {
+                      $this->remove_meta_hooks();
+                  }
+              }
+
+              /**
+               * The form handler needs manage_options and a nonce, holds keys active code writes, and undoes a block that breaks a page.
+               *
+               * @since 2.5.0
+               * @return void
+               */
+              public function test_postmeta_request_checks_and_undo(): void {
+                  $ok = static fn ($pre, $args, $url) => array('headers' => array(), 'body' => '', 'response' => array('code' => str_contains($url, 'post-new.php') && !empty($GLOBALS['es_t_break']) ? 500 : 200, 'message' => ''), 'cookies' => array(), 'filename' => null);
+                  add_filter('pre_http_request', $ok, 10, 3);
+                  $_SERVER['REQUEST_METHOD'] = 'POST';
+                  $_POST = array('es_optimizer_meta_action' => 'block', 'es_post_type' => 'post', 'meta_keys' => array('es_t_req'));
+                  try {
+                      wp_set_current_user(self::factory()->user->create(array('role' => 'editor')));
+                      $_REQUEST['_wpnonce'] = wp_create_nonce('es_optimizer_meta');
+                      try {
+                          es_optimizer_meta_process_request();
+                          $this->fail('An editor blocked a meta key.');
+                      } catch (WPDieException $error) {
+                          $this->assertStringContainsString('permissions', $error->getMessage());
+                      }
+
+                      wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
+                      if (is_multisite()) {
+                          grant_super_admin(get_current_user_id());
+                      }
+                      $_REQUEST['_wpnonce'] = 'not-a-nonce';
+                      try {
+                          es_optimizer_meta_process_request();
+                          $this->fail('A request without a valid nonce blocked a meta key.');
+                      } catch (WPDieException $error) {
+                          $this->assertFalse(get_option('es_optimizer_meta_blocked'));
+                      }
+
+                      $_REQUEST['_wpnonce'] = wp_create_nonce('es_optimizer_meta');
+                      $url = (string) es_optimizer_meta_process_request();
+                      $this->assertStringContainsString('es_changed=1', $url);
+                      $this->assertStringContainsString('es_check=ok', $url);
+                      $this->assertSame(array('post' => array('es_t_req')), get_option('es_optimizer_meta_blocked'));
+
+                      $GLOBALS['es_t_break'] = true;
+                      $_POST['meta_keys']    = array('es_t_breaks');
+                      $url = (string) es_optimizer_meta_process_request();
+                      $this->assertStringContainsString('es_check=failed&es_undone=1', $url);
+                      $this->assertSame(array('post' => array('es_t_req')), get_option('es_optimizer_meta_blocked'), 'Only the key that broke a page is unblocked.');
+                  } finally {
+                      remove_filter('pre_http_request', $ok, 10);
+                      unset($_SERVER['REQUEST_METHOD'], $_REQUEST['_wpnonce'], $GLOBALS['es_t_break']);
+                      $_POST = array();
+                      $this->remove_meta_hooks();
+                  }
+              }
+
+              /**
+               * A recording notes the keys a real save writes for the recording user only, and uninstall removes everything the feature stored.
+               *
+               * @since 2.5.0
+               * @return void
+               */
+              public function test_postmeta_recording_through_real_saves(): void {
+                  $admin = self::factory()->user->create(array('role' => 'administrator'));
+                  $other = self::factory()->user->create(array('role' => 'administrator'));
+                  wp_set_current_user($admin);
+                  try {
+                      $this->assertTrue(es_optimizer_meta_start_recording());
+                      $this->assertSame('on', $this->stored_flag('es_optimizer_meta_recording'), 'Autoloaded while it runs, so checking it costs no query.');
+                      wp_cache_delete('alloptions', 'options');
+                      es_optimizer_meta_init();
+                      $mine = wp_insert_post(array('post_title' => 'Mine', 'post_status' => 'publish', 'post_type' => 'post', 'meta_input' => array('es_t_rec' => 'v', 'es_t_rec_empty' => '')));
+                      update_post_meta($mine, 'es_t_rec', 'second');
+
+                      wp_set_current_user($other);
+                      $theirs = wp_insert_post(array('post_title' => 'Theirs', 'post_status' => 'publish', 'post_type' => 'post', 'meta_input' => array('es_t_other_user' => 'v')));
+                      es_optimizer_meta_save_writes();
+
+                      $writes = es_optimizer_meta_get_writes();
+                      $this->assertTrue($writes[$mine . '|es_t_rec']['added']);
+                      $this->assertSame('post', $writes[$mine . '|es_t_rec']['post_type']);
+                      $this->assertTrue($writes[$mine . '|es_t_rec_empty']['empty']);
+                      $this->assertArrayNotHasKey($theirs . '|es_t_other_user', $writes, 'Another user\'s save is not recorded.');
+                      $this->assertSame('off', $this->stored_flag('es_optimizer_meta_writes'), 'The results are never autoloaded.');
+
+                      $this->assertTrue(es_optimizer_meta_stop_recording());
+                      add_post_meta($mine, 'es_t_untouched', 'stays');
+                      update_option('es_optimizer_meta_blocked', array('post' => array('es_t_x')), true);
+                      set_transient('es_optimizer_meta_scan', array('post' => array()), 60);
+                      es_optimizer_uninstall_current_site_options();
+                      foreach (array('es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes') as $option) {
+                          $this->assertNull($this->stored_flag($option), "{$option} is removed.");
+                      }
+                      $this->assertFalse(get_transient('es_optimizer_meta_scan'));
+                      $this->assertSame('stays', get_post_meta($mine, 'es_t_untouched', true), 'Uninstall changes no post meta.');
+                  } finally {
+                      $this->remove_meta_hooks();
+                  }
+              }
+
+              /**
+               * A block on one site of a network leaves every other site alone.
+               *
+               * @since 2.5.0
+               * @return void
+               */
+              public function test_postmeta_block_is_per_site(): void {
+                  $this->require_multisite();
+                  $other = self::factory()->blog->create();
+                  try {
+                      es_optimizer_meta_block('post', array('es_t_site'));
+                      wp_cache_delete('alloptions', 'options');
+                      es_optimizer_meta_init();
+                      $here = self::factory()->post->create(array('meta_input' => array('es_t_site' => 'x')));
+                      $this->assertSame(0, $this->meta_rows($here, 'es_t_site'));
+
+                      switch_to_blog($other);
+                      $this->assertSame(array(), es_optimizer_meta_get_blocked());
+                      $there = self::factory()->post->create(array('meta_input' => array('es_t_site' => 'x')));
+                      $this->assertSame('x', get_post_meta($there, 'es_t_site', true), 'The other site adds the key.');
+                      restore_current_blog();
+                  } finally {
+                      $this->remove_meta_hooks();
+                  }
+              }
+
+              /**
                * Create sites and give each site, the current one first, a stored option.
                *
                * @param int $count Number of sites to create.

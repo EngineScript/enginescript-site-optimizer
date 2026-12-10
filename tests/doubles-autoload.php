@@ -1,6 +1,6 @@
 <?php
 /**
- * WordPress doubles for the autoloaded-options code, loaded by the unit bootstrap.
+ * WordPress doubles for the autoloaded-options and post meta code, loaded by the unit bootstrap.
  *
  * They record what the plugin asks for in $GLOBALS['es_optimizer_test'] and
  * answer from values a test sets there. They do not establish native behavior;
@@ -96,9 +96,86 @@ if ( ! class_exists( 'Es_Optimizer_Test_Theme' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WP_Post_Type' ) ) {
+	/**
+	 * A post type object, as get_post_types() returns it.
+	 */
+	class WP_Post_Type {
+		/**
+		 * Post type name.
+		 *
+		 * @var string
+		 */
+		public $name;
+
+		/**
+		 * Labels.
+		 *
+		 * @var stdClass
+		 */
+		public $labels;
+
+		/**
+		 * Build the post type.
+		 *
+		 * @param string $name  Post type name.
+		 * @param string $label Plural label.
+		 */
+		public function __construct( string $name, string $label ) {
+			$this->name         = $name;
+			$this->labels       = new stdClass();
+			$this->labels->name = $label;
+		}
+	}
+}
+
 $es_optimizer_test_doubles = array(
-	// Autoloaded options and the request type.
-	'wp_load_alloptions'                => static fn ( bool $force = false ): array => $GLOBALS['es_optimizer_test']['alloptions'] ?? array(),
+	// Autoloaded options and the request type. A test lists option names in 'alloptions_from'
+	// to have those options, while stored, appear among the autoloaded ones, as an autoloaded option would.
+	'wp_load_alloptions'                => static function ( bool $force = false ): array {
+		unset( $force );
+		$all = $GLOBALS['es_optimizer_test']['alloptions'] ?? array();
+
+		foreach ( $GLOBALS['es_optimizer_test']['alloptions_from'] ?? array() as $name ) {
+			if ( is_array( $GLOBALS['es_optimizer_test_options'] ?? null ) && array_key_exists( $name, $GLOBALS['es_optimizer_test_options'] ) ) {
+				$all[ $name ] = $GLOBALS['es_optimizer_test_options'][ $name ];
+			}
+		}
+
+		return $all;
+	},
+	// Post types and posts: a test sets 'post_types' (name => label), 'post_type_of' (post ID => type),
+	// 'viewable' (names), and 'posts' (the IDs get_posts() answers with).
+	'get_post_types'                    => static function ( array $args = array(), string $output = 'names' ): array {
+		$GLOBALS['es_optimizer_test']['post_type_query'] = array( $args, $output );
+		$types                                           = array();
+
+		foreach ( $GLOBALS['es_optimizer_test']['post_types'] ?? array() as $name => $label ) {
+			$types[ $name ] = new WP_Post_Type( $name, $label );
+		}
+
+		return $types;
+	},
+	'post_type_exists'                  => static fn ( string $name ): bool => isset( $GLOBALS['es_optimizer_test']['post_types'][ $name ] ),
+	'is_post_type_viewable'             => static fn ( string $name ): bool => in_array( $name, $GLOBALS['es_optimizer_test']['viewable'] ?? array(), true ),
+	'get_post_type'                     => static fn ( int $post_id = 0 ): string|false => $GLOBALS['es_optimizer_test']['post_type_of'][ $post_id ] ?? false,
+	'get_posts'                         => static function ( array $args = array() ): array {
+		$GLOBALS['es_optimizer_test']['get_posts'][] = $args;
+		return $GLOBALS['es_optimizer_test']['posts'] ?? array();
+	},
+	'get_permalink'                     => static fn ( int $post_id ): string => 'https://site.example/?p=' . $post_id,
+	// Registered meta: a test sets 'registered_meta' (subtype => key => arguments); '' holds the keys of every subtype.
+	'get_registered_meta_keys'          => static fn ( string $object_type, string $object_subtype = '' ): array => $GLOBALS['es_optimizer_test']['registered_meta'][ $object_subtype ] ?? array(),
+	'is_protected_meta'                 => static fn ( string $key, string $type = '' ): bool => '' !== $key && '_' === $key[0],
+	'get_current_user_id'               => static fn (): int => $GLOBALS['es_optimizer_test']['user_id'] ?? 1,
+	'selected'                          => static function ( mixed $selected, mixed $current = true, bool $display = true ): string {
+		$result = (string) $selected === (string) $current ? " selected='selected'" : '';
+		if ( $display ) {
+			echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed attribute.
+		}
+		return $result;
+	},
+	'number_format_i18n'                => static fn ( float|int $number, int $decimals = 0 ): string => number_format( $number, $decimals ),
 	'wp_doing_cron'                     => static fn (): bool => (bool) ( $GLOBALS['es_optimizer_test']['cron'] ?? false ),
 	// Addresses, nonces, and paths.
 	'home_url'                          => static fn ( string $path = '' ): string => 'https://site.example' . $path,

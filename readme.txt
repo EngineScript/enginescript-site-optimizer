@@ -27,6 +27,8 @@ Key features:
 * Disable Jetpack promotional messages and Blaze promotions
 * Disable post via email
 * Every setting explains what it does, its effect on your site, and its performance gain or cost
+* Autoloaded Options: see and reduce the options WordPress loads on every page
+* Post Meta: find the meta keys new posts get, and who writes them, and stop leftover keys from being added
 
 == Installation ==
 
@@ -80,6 +82,18 @@ It rarely does, because code that needs the option still gets it. After each cha
 
 If the plugin's files are gone, list the changes with `wp option get es_optimizer_autoload_changes --format=json --skip-plugins --skip-themes`, and switch each option back on with `wp option set-autoload <name> on --skip-plugins --skip-themes`.
 
+= Why do my new posts get meta from a plugin or theme I no longer use? =
+
+Usually because its field definitions are still stored in the database. Field groups made with Advanced Custom Fields (or a plugin that stores fields the same way) stay active after the theme they were made for is gone, and their fields are saved on every new post. The Post Meta tab lists the keys the posts of a type carry and who probably writes each one. To be sure, record your saves for 15 minutes, add a new post, and save it: the tab then lists each key that save wrote, and the plugin or theme that wrote it. For an ACF field, the best fix is to deactivate its field group in ACF, using the link in the list. For any other key, block it: it is then no longer added to new posts. Existing values are never changed or deleted.
+
+= What if blocking a meta key breaks something? =
+
+After each block the plugin loads your home page, the newest post of the type, the dashboard, and the "Add New" screen, and undoes the block at once if any answers with a server error. Keys that WordPress or WooCommerce needs, and keys registered for the REST API, cannot be blocked, and keys that active code writes need a confirmation. Code that reads a blocked key on a new post finds nothing, so test a save after blocking. To lift every block with WP-CLI, run `wp site-optimizer meta unblock --all`. If a plugin keeps WP-CLI from starting too, skip every plugin and theme and load only that command:
+
+`wp --skip-plugins --skip-themes --require=wp-content/plugins/enginescript-site-optimizer/includes/class-es-optimizer-meta-command.php site-optimizer meta unblock --all`
+
+If the plugin's files are gone, delete the block list with `wp option delete es_optimizer_meta_blocked --skip-plugins --skip-themes`.
+
 = Does hiding the WordPress version fix security issues? =
 
 No. The option removes WordPress's generator output from the page head and from feeds; other version indicators, such as version arguments on asset URLs, can remain. Keep WordPress, themes and plugins updated.
@@ -92,10 +106,17 @@ No. The option removes WordPress's generator output from the page head and from 
   * it lists the options WordPress loads on every page, largest first, with each option's size, its autoload setting, and the plugin or theme it probably belongs to;
   * it stops loading the selected options on every page, and loads them again later with the exact setting each had before;
   * it changes only the autoload setting, never a value, and keeps options that WordPress and Site Optimizer need locked.
-* Show who owns an option, which WordPress does not record: a guess from plugin and theme folder names and text domains; on request, a search of the installed code, which also marks names found nowhere as probably left behind; and an optional recording of which options pages read, and which plugin or theme reads each one.
+* Show who owns an option, which WordPress does not record: a guess from plugin and theme folder names and text domains; on request, a search of the installed code, which also marks names found nowhere as probably left behind, counts names code builds from a prefix as used, and locks options that code checks against the autoloaded options; and an optional recording of which options pages read, and which plugin or theme reads each one.
 * After options are switched off, load the home page and the dashboard, and undo the change at once if either answers with a server error.
 * Add WP-CLI commands `wp site-optimizer autoload list` and `wp site-optimizer autoload restore`, which also work with every plugin and theme skipped.
 * Deleting the plugin first restores every option it switched off, on every site of a network. Deactivating changes nothing. While changes exist, the Autoloaded Options tab and the plugin's row on the Plugins screen say so.
+* Add a Post Meta tab to the Site Optimizer settings page, for meta that new posts get from plugins, themes, or field groups that are no longer used:
+  * it lists the meta keys the posts of a type carry, with how many posts have each key, how many values are empty, and their size, and who probably writes each one: WordPress, WooCommerce, an ACF field group (with a link to edit or deactivate it), a plugin or theme, or no installed code;
+  * an optional 15-minute recording of your own saves shows which keys a new post gets, and which plugin or theme wrote each one;
+  * it blocks the selected keys on posts that do not have them yet, so they are no longer added to new posts; an ACF field is blocked with its hidden "_" companion. Stored values are never changed or deleted;
+  * keys that WordPress or WooCommerce needs, and keys registered for the REST API, are locked; keys that active code writes need a confirmation;
+  * after a block it loads the home page, the newest post of the type, the dashboard, and the "Add New" screen, and undoes the block at once if any answers with a server error.
+* Add WP-CLI commands `wp site-optimizer meta list` and `wp site-optimizer meta unblock`, which also work with every plugin and theme skipped. Deleting the plugin deletes the block list.
 * Add "Remove REST API Link": remove the REST API address from the page head and the Link response header. The REST API keeps working.
 * Add "Remove oEmbed Discovery Links": remove the links other sites read to embed your posts, at both priorities WordPress adds them.
 * Add "Remove Feed Links": remove the RSS feed links from the page head. The feeds keep working.

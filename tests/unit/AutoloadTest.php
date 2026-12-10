@@ -76,7 +76,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 	public function test_locked_options(): void {
 		$this->database();
 
-		foreach ( array( 'siteurl', 'home', 'active_plugins', 'cron', 'rewrite_rules', 'sidebars_widgets', 'widget_text', 'theme_mods_twentytwentyfive', 'wp_user_roles', 'alloptions', 'notoptions', 'es_optimizer_options', 'es_optimizer_autoload_changes', 'WPLANG' ) as $name ) {
+		foreach ( array( 'siteurl', 'home', 'active_plugins', 'cron', 'rewrite_rules', 'sidebars_widgets', 'widget_text', 'theme_mods_twentytwentyfive', 'wp_user_roles', 'alloptions', 'notoptions', 'es_optimizer_options', 'es_optimizer_autoload_changes', 'es_optimizer_autoload_recording', 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes', 'WPLANG' ) as $name ) {
 			$this->assertTrue( es_optimizer_autoload_is_locked( $name ), $name );
 		}
 
@@ -139,7 +139,28 @@ final class AutoloadTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * Switching off checks each stored flag, logs the earlier flag first, then asks core to change only the candidates.
+	 * Options that installed code checks against the autoloaded options are refused, and shown locked with the reason.
+	 *
+	 * @return void
+	 */
+	public function test_options_code_checks_are_refused_and_shown_locked(): void {
+		$this->database( array( $this->row( 'crontrol_log', 'on' ), $this->row( 'plain_option', 'on' ) ) );
+		$GLOBALS['es_optimizer_test']['transients']['es_optimizer_autoload_code'] = array( 'checked' => array( 'crontrol_log' ) );
+
+		$result = es_optimizer_autoload_switch_off( array( 'crontrol_log', 'plain_option' ) );
+
+		$this->assertSame( array( 'plain_option' ), $result['changed'] );
+		$this->assertSame( array( 'checked_by_code' => 1 ), $result['skipped'], 'Its code checks whether it is autoloaded, so switching it off would change what that code does.' );
+		$this->assertStringStartsWith( '1 option was left as it is: installed code checks whether it is loaded on every page', es_optimizer_autoload_get_skip_message( 'checked_by_code', 1 ) );
+
+		$row = $this->capture( static fn () => es_optimizer_autoload_render_loaded_row( array( 'name' => 'crontrol_log', 'bytes' => 10, 'autoload' => 'on' ), 0, array(), null, array( 'pages' => 0, 'options' => array() ), array( 'crontrol_log' ) ) );
+		$this->assertStringContainsString( '<td class="check-column"></td>', $row );
+		$this->assertStringContainsString( '(locked: installed code checks whether it is loaded on every page)', $row );
+		$this->assertStringNotContainsString( 'name="option_names[]"', $row );
+	}
+
+	/**
+	 * Switching off logs each earlier flag first, and skips invalid, locked, missing, and already switched-off options.
 	 *
 	 * @return void
 	 */
@@ -446,6 +467,8 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringNotContainsString( '<script>alert(1)', $page );
 		$this->assertStringContainsString( 'value="&lt;script&gt;alert(1)&lt;/script&gt;"', $page );
 		$this->assertSame( 1, substr_count( $page, 'name="option_names[]"' ), 'The locked row has no checkbox.' );
+		$this->assertStringContainsString( '<td class="check-column"></td>', $page, 'Its empty cell is a data cell, not a header without a name.' );
+		$this->assertStringNotContainsString( 'class="check-column"></th>', $page );
 		$this->assertStringContainsString( '<code>rewrite_rules</code> <span class="description">(locked)</span>', $page );
 		$this->assertStringContainsString( '2 options are loaded on every page, 1500 B in total.', $page );
 		$this->assertStringContainsString( 'name="es_optimizer_autoload_action" value="switch_off"', $page );

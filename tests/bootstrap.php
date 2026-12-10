@@ -1029,6 +1029,10 @@ if ( ! class_exists( 'wpdb' ) ) {
 		 */
 		public $prefix = 'wp_';
 
+		public $posts = 'wp_posts';
+
+		public $postmeta = 'wp_postmeta';
+
 		/**
 		 * Rows that get_results() returns: an array, or null for a failed read.
 		 *
@@ -1054,8 +1058,11 @@ if ( ! class_exists( 'wpdb' ) ) {
 			unset( $output );
 			$this->query( $query );
 
-			return $this->results;
+			// A test sets results_for to a callable to answer each query with its own rows.
+			return is_callable( $this->results_for ) ? ( $this->results_for )( $query ) : $this->results;
 		}
+
+		public $results_for = null;
 
 		/**
 		 * Run a query through the responder and return the prepared row.

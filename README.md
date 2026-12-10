@@ -22,6 +22,7 @@ A WordPress plugin for disabling selected features and configuring resource hint
 - **Resource Hints:** Configure DNS prefetch and preconnect for HTTPS domains used by your site
 - **Jetpack Promotions:** Disable Jetpack promotional messages and Blaze promotions
 - **Autoloaded Options:** A tab on the settings page that lists the options WordPress loads on every page, largest first, with the plugin or theme each probably belongs to (from folder names, a search of the installed code, or a recording of which options pages read); stop loading the ones you select, with an automatic check that undoes a change that breaks the home page or the dashboard, and WP-CLI commands to restore everything
+- **Post Meta:** A tab on the settings page that lists the meta keys the posts of a type carry and who probably writes each one (WordPress, WooCommerce, an ACF field group, a plugin or theme, or no installed code), records which keys a save writes and which code wrote them, and blocks leftover keys on new posts, with an automatic check that undoes a block that breaks a page, and WP-CLI commands to lift every block; stored values are never changed
 - **Explained Settings:** Every setting says what it does, its effect on the site, and its performance gain or cost
 
 ## Installation
@@ -149,6 +150,32 @@ wp --skip-plugins --skip-themes \
   site-optimizer autoload restore --all
 ```
 
+### Why do my new posts get meta from a plugin or theme I no longer use?
+
+Usually because its field definitions are still stored in the database: field
+groups made with Advanced Custom Fields stay active after the theme they were
+made for is gone, and their fields are saved on every new post. The Post Meta
+tab lists the keys the posts of a type carry and who probably writes each one.
+Record your saves, add a new post, and save it to see exactly which keys a save
+writes and which code wrote them. For an ACF field, deactivate its field group
+in ACF; for any other key, block it on new posts. Stored values are never
+changed or deleted.
+
+### What if blocking a meta key breaks something?
+
+After each block the plugin loads the home page, the newest post of the type,
+the dashboard, and the "Add New" screen, and undoes the block if any answers
+with a server error. Keys that WordPress or WooCommerce needs, and keys
+registered for the REST API, cannot be blocked. To lift every block from the
+command line, run `wp site-optimizer meta unblock --all`. If a plugin keeps
+WP-CLI from starting, skip every plugin and theme and load only the command:
+
+```bash
+wp --skip-plugins --skip-themes \
+  --require=wp-content/plugins/enginescript-site-optimizer/includes/class-es-optimizer-meta-command.php \
+  site-optimizer meta unblock --all
+```
+
 ## Development
 
 ### Requirements
@@ -192,6 +219,15 @@ The GitHub workflow defines isolated unit and generated native WordPress tests. 
 
 Compatibility acceptance requires a successful run for the exact source commit;
 the configured matrix alone does not establish a passing result.
+
+### End-to-End Tests
+
+The Autoloaded Options and Post Meta tabs change data that other plugins own,
+so they also have end-to-end tests in `tests/e2e/`: browser tests in Chromium,
+Firefox, and WebKit on a disposable WordPress site with MariaDB, WooCommerce,
+and field groups like those a removed theme leaves behind; database checks for
+MariaDB, MySQL, and SQLite; and a large-site timing check. CI does not run them;
+see [tests/e2e/README.md](tests/e2e/README.md) to run them locally.
 
 ## Contributing
 
