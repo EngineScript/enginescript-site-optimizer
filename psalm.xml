@@ -19,12 +19,14 @@
     </stubs>
 
     <issueHandlers>
-        <!-- Psalm 7 rejects some docblocks in the WordPress stubs (php-stubs/wordpress-stubs).
-             That file only describes WordPress to the analysers; this plugin's own code is
-             still checked for every docblock. -->
+        <!-- Psalm 7 rejects some docblocks in the WordPress and WP-CLI stubs
+             (php-stubs/wordpress-stubs, php-stubs/wp-cli-stubs). Those files only describe
+             WordPress and WP-CLI to the analysers; this plugin's own code is still checked
+             for every docblock. -->
         <InvalidDocblock>
             <errorLevel type="suppress">
                 <file name="vendor/php-stubs/wordpress-stubs/wordpress-stubs.php" />
+                <file name="vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php" />
             </errorLevel>
         </InvalidDocblock>
     </issueHandlers>

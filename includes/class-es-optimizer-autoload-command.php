@@ -63,8 +63,6 @@ final class ES_Optimizer_Autoload_Command {
 
 		if ( null === $rows ) {
 			WP_CLI::error( 'The stored autoload settings could not be read.' );
-
-			return;
 		}
 
 		$items = array_map(
