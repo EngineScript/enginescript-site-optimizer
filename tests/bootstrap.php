@@ -1195,6 +1195,8 @@ if ( ! function_exists( 'wp_cache_flush_runtime' ) ) {
 }
 
 require __DIR__ . '/doubles-autoload.php';
+require __DIR__ . '/doubles-coupons.php';
+require __DIR__ . '/doubles-wc-orderutil.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 
 // What loading the plugin file registered, before any test changes the record.

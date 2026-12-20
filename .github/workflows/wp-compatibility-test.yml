@@ -1413,22 +1413,34 @@ jobs:
           status=0
           node tests/e2e/autoload.browser.js "$BROWSER" || status=$?
           node tests/e2e/postmeta.browser.js "$BROWSER" || status=$?
+          # Last: its final step switches WooCommerce off and on again.
+          node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
           # A run that made no check must not pass.
           grep -q '^PASS ' "$E2E_OUT/autoload-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/postmeta-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/coupons-browser-results.txt"
           [[ $status == 0 ]]
 
       - name: Run the database checks
         id: run_database_checks
-        # Exact autoload flags, LIKE escaping, and checksums of every option value and meta row.
+        # Exact autoload flags, LIKE escaping, checksums of every option value and meta row, and the
+        # coupons each filter finds. The coupon checks date coupon use from orders, so they run twice:
+        # with orders in WooCommerce's own tables (HPOS, the default), then in the posts table.
+        # WooCommerce lets the storage change while a site has no orders; the checks delete theirs.
         if: ${{ !cancelled() && steps.start_site.outcome == 'success' }}
         run: |
           status=0
-          docker exec -u www-data -w /var/www/html es-e2e-wp wp eval-file /tmp/compat-check.php \
-            > "$RUNNER_TEMP/compat-check.txt" 2>&1 || status=$?
-          cat "$RUNNER_TEMP/compat-check.txt"
+          out="$RUNNER_TEMP/compat-check.txt"
+          cli() { docker exec -u www-data -w /var/www/html es-e2e-wp wp "$@"; }
+          cli eval-file /tmp/compat-check.php > "$out" 2>&1 || status=$?
+          cli option update woocommerce_custom_orders_table_enabled no >> "$out" 2>&1 || status=$?
+          cli eval-file /tmp/compat-check.php >> "$out" 2>&1 || status=$?
+          cli option update woocommerce_custom_orders_table_enabled yes >> "$out" 2>&1 || status=$?
+          cat "$out"
           [[ $status == 0 ]]
-          grep -q '^Success: All checks passed\.$' "$RUNNER_TEMP/compat-check.txt"
+          [[ $(grep -c '^Success: All checks passed\.$' "$out") == 2 ]]
+          grep -q '^INFO orders are stored in the HPOS order tables$' "$out"
+          grep -q '^INFO orders are stored in the posts table$' "$out"
 
       - name: Remove the test site
         id: remove_site

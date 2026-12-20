@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function es_optimizer_init_plugin(): void {
 	es_optimizer_meta_init();
+	es_optimizer_coupons_init();
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
 	es_optimizer_init_plugin_links();

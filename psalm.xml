@@ -16,6 +16,7 @@
     <stubs>
         <file name="vendor/php-stubs/wordpress-stubs/wordpress-stubs.php" />
         <file name="vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php" />
+        <file name="stubs/woocommerce.php" />
     </stubs>
 
     <issueHandlers>

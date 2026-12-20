@@ -57,6 +57,8 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			array( 'heartbeat_settings', 'es_optimizer_filter_heartbeat_settings', PHP_INT_MAX, 1 ),
 			array( 'plugin_action_links_enginescript-site-optimizer.php', 'es_optimizer_add_settings_link', 10, 1 ),
 			array( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_autoload_plugin_row_notice', 10, 0 ),
+			// With WooCommerce active, Action Scheduler runs the coupon batches from any request, cron included.
+			array( 'es_optimizer_coupons_batch', 'es_optimizer_coupons_run_batch', 10, 1 ),
 		);
 
 		$registered = array();

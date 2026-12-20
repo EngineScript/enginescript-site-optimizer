@@ -79,7 +79,7 @@ npm run lint:biome
 
 - **Unit tests** (`tests/unit`, run by `composer test`): PHPUnit tests that run without WordPress. `tests/bootstrap.php` defines stand-ins for the WordPress functions the plugin calls.
 - **WordPress integration tests**: the compatibility workflow writes this suite on the runner and runs it against real WordPress versions, on a single site and on multisite. It is not kept in the repository.
-- **End-to-end tests** (`tests/e2e`): browser tests of the Autoloaded Options and Post Meta tabs in Chromium, Firefox, and WebKit, and database checks, on a disposable WordPress site with MariaDB in Docker. The compatibility workflow runs them on every push and pull request; `tests/e2e/README.md` explains how to run them locally.
+- **End-to-end tests** (`tests/e2e`): browser tests of the Autoloaded Options, Post Meta, and Used Coupons tabs in Chromium, Firefox, and WebKit, and database checks, on a disposable WordPress site with MariaDB in Docker. The compatibility workflow runs them on every push and pull request; `tests/e2e/README.md` explains how to run them locally.
 
 ## File Structure
 
