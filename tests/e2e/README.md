@@ -1,19 +1,20 @@
 # End-to-end tests
 
-These tests drive the two features that change data the plugin does not own,
-the Autoloaded Options tab and the Post Meta tab, on a real WordPress site.
-The compatibility workflow runs the browser tests and the database checks on
-every push and pull request, one job per browser. Run them locally too
-before you push a change to either feature.
+These tests drive the three features that change data the plugin does not own,
+the Autoloaded Options, Post Meta, and Used Coupons tabs, on a real WordPress
+site. The compatibility workflow runs the browser tests and the database checks
+on every push and pull request, one job per browser. Run them locally too
+before you push a change to any of these features.
 
 | File | What it does |
 | --- | --- |
 | `docker-site.sh` | Starts a disposable WordPress site with MariaDB in Docker, with WooCommerce, Secure Custom Fields, this plugin, and the old-site fixture |
 | `fixture-oldsite.php` | Adds field groups for a theme that is gone (one active, one inactive) and 12 products that already carry their meta |
-| `compat-check.php` | Checks both features against the database: exact autoload flags, `LIKE` escaping, and checksums of every option value and meta row |
+| `compat-check.php` | Checks the three features against the database: exact autoload flags, `LIKE` escaping, checksums of every option value and meta row, and exactly which coupons each filter finds and which are trashed and deleted (skipped without WooCommerce). It prints which order storage it used; CI runs it with HPOS and again with orders in the posts table |
 | `large-site.php` | Adds 300,000 meta rows and 5,000 autoloaded options, then times the scan, a block, the list, and switching options off and on |
 | `autoload.browser.js` | Drives the Autoloaded Options tab in Chromium, Firefox, and WebKit, and the WP-CLI rescue of both features |
 | `postmeta.browser.js` | Drives the Post Meta tab in the three browsers, with products added through the editor, the REST API, WP-CLI, and duplication |
+| `coupons.browser.js` | Drives the Used Coupons tab in the three browsers: the list of used-up and expired coupons and its filters (including expiry and last order, with dated orders), selected and full removal with its batches and Stop, and the tab's absence without WooCommerce. Run it last: it switches WooCommerce off and on again |
 | `lib.js` | Helpers the browser tests share |
 | `sqlite-site.sh` | Builds a site on SQLite with PHP's built-in server, for running `compat-check.php` on SQLite |
 | `mu-plugins/es-test-breaker.php` | Breaks a page when a chosen key or option is switched off, so the tests can prove the plugin undoes the change |
@@ -48,6 +49,16 @@ docker cp tests/e2e/large-site.php es-e2e-wp:/tmp/large-site.php
 docker exec -u www-data -w /var/www/html es-e2e-wp wp eval-file /tmp/large-site.php
 ```
 
+The site keeps orders in WooCommerce's own tables (HPOS). To run the coupon
+checks with orders in the posts table too, as CI does, switch the storage while
+the site has no orders, run the checks, and switch back:
+
+```bash
+docker exec -u www-data -w /var/www/html es-e2e-wp wp option update woocommerce_custom_orders_table_enabled no
+docker exec -u www-data -w /var/www/html es-e2e-wp wp eval-file /tmp/compat-check.php
+docker exec -u www-data -w /var/www/html es-e2e-wp wp option update woocommerce_custom_orders_table_enabled yes
+```
+
 Run the browser tests, all three browsers or one (`chromium`, `firefox`, or
 `webkit`) named after the script:
 
@@ -56,6 +67,7 @@ export E2E_ADMIN_PASSWORD=...   # printed by docker-site.sh
 export E2E_WP_CLI='["docker","exec","-u","www-data","-w","/var/www/html","es-e2e-wp","wp"]'
 node tests/e2e/autoload.browser.js
 node tests/e2e/postmeta.browser.js chromium
+node tests/e2e/coupons.browser.js
 ```
 
 Each test resets the site before each browser, so they can run again on the

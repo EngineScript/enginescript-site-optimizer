@@ -105,6 +105,182 @@ foreach ( [ $a, $b, $c, $auto, $group, $field ] as $id ) {
 remove_filter( 'add_post_metadata', 'es_optimizer_meta_filter_add', 20 );
 delete_transient( 'es_optimizer_meta_scan' );
 
+// ---------- Used coupons (only with WooCommerce) ----------
+if ( ! es_optimizer_coupons_available() ) {
+	WP_CLI::log( 'SKIP used coupons: WooCommerce is not active' );
+} else {
+	$admin = (int) ( get_users(
+		[
+			'role'   => 'administrator',
+			'number' => 1,
+			'fields' => 'ID',
+		]
+	)[0] ?? 0 );
+	wp_set_current_user( $admin );
+	$made   = [];
+	$coupon = static function ( string $code, int $limit, int $count, string $status = 'publish', array $used_by = [], int $expires = 0 ) use ( &$made ): int {
+		$c = new WC_Coupon();
+		$c->set_code( $code );
+		$c->set_usage_limit( $limit );
+		$c->set_usage_count( $count );
+		$c->set_status( $status );
+		$c->set_used_by( $used_by );
+		if ( $expires > 0 ) {
+			$c->set_date_expires( $expires );
+		}
+		$id     = $c->save();
+		$made[] = $id;
+
+		return $id;
+	};
+	$filter = static fn ( array $over = [] ): array => $over + es_optimizer_coupons_no_filter();
+	$ids    = static fn ( ?array $rows ): array => null === $rows ? [ 'failed' ] : array_column( $rows, 'id' );
+	$status = static function ( int $id ): string|false {
+		clean_post_cache( $id );
+
+		return get_post_status( $id );
+	};
+
+	$unused    = $coupon( 'es-s-unused', 1, 0 );
+	$one_used  = $coupon( 'es-s-one-used', 1, 1, 'publish', [ 'a@example.com' ] );
+	$part      = $coupon( 'es-s-part', 5, 2 );
+	$full      = $coupon( 'es-s-full', 3, 3, 'publish', [ 'a@example.com', 'b@example.com', 'a@example.com' ] );
+	$over      = $coupon( 'es-s-over', 2, 3 );
+	$unlimited = $coupon( 'es-s-unlimited', 0, 9 );
+	$trashed   = $coupon( 'es-s-trashed', 1, 1 );
+	wp_trash_post( $trashed );
+	$raised = $coupon( 'es-s-raised', 1, 1 );
+	update_post_meta( $raised, 'usage_limit', 2 );
+	$draft = $coupon( 'es-s-draft', 1, 1, 'draft' );
+	$wild  = $coupon( 'es-s-50%_wild', 1, 1 );
+	$decoy = $coupon( 'es-s-50xxwild', 1, 1 );
+	$used  = [ $decoy, $wild, $draft, $over, $full, $one_used ];
+	$mine  = static fn ( array $found ): array => array_values( array_intersect( $found, $made ) );
+
+	$check( 'coupons: exactly the used-up coupons outside the Trash, newest first', $used === $mine( $ids( es_optimizer_coupons_find( $filter(), 500 ) ) ), $mine( $ids( es_optimizer_coupons_find( $filter(), 500 ) ) ) );
+	$check( 'coupons: a coupon used by several customers is listed once', 1 === count( array_keys( $ids( es_optimizer_coupons_find( $filter(), 500 ) ), $full, true ) ) );
+	$check( 'coupons: one-time filter', [ $decoy, $wild, $draft, $one_used ] === $mine( $ids( es_optimizer_coupons_find( $filter( [ 'one_time' => true ] ), 500 ) ) ) );
+	$check( 'coupons: search escapes LIKE wildcards', [ $wild ] === $ids( es_optimizer_coupons_find( $filter( [ 'search' => '50%_' ] ), 500 ) ) );
+	$check( 'coupons: ceiling', [ $one_used ] === $mine( $ids( es_optimizer_coupons_find( $filter(), 500, 0, $one_used ) ) ) );
+	$check( 'coupons: count matches the list', count( $ids( es_optimizer_coupons_find( $filter(), 500 ) ) ) === es_optimizer_coupons_count( $filter() ) );
+
+	// Expired coupons are listed too, and the filters narrow by expiry, by the newest order, by code, and by creator.
+	$orders     = [];
+	$dated      = static function ( string $code, int $time ) use ( &$orders ): void {
+		$o = wc_create_order();
+		$l = new WC_Order_Item_Coupon();
+		$l->set_code( $code );
+		$l->set_discount( 1 );
+		$o->add_item( $l );
+		$o->set_date_created( $time );
+		$o->save();
+		$orders[] = $o;
+	};
+	$exp_old    = $coupon( 'es-t-exp-old', 0, 0, 'publish', [], strtotime( '-2 years' ) );
+	$exp_recent = $coupon( 'es-t-exp-recent', 5, 1, 'publish', [], strtotime( '-1 month' ) );
+	$future     = $coupon( 'es-t-future', 5, 1, 'publish', [], strtotime( '+1 month' ) );
+	$old_order  = $coupon( 'es-t-old-order', 1, 1 );
+	$new_order  = $coupon( 'es-t-new-order', 1, 1 );
+	$undated    = $coupon( 'es-t-undated', 1, 1 );
+	$dated( 'es-t-old-order', strtotime( '-2 years' ) );
+	$dated( 'es-t-old-order', strtotime( '-1 year' ) );
+	$dated( 'es-t-new-order', strtotime( '-2 years' ) );
+	$dated( 'es-t-new-order', strtotime( '-1 week' ) );
+	$generator = wp_insert_user(
+		[
+			'user_login' => 'es-t-generator',
+			'user_pass'  => wp_generate_password(),
+			'role'       => 'shop_manager',
+		]
+	);
+	wp_update_post(
+		[
+			'ID'          => $undated,
+			'post_author' => $generator,
+		]
+	);
+	$t = static fn ( array $over = [] ): array => $ids( es_optimizer_coupons_find( $filter( $over + [ 'search' => 'es-t-' ] ), 500 ) );
+	WP_CLI::log( 'INFO orders are stored in ' . ( Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? 'the HPOS order tables' : 'the posts table' ) );
+
+	$check( 'coupons: expired coupons are listed, a future expiry is not', [ $undated, $new_order, $old_order, $exp_recent, $exp_old ] === $t(), $t() );
+	$check( 'coupons: expired at any time', [ $exp_recent, $exp_old ] === $t( [ 'expired' => 0 ] ), $t( [ 'expired' => 0 ] ) );
+	$check( 'coupons: expired more than 12 months ago', [ $exp_old ] === $t( [ 'expired' => 12 ] ), $t( [ 'expired' => 12 ] ) );
+	$check( 'coupons: never used', [ $exp_old ] === $t( [ 'never_used' => true ] ), $t( [ 'never_used' => true ] ) );
+	$check( 'coupons: last order over 6 months ago counts the newest order and leaves out undated use', [ $old_order ] === $t( [ 'last_used' => 6 ] ), $t( [ 'last_used' => 6 ] ) );
+	$check( 'coupons: last order over 24 months ago finds none', [] === $t( [ 'last_used' => 24 ] ), $t( [ 'last_used' => 24 ] ) );
+	$check( 'coupons: code prefix', [ $exp_recent, $exp_old ] === $t( [ 'prefix' => 'es-t-exp' ] ) && [] === $ids( es_optimizer_coupons_find( $filter( [ 'prefix' => 't-exp' ] ), 500 ) ) );
+	$check( 'coupons: created by', [ $undated ] === $ids( es_optimizer_coupons_find( $filter( [ 'author' => $generator ] ), 500 ) ) && 'es-t-generator' === ( es_optimizer_coupons_authors()[ $generator ] ?? '' ) );
+	$check( 'coupons: count with month filters matches the list', 1 === es_optimizer_coupons_count( $filter( [ 'last_used' => 6, 'search' => 'es-t-' ] ) ) );
+	$rows = array_column( es_optimizer_coupons_find( $filter( [ 'search' => 'es-t-' ] ), 500 ) ?? [], null, 'id' );
+	$last = strtotime( ( $rows[ $new_order ]['last_used'] ?? '' ) . ' UTC' );
+	$check( 'coupons: the last order date is the newest order, in GMT', false !== $last && abs( $last - strtotime( '-1 week' ) ) < 120, $rows[ $new_order ] ?? null );
+	$check( 'coupons: undated and never-used coupons have no last order', '' === ( $rows[ $undated ]['last_used'] ?? 'x' ) && '' === ( $rows[ $exp_old ]['last_used'] ?? 'x' ) );
+	$check( 'coupons: the re-check accepts an expired coupon and refuses a future expiry', '' === es_optimizer_coupons_check( $exp_old, $admin ) && 'usable' === es_optimizer_coupons_check( $future, $admin ) );
+	foreach ( $orders as $o ) {
+		$o->delete( true );
+	}
+	require_once ABSPATH . 'wp-admin/includes/user.php';
+	wp_delete_user( $generator );
+
+	// An order that used a coupon keeps its code and discount after the coupon is deleted.
+	$order = wc_create_order();
+	$line  = new WC_Order_Item_Coupon();
+	$line->set_code( 'es-s-full' );
+	$line->set_discount( 4.5 );
+	$order->add_item( $line );
+	$order->save();
+	$posts_before = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . $wpdb->posts . ' WHERE post_type = %s AND ID NOT IN (' . implode( ',', array_map( 'intval', $made ) ) . ')', 'shop_coupon' ) );
+
+	$result = es_optimizer_coupons_remove( [ (string) $one_used, (string) $unused, (string) $trashed, (string) $raised ], false, $admin );
+	$check( 'coupons: trash moves only the used-up coupon', [ $one_used ] === $result['changed'] && 'trash' === $status( $one_used ), $result );
+	$check(
+		'coupons: trash skips the unused, trashed, and raised coupons',
+		[
+			'usable'  => 2,
+			'trashed' => 1,
+		] == $result['skipped'] && 'publish' === $status( $unused ) && 'publish' === $status( $raised ),
+		$result
+	);
+	$check( 'coupons: a trashed coupon keeps its meta', '1' === (string) get_post_meta( $one_used, 'usage_count', true ) );
+
+	$result = es_optimizer_coupons_remove( [ $full ], true, $admin );
+	$check( 'coupons: delete removes the coupon and its meta', [ $full ] === $result['changed'] && false === $status( $full ) && 0 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . $wpdb->postmeta . ' WHERE post_id = %d', $full ) ), $result );
+	$reloaded = wc_get_order( $order->get_id() );
+	$codes    = $reloaded ? array_map( static fn ( $item ) => $item->get_code() . ':' . $item->get_discount(), array_values( $reloaded->get_items( 'coupon' ) ) ) : [];
+	$check( 'coupons: the order keeps the deleted coupon\'s code and discount', [ 'es-s-full:4.5' ] === $codes, $codes );
+	$check( 'coupons: no other coupon was touched', $posts_before === $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . $wpdb->posts . ' WHERE post_type = %s AND ID NOT IN (' . implode( ',', array_map( 'intval', $made ) ) . ')', 'shop_coupon' ) ) );
+
+	$check(
+		'coupons: a user who may not delete coupons removes nothing',
+		[ 'no_permission' => 1 ] === es_optimizer_coupons_remove( [ $over ], false, 0 )['skipped'] && 'publish' === $status( $over )
+	);
+
+	// Delete all: the job takes the coupons that match at its start, and nothing used up later.
+	$start = es_optimizer_coupons_start_job( 'trash', $filter( [ 'search' => 'es-s-' ] ), $admin );
+	$late  = $coupon( 'es-s-late', 1, 1 );
+	$check( 'coupons job: starts', 'job_started' === $start, $start );
+	$check( 'coupons job: not autoloaded', in_array( $flag( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ), [ 'off', 'no' ], true ), $flag( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ) );
+	$check( 'coupons job: scheduled through Action Scheduler', false !== as_next_scheduled_action( ES_SITE_OPTIMIZER_COUPONS_HOOK ) );
+	$job = null;
+	for ( $i = 0; $i < 5 && 'running' === ( es_optimizer_coupons_get_job()['state'] ?? '' ); $i++ ) {
+		$job = es_optimizer_coupons_process_batch();
+	}
+	$check( 'coupons job: finished', 'finished' === ( $job['state'] ?? '' ), $job );
+	$check( 'coupons job: trashed every match', 4 === ( $job['done'] ?? 0 ) && 'trash' === $status( $over ) && 'trash' === $status( $draft ) && 'trash' === $status( $wild ) && 'trash' === $status( $decoy ), $job );
+	$check( 'coupons job: a coupon used up after the start is left alone', 'publish' === $status( $late ) );
+	$check( 'coupons job: coupons that are not used up are left alone', 'publish' === $status( $unused ) && 'publish' === $status( $part ) && 'publish' === $status( $unlimited ) && 'publish' === $status( $raised ) );
+	$check( 'coupons job: lock released', null === $flag( ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION ) );
+
+	es_optimizer_coupons_unschedule();
+	$check( 'coupons job: unscheduled', false === as_next_scheduled_action( ES_SITE_OPTIMIZER_COUPONS_HOOK ) );
+	delete_option( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION );
+	foreach ( $made as $id ) {
+		wp_delete_post( $id, true );
+	}
+	$order->delete( true );
+	wp_set_current_user( 0 );
+}
+
 if ( 0 !== $fails ) {
 	WP_CLI::error( "{$fails} checks failed." );
 }

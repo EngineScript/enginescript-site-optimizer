@@ -29,6 +29,7 @@ Key features:
 * Every setting explains what it does, its effect on your site, and its performance gain or cost
 * Autoloaded Options: see and reduce the options WordPress loads on every page
 * Post Meta: find the meta keys new posts get, and who writes them, and stop leftover keys from being added
+* Used Coupons (with WooCommerce): find the coupons that can no longer be used, narrow them down by code, creator, expiry, and last order, and move them to the Trash or delete them
 
 == Installation ==
 
@@ -94,6 +95,14 @@ After each block the plugin loads your home page, the newest post of the type, t
 
 If the plugin's files are gone, delete the block list with `wp option delete es_optimizer_meta_blocked --skip-plugins --skip-themes`.
 
+= Does removing used coupons change my orders? =
+
+No. An order keeps the code and the discount of each coupon it used, so order screens, invoices, and refunds still show them. WooCommerce Analytics keeps counting a removed coupon's orders and discounts, and lists a permanently deleted coupon as "(Deleted)". The Used Coupons tab lists only coupons that can no longer be used: their usage count has reached a usage limit above zero, or their expiry date has passed. It checks each one again just before it is removed, so a coupon that was given a higher limit or a later expiry date in the meantime is left alone.
+
+= How does the tab know when a coupon was last used? =
+
+WooCommerce does not record it on the coupon, so the tab reads the date of the newest order whose coupon line carries the code, from whichever order storage WooCommerce uses. Orders of every status count. A coupon that was used but whose orders have since been deleted shows "Unknown", and the "Last order" filter leaves it out. Coupons moved to the Trash can be restored from the Trash on the Coupons screen until it is emptied.
+
 = Does hiding the WordPress version fix security issues? =
 
 No. The option removes WordPress's generator output from the page head and from feeds; other version indicators, such as version arguments on asset URLs, can remain. Keep WordPress, themes and plugins updated.
@@ -117,6 +126,11 @@ No. The option removes WordPress's generator output from the page head and from 
   * keys that WordPress or WooCommerce needs, and keys registered for the REST API, are locked; keys that active code writes need a confirmation;
   * after a block it loads the home page, the newest post of the type, the dashboard, and the "Add New" screen, and undoes the block at once if any answers with a server error.
 * Add WP-CLI commands `wp site-optimizer meta list` and `wp site-optimizer meta unblock`, which also work with every plugin and theme skipped. Deleting the plugin deletes the block list.
+* Add a Used Coupons tab to the Site Optimizer settings page, shown while WooCommerce is active:
+  * it lists the coupons that can no longer be used, whatever created them: their usage count has reached their usage limit, or their expiry date has passed;
+  * filters narrow the list to codes that contain or start with some text, coupons created by one user, one-time coupons, coupons never used, coupons that expired more than 3 to 24 months ago, and coupons whose last order is more than 3 to 24 months old, with 20 to 500 coupons per page;
+  * it moves the selected coupons to the Trash or deletes them permanently through WooCommerce, after checking each one again; orders keep the codes and discounts they used;
+  * after a confirmation, it removes all matching coupons in the background in batches of 100 through Action Scheduler, only those that matched when it started, and shows the progress, with a button to run the next batch at once and one to stop. Deleting the plugin stops a removal that is still running.
 * Add "Remove REST API Link": remove the REST API address from the page head and the Link response header. The REST API keeps working.
 * Add "Remove oEmbed Discovery Links": remove the links other sites read to embed your posts, at both priorities WordPress adds them.
 * Add "Remove Feed Links": remove the RSS feed links from the page head. The feeds keep working.

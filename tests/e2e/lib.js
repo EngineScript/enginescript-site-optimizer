@@ -212,7 +212,7 @@ async function runEngines( name, engines, run, after ) {
 		after();
 	}
 	console.log( `\n${ state.checks - state.failures } of ${ state.checks } checks passed.` );
-	// The folder is E2E_OUT, set by whoever runs the test, and the name is one of the two test names.
+	// The folder is E2E_OUT, set by whoever runs the test, and the name is one of the test names.
 	// nosemgrep: javascript_pathtraversal_rule-non-literal-fs-filename, gitlab.eslint.detect-non-literal-fs-filename
 	fs.writeFileSync( path.join( OUT, `${ name }-browser-results.txt` ), `${ state.results.join( '\n' ) }\n` );
 	process.exit( state.failures === 0 ? 0 : 1 );
