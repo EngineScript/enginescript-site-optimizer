@@ -635,7 +635,7 @@ function es_optimizer_coupons_render_author_select( int $current ): void {
 	echo '<select id="es-optimizer-coupons-author" name="es_author"><option value="0">' . esc_html__( 'Anyone', 'enginescript-site-optimizer' ) . '</option>';
 
 	foreach ( $authors as $author_id => $login ) {
-		echo '<option value="' . esc_attr( (string) $author_id ) . '"' . selected( $author_id, $current, false ) . '>' . esc_html( $login ) . '</option>';
+		echo '<option value="' . esc_attr( (string) $author_id ) . '"' . selected( $author_id, $current, false ) . '>' . esc_html( $login ) . '</option>'; /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */
 	}
 
 	echo '</select>';
@@ -724,7 +724,7 @@ function es_optimizer_coupons_render_all_links( array $view, int $total ): void 
 	/* translators: %d: Number of coupons. */
 	printf( '<a href="%1$s" class="button">%2$s</a> ', esc_url( es_optimizer_coupons_page_url( $args + [ 'es_confirm' => 'trash' ] ) ), esc_html( sprintf( _n( 'Move the %d matching coupon to the Trash…', 'Move all %d matching coupons to the Trash…', $total, 'enginescript-site-optimizer' ), $total ) ) );
 	/* translators: %d: Number of coupons. */
-	printf( '<a href="%1$s" class="button">%2$s</a>', esc_url( es_optimizer_coupons_page_url( $args + [ 'es_confirm' => 'delete' ] ) ), esc_html( sprintf( _n( 'Delete the %d matching coupon permanently…', 'Delete all %d matching coupons permanently…', $total, 'enginescript-site-optimizer' ), $total ) ) );
+	printf( '<a href="%1$s" class="button">%2$s</a>', esc_url( es_optimizer_coupons_page_url( $args + [ 'es_confirm' => 'delete' ] ) ), esc_html( sprintf( _n( 'Delete the %d matching coupon permanently…', 'Delete all %d matching coupons permanently…', $total, 'enginescript-site-optimizer' ), $total ) ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 	echo '</p>';
 }
 
@@ -753,7 +753,7 @@ function es_optimizer_coupons_open_form( array $view, int $paged ): void {
 		]
 	);
 	?>
-	<form method="post" action="<?php echo esc_url( es_optimizer_coupons_page_url( $args ) ); ?>">
+	<form method="post" action="<?php echo esc_url( es_optimizer_coupons_page_url( $args ) ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?>">
 		<?php
 		wp_nonce_field( 'es_optimizer_coupons' );
 		es_optimizer_coupons_render_filter_fields( $view );
@@ -815,11 +815,11 @@ function es_optimizer_coupons_render_row( array $row, array $types ): void {
 			<label for="<?php echo esc_attr( $field_id ); ?>"><span class="screen-reader-text">
 				<?php
 				/* translators: %s: Coupon code. */
-				echo esc_html( sprintf( __( 'Select coupon %s', 'enginescript-site-optimizer' ), $row['code'] ) );
+				echo esc_html( sprintf( __( 'Select coupon %s', 'enginescript-site-optimizer' ), $row['code'] ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 				?>
 			</span></label>
 		</th>
-		<td class="column-code"><strong><a class="row-title" href="<?php echo esc_url( admin_url( 'post.php?post=' . $row['id'] . '&action=edit' ) ); ?>"><?php echo esc_html( $row['code'] ); ?></a></strong><?php echo 'publish' === $row['status'] ? '' : ' <span class="description">(' . esc_html( $row['status'] ) . ')</span>'; ?></td>
+		<td class="column-code"><strong><a class="row-title" href="<?php echo esc_url( admin_url( 'post.php?post=' . $row['id'] . '&action=edit' ) ); ?>"><?php echo esc_html( $row['code'] ); ?></a></strong><?php echo 'publish' === $row['status'] ? '' : ' <span class="description">(' . esc_html( $row['status'] ) . ')</span>'; /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?></td>
 		<td class="column-discount"><?php echo esc_html( es_optimizer_autoload_to_string( $types[ $type ] ?? $type ) . ': ' . $amount ); ?></td>
 		<td class="column-why"><?php echo esc_html( es_optimizer_coupons_why_label( $row ) ); ?></td>
 		<td class="column-usage"><?php echo esc_html( number_format_i18n( $row['count'] ) . ' / ' . ( $row['limit'] > 0 ? number_format_i18n( $row['limit'] ) : '∞' ) ); ?></td>

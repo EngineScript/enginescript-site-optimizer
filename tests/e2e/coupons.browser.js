@@ -123,6 +123,18 @@ async function listedCodes( page ) {
 	return page.locator( 'td.column-code a.row-title' ).allInnerTexts();
 }
 
+/**
+ * Open the list of codes that start with a prefix, and read them.
+ *
+ * @param {import('@playwright/test').Page} page   Page.
+ * @param {string}                          prefix Code prefix.
+ * @return {Promise<string[]>} Codes, sorted.
+ */
+async function listedWithPrefix( page, prefix ) {
+	await page.goto( `${ TAB }&es_prefix=${ encodeURIComponent( prefix ) }` );
+	return ( await listedCodes( page ) ).sort();
+}
+
 // 1. The tab, its help, and an axe-core scan of the list.
 async function tabAndHelp( { e, page } ) {
 	await page.goto( SETTINGS );
@@ -254,11 +266,7 @@ async function monthFilters( { e, page } ) {
 	order( 'e2e-ord-new', '-2 years' );
 	order( 'e2e-ord-new', '-1 week' );
 
-	const listed = async ( query ) => {
-		await page.goto( `${ TAB }&es_prefix=e2e-${ query }` );
-		return ( await listedCodes( page ) ).sort();
-	};
-	const all = await listed( 'e' );
+	const all = await listedWithPrefix( page, 'e2e-e' );
 	check( e, 'expired coupons are listed and a future expiry is not', JSON.stringify( all ) === JSON.stringify( [ 'e2e-exp-new', 'e2e-exp-old' ] ), all );
 	check( e, 'the Why column says expired', ( await rowOf( page, 'e2e-exp-old' ).locator( 'td.column-why' ).innerText() ) === 'Expired' );
 	check( e, 'an unused coupon was never ordered', ( await rowOf( page, 'e2e-exp-old' ).locator( 'td.column-last_used' ).innerText() ) === 'Never' );
