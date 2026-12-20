@@ -2,12 +2,14 @@
  * Browser test of the Users tab on a disposable WordPress site, in Chromium, Firefox, and WebKit.
  * See tests/e2e/README.md for how to run it. The environment variables are described there.
  */
+const crypto = require( 'node:crypto' );
 const fs = require( 'node:fs' );
 const { chromium, firefox, webkit } = require( '@playwright/test' );
 const { BASE, check, php, submitForm, axe, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=users`;
-const PASSWORD = 'e2e-user-password-1';
+// A new random password for the test users of each run.
+const PASSWORD = crypto.randomBytes( 18 ).toString( 'base64url' );
 
 /** Remove every test user, the scan, the cached mail checks, and the normal domains. */
 function reset() {
@@ -147,8 +149,9 @@ async function blockAndLogin( { e, page, context } ) {
 	await login.goto( `${ BASE }/wp-login.php` );
 	await login.fill( '#user_login', 'e2e-u-bot1' );
 	await login.fill( '#user_pass', PASSWORD );
-	await submitForm( login, login.locator( '#wp-submit' ) );
-	const error = await login.locator( '#login_error' ).innerText().catch( () => '' );
+	// WordPress answers a refused login with the form again and an error box; wait for that box.
+	await login.locator( '#wp-submit' ).click();
+	const error = await login.locator( '#login_error' ).innerText( { timeout: 60000 } ).catch( () => '' );
 	check( e, 'a blocked user cannot log in', error.includes( 'This account cannot log in.' ), error );
 	await visitor.close();
 

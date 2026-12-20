@@ -95,8 +95,7 @@ function es_optimizer_users_is_submission(): bool {
  */
 function es_optimizer_users_read_submission(): array {
 	// phpcs:disable WordPress.Security.NonceVerification.Missing -- The caller has checked the nonce.
-	$action = isset( $_POST['es_optimizer_users_action'] ) && is_string( $_POST['es_optimizer_users_action'] ) ? sanitize_key( wp_unslash( $_POST['es_optimizer_users_action'] ) ) : '';
-	$view   = isset( $_POST['es_view'] ) && is_string( $_POST['es_view'] ) ? sanitize_key( wp_unslash( $_POST['es_view'] ) ) : '';
+	$view = es_optimizer_users_posted_key( 'es_view' );
 	// Each ID is checked to be a string of digits or an integer, so nothing else is read from it.
 	$ids     = isset( $_POST['user_ids'] ) ? wp_unslash( $_POST['user_ids'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- See above.
 	$domains = isset( $_POST['es_allowed_domains'] ) && is_string( $_POST['es_allowed_domains'] ) ? sanitize_textarea_field( wp_unslash( $_POST['es_allowed_domains'] ) ) : '';
@@ -104,12 +103,25 @@ function es_optimizer_users_read_submission(): array {
 	// phpcs:enable
 
 	return [
-		'action'  => $action,
+		'action'  => es_optimizer_users_posted_key( 'es_optimizer_users_action' ),
 		'ids'     => $ids,
 		'view'    => in_array( $view, [ 'blocked', 'real' ], true ) ? $view : 'flagged',
 		'confirm' => $confirm,
 		'domains' => $domains,
 	];
+}
+
+/**
+ * Read a posted key field. Called only after the capability and nonce checks.
+ *
+ * @since 2.6.0
+ * @SuppressWarnings("PHPMD.Superglobals") Reads one field of the submitted form.
+ * @param string $name Field name.
+ * @return string Key, or an empty string when the field is missing.
+ */
+function es_optimizer_users_posted_key( string $name ): string {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- The caller has checked the nonce.
+	return isset( $_POST[ $name ] ) && is_string( $_POST[ $name ] ) ? sanitize_key( wp_unslash( $_POST[ $name ] ) ) : '';
 }
 
 /**
@@ -363,7 +375,25 @@ function es_optimizer_users_get_result_lines(): ?array {
 		return null;
 	}
 
-	$lines = $changed > 0 ? [ es_optimizer_users_get_changed_message( es_optimizer_autoload_query_key( 'es_action' ), $changed ) ] : [];
+	$lines = array_merge(
+		$changed > 0 ? [ es_optimizer_users_get_changed_message( es_optimizer_autoload_query_key( 'es_action' ), $changed ) ] : [],
+		es_optimizer_users_get_skip_lines()
+	);
+
+	return [
+		'lines' => [] === $lines ? [ __( 'Nothing was selected, so nothing was changed.', 'enginescript-site-optimizer' ) ] : $lines,
+		'type'  => 0 === $changed || count( $lines ) > 1 ? 'warning' : 'success',
+	];
+}
+
+/**
+ * Read the skipped counts from the redirect's query arguments, as notice lines.
+ *
+ * @since 2.6.0
+ * @return array<int, string> One line per reason with a count.
+ */
+function es_optimizer_users_get_skip_lines(): array {
+	$lines = [];
 
 	foreach ( [ 'not_user', 'current_user', 'role', 'content', 'no_permission', 'not_blocked', 'blocked', 'failed', 'invalid' ] as $reason ) {
 		$count = es_optimizer_autoload_query_int( 'es_skipped_' . $reason ) ?? 0;
@@ -373,10 +403,7 @@ function es_optimizer_users_get_result_lines(): ?array {
 		}
 	}
 
-	return [
-		'lines' => [] === $lines ? [ __( 'Nothing was selected, so nothing was changed.', 'enginescript-site-optimizer' ) ] : $lines,
-		'type'  => 0 === $changed || count( $lines ) > 1 ? 'warning' : 'success',
-	];
+	return $lines;
 }
 
 /**

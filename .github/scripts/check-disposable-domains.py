@@ -92,17 +92,17 @@ def summary(candidate: list[str], current: list[str]) -> str:
     """Describe the change for the pull request."""
     added = sorted(set(candidate) - set(current))
     removed = sorted(set(current) - set(candidate))
+    refused = (
+        f"The check refused any line that is not a domain name, a list under {MINIMUM_DOMAINS} domains "
+        f"or more than {round((1 - MINIMUM_KEPT_SHARE) * 100)}% shorter than the shipped one, and any "
+        "common mail provider from `es_optimizer_users_common_providers()`."
+    )
     lines = [
         f"The list now has {len(candidate)} domains: {len(added)} added and {len(removed)} removed.",
         "",
         f"Source: <{SOURCE_URL}>, dedicated to the public domain (CC0 1.0).",
         "",
-        (
-            "The check refused any line that is not a domain name, a list under "
-            f"{MINIMUM_DOMAINS} domains or more than {round((1 - MINIMUM_KEPT_SHARE) * 100)}% shorter "
-            "than the shipped one, and any common mail provider from "
-            "`es_optimizer_users_common_providers()`."
-        ),
+        refused,
     ]
     for title, domains in (("Added", added), ("Removed", removed)):
         if domains:

@@ -105,7 +105,9 @@ $es_optimizer_test_user_doubles = array(
 
 		return true;
 	},
-	'maybe_unserialize' => static fn ( mixed $value ): mixed => is_string( $value ) && str_starts_with( $value, 'a:' ) ? unserialize( $value, array( 'allowed_classes' => false ) ) : $value, // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- The double of WordPress's own function.
+	// The double of WordPress's own function, for capabilities the tests write; no object is ever created.
+	// nosemgrep: php.lang.security.unserialize-use.unserialize-use
+	'maybe_unserialize' => static fn ( mixed $value ): mixed => is_string( $value ) && str_starts_with( $value, 'a:' ) ? unserialize( $value, array( 'allowed_classes' => false ) ) : $value, // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- See above.
 );
 
 foreach ( $es_optimizer_test_user_doubles as $es_optimizer_test_name => $es_optimizer_test_double ) {
