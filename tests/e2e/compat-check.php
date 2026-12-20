@@ -281,6 +281,149 @@ if ( ! es_optimizer_coupons_available() ) {
 	wp_set_current_user( 0 );
 }
 
+// ---------- Users (single sites only) ----------
+if ( ! es_optimizer_users_available() ) {
+	WP_CLI::log( 'SKIP users: the Users tab is for single sites' );
+} else {
+	require_once ABSPATH . 'wp-admin/includes/user.php';
+	$admin = (int) ( get_users(
+		[
+			'role'   => 'administrator',
+			'number' => 1,
+			'fields' => 'ID',
+		]
+	)[0] ?? 0 );
+	wp_set_current_user( $admin );
+	$people  = [];
+	$cleanup = [];
+	// Each test user registers in its own minute, so the ten of them are not a sign-up burst.
+	$person = static function ( string $login, string $email, string $role = 'subscriber', array $extra = [] ) use ( &$people ): int {
+		$id = wp_insert_user(
+			[
+				'user_login'      => $login,
+				'user_email'      => $email,
+				'user_pass'       => 'es-test-pass-' . $login,
+				'role'            => $role,
+				'user_registered' => gmdate( 'Y-m-d H:i:s', time() - 120 * ( count( $people ) + 1 ) ),
+			] + $extra
+		);
+
+		if ( is_wp_error( $id ) ) {
+			WP_CLI::error( $login . ': ' . $id->get_error_message() );
+		}
+
+		$people[] = $id;
+
+		return $id;
+	};
+
+	$bot_disposable = $person( 'es-u-bot1', 'es-u-bot1@mailinator.com' );
+	$bot_link       = $person( 'es-u-bot2', 'es-u-bot2@cheap.xyz', 'customer', [ 'user_url' => 'https://spam.example' ] );
+	$editor         = $person( 'es-u-editor', 'es-u-editor@mailinator.com', 'editor' );
+	$author         = $person( 'es-u-author', 'es-u-author@mailinator.com' );
+	$commenter      = $person( 'es-u-commenter', 'es-u-commenter@mailinator.com' );
+	$buyer          = $person( 'es-u-buyer', 'es-u-buyer@mailinator.com', 'customer' );
+	$student        = $person( 'es-u-student', 'es-u-student@mailinator.com' );
+	$learner        = $person( 'es-u-learner', 'es-u-learner@mailinator.com' );
+	$real           = $person( 'es-u-real', 'es-u-real@mailinator.com' );
+	$normal         = $person( 'es-u-normal', 'es-u-normal@gmail.com' );
+	update_user_meta( $real, ES_SITE_OPTIMIZER_USERS_REAL_META, '1' );
+
+	$cleanup[] = wp_insert_post(
+		[
+			'post_title'  => 'es-u post',
+			'post_status' => 'draft',
+			'post_author' => $author,
+		]
+	);
+	$commented = wp_insert_post(
+		[
+			'post_title'  => 'es-u commented',
+			'post_status' => 'publish',
+			'post_author' => $admin,
+		]
+	);
+	$cleanup[] = $commented;
+	wp_insert_comment(
+		[
+			'comment_post_ID' => $commented,
+			'user_id'         => $commenter,
+			'comment_content' => 'es-u comment',
+		]
+	);
+	$orders = [];
+	if ( function_exists( 'wc_create_order' ) ) {
+		$orders[] = wc_create_order( [ 'customer_id' => $buyer ] );
+	}
+	$sensei = class_exists( 'Sensei_Course_Enrolment' );
+	if ( $sensei ) {
+		$course    = wp_insert_post(
+			[
+				'post_title'  => 'es-u course',
+				'post_type'   => 'course',
+				'post_status' => 'publish',
+			]
+		);
+		$cleanup[] = $course;
+		Sensei_Course_Enrolment::get_course_instance( $course )->enrol( $student );
+		Sensei_Utils::user_start_course( $learner, $course );
+	}
+	WP_CLI::log( 'INFO Sensei LMS is ' . ( $sensei ? 'active' : 'not active: its checks are skipped' ) );
+
+	$check( 'users: the scan runs', es_optimizer_users_scan() );
+	$flagged = array_keys( es_optimizer_users_get_scan()['users'] ?? [] );
+	$mine    = array_values( array_intersect( $flagged, $people ) );
+	sort( $mine );
+	$check( 'users: exactly the two bots are flagged', [ $bot_disposable, $bot_link ] === $mine, $mine );
+	$check( 'users: an editor is never listed', ! in_array( $editor, $flagged, true ) );
+	$check( 'users: an author, a commenter, and a customer with an order are never listed', [] === array_intersect( [ $author, $commenter, $buyer ], $flagged ) );
+	$check( 'users: a user marked as real and a normal Gmail user are not listed', [] === array_intersect( [ $real, $normal ], $flagged ) );
+	if ( $sensei ) {
+		$check( 'users: a Sensei student (enrolled) and learner (course progress) are never listed', [] === array_intersect( [ $student, $learner ], $flagged ) );
+	}
+	$scan = es_optimizer_users_get_scan();
+	// Nine of the test accounts use mailinator.com and register within the hour: a domain burst.
+	$check( 'users: the disposable bot\'s signals, with the domain burst', [ 'disposable', 'uncommon_provider', 'domain_burst' ] === ( $scan['users'][ $bot_disposable ]['signals'] ?? [] ), $scan['users'][ $bot_disposable ] ?? null );
+	$check( 'users: the other bot\'s signals', [ 'abused_tld', 'uncommon_provider', 'profile_link' ] === ( $scan['users'][ $bot_link ]['signals'] ?? [] ), $scan['users'][ $bot_link ] ?? null );
+	$check( 'users: the scan is not autoloaded', in_array( $flag( ES_SITE_OPTIMIZER_USERS_SCAN_OPTION ), [ 'off', 'no' ], true ) );
+
+	// Blocking signs the user out and keeps it out; unblocking lets it back in.
+	$sessions = WP_Session_Tokens::get_instance( $bot_disposable );
+	$sessions->create( time() + 3600 );
+	$check( 'users: block', [ $bot_disposable ] === es_optimizer_users_apply( 'block', [ $bot_disposable ] )['changed'] );
+	$check( 'users: blocking ends the user\'s sessions', [] === WP_Session_Tokens::get_instance( $bot_disposable )->get_all() );
+	$check( 'users: a blocked user cannot log in', is_wp_error( wp_authenticate( 'es-u-bot1', 'es-test-pass-es-u-bot1' ) ) );
+	$check( 'users: a blocked user cannot reset its password', false === apply_filters( 'allow_password_reset', true, $bot_disposable ) );
+	$check( 'users: a blocked user cannot use application passwords', false === wp_is_application_passwords_available_for_user( get_userdata( $bot_disposable ) ) );
+	$check( 'users: unblock', [ $bot_disposable ] === es_optimizer_users_apply( 'unblock', [ $bot_disposable ] )['changed'] && get_userdata( $bot_disposable )->ID === wp_authenticate( 'es-u-bot1', 'es-test-pass-es-u-bot1' )->ID );
+
+	// The re-check refuses accounts that changed since the scan, and deletion needs a block first.
+	$check( 'users: a user with content is refused', [ 'content' => 1 ] === es_optimizer_users_apply( 'block', [ $author ] )['skipped'] );
+	$check( 'users: an editor is refused', [ 'role' => 1 ] === es_optimizer_users_apply( 'block', [ $editor ] )['skipped'] );
+	$check( 'users: your own account is refused', [ 'current_user' => 1 ] === es_optimizer_users_apply( 'block', [ $admin ] )['skipped'] );
+	$check( 'users: an unblocked user is not deleted', [ 'not_blocked' => 1 ] === es_optimizer_users_apply( 'delete', [ $bot_link ] )['skipped'] && false !== get_userdata( $bot_link ) );
+	es_optimizer_users_apply( 'block', [ $bot_link ] );
+	$check( 'users: a blocked user is deleted', [ $bot_link ] === es_optimizer_users_apply( 'delete', [ $bot_link ] )['changed'] && false === get_userdata( $bot_link ) );
+	$check( 'users: the deleted user leaves the scan', ! isset( es_optimizer_users_get_scan()['users'][ $bot_link ] ) );
+	$check( 'users: the deleted user\'s marks are gone', 0 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . $wpdb->usermeta . ' WHERE user_id = %d', $bot_link ) ) );
+
+	foreach ( $orders as $o ) {
+		$o->delete( true );
+	}
+	foreach ( $cleanup as $id ) {
+		wp_delete_post( $id, true );
+	}
+	foreach ( $people as $id ) {
+		if ( false !== get_userdata( $id ) ) {
+			wp_delete_user( $id );
+		}
+	}
+	foreach ( [ ES_SITE_OPTIMIZER_USERS_SCAN_OPTION, ES_SITE_OPTIMIZER_USERS_MAIL_OPTION, ES_SITE_OPTIMIZER_USERS_ALLOWED_OPTION ] as $option ) {
+		delete_option( $option );
+	}
+	wp_set_current_user( 0 );
+}
+
 if ( 0 !== $fails ) {
 	WP_CLI::error( "{$fails} checks failed." );
 }

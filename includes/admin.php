@@ -535,11 +535,12 @@ function es_optimizer_add_settings_page(): void {
 		'es_optimizer_settings_page'
 	);
 
-	// The Autoloaded Options, Post Meta, and Used Coupons tabs post their changes back to this page.
+	// The Autoloaded Options, Post Meta, Used Coupons, and Users tabs post their changes back to this page.
 	if ( is_string( $hook ) && '' !== $hook ) {
 		add_action( "load-{$hook}", 'es_optimizer_autoload_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_meta_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_coupons_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
 	}
 }
 
@@ -548,13 +549,36 @@ function es_optimizer_add_settings_page(): void {
  *
  * @since 2.5.0
  * @SuppressWarnings("PHPMD.Superglobals") Reads only which tab to show, reduced to one of the known values.
- * @return string 'settings', 'autoload', 'postmeta', or 'coupons' (only while WooCommerce is active).
+ * @return string 'settings', 'autoload', 'postmeta', 'coupons' (only while WooCommerce is active), or 'users' (only on single sites).
  */
 function es_optimizer_get_settings_tab(): string {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only choice of tab.
 	$tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 
-	return in_array( $tab, es_optimizer_coupons_available() ? [ 'autoload', 'postmeta', 'coupons' ] : [ 'autoload', 'postmeta' ], true ) ? $tab : 'settings';
+	return in_array( $tab, array_keys( es_optimizer_get_extra_tabs() ), true ) ? $tab : 'settings';
+}
+
+/**
+ * Get the tabs beside Settings that apply to this site, with their address and label.
+ *
+ * @since 2.6.0
+ * @return array<string, array{0: string, 1: string}> Address and label by tab key.
+ */
+function es_optimizer_get_extra_tabs(): array {
+	$tabs = [
+		'autoload' => [ es_optimizer_autoload_page_url(), __( 'Autoloaded Options', 'enginescript-site-optimizer' ) ],
+		'postmeta' => [ es_optimizer_meta_page_url(), __( 'Post Meta', 'enginescript-site-optimizer' ) ],
+	];
+
+	if ( es_optimizer_coupons_available() ) {
+		$tabs['coupons'] = [ es_optimizer_coupons_page_url(), __( 'Used Coupons', 'enginescript-site-optimizer' ) ];
+	}
+
+	if ( es_optimizer_users_available() ) {
+		$tabs['users'] = [ es_optimizer_users_page_url(), __( 'Users', 'enginescript-site-optimizer' ) ];
+	}
+
+	return $tabs;
 }
 
 /**
@@ -564,15 +588,7 @@ function es_optimizer_get_settings_tab(): string {
  * @param string $current Tab shown.
  */
 function es_optimizer_render_settings_tabs( string $current ): void {
-	$tabs = [
-		'settings' => [ admin_url( 'options-general.php?page=es-optimizer-settings' ), __( 'Settings', 'enginescript-site-optimizer' ) ],
-		'autoload' => [ es_optimizer_autoload_page_url(), __( 'Autoloaded Options', 'enginescript-site-optimizer' ) ],
-		'postmeta' => [ es_optimizer_meta_page_url(), __( 'Post Meta', 'enginescript-site-optimizer' ) ],
-	];
-
-	if ( es_optimizer_coupons_available() ) {
-		$tabs['coupons'] = [ es_optimizer_coupons_page_url(), __( 'Used Coupons', 'enginescript-site-optimizer' ) ];
-	}
+	$tabs = [ 'settings' => [ admin_url( 'options-general.php?page=es-optimizer-settings' ), __( 'Settings', 'enginescript-site-optimizer' ) ] ] + es_optimizer_get_extra_tabs();
 
 	printf( '<nav class="nav-tab-wrapper" aria-label="%s">', esc_attr__( 'Site Optimizer sections', 'enginescript-site-optimizer' ) );
 
@@ -617,6 +633,10 @@ function es_optimizer_settings_page(): void {
 
 		if ( 'coupons' === $tab ) {
 			es_optimizer_coupons_render_tab();
+		}
+
+		if ( 'users' === $tab ) {
+			es_optimizer_users_render_tab();
 		}
 
 		if ( 'settings' === $tab ) {

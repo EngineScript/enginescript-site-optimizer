@@ -24,6 +24,7 @@ A WordPress plugin for disabling selected features and configuring resource hint
 - **Autoloaded Options:** A tab on the settings page that lists the options WordPress loads on every page, largest first, with the plugin or theme each probably belongs to (from folder names, a search of the installed code, or a recording of which options pages read); stop loading the ones you select, with an automatic check that undoes a change that breaks the home page or the dashboard, and WP-CLI commands to restore everything
 - **Post Meta:** A tab on the settings page that lists the meta keys the posts of a type carry and who probably writes each one (WordPress, WooCommerce, an ACF field group, a plugin or theme, or no installed code), records which keys a save writes and which code wrote them, and blocks leftover keys on new posts, with an automatic check that undoes a block that breaks a page, and WP-CLI commands to lift every block; stored values are never changed
 - **Used Coupons:** With WooCommerce active, a tab on the settings page that lists the coupons that can no longer be used (usage limit reached, or expired), with filters for codes that contain or start with some text, the user who created them, one-time coupons, coupons never used, coupons that expired or were last ordered more than 3 to 24 months ago; it moves the selected ones, or all that match, to the Trash or deletes them permanently; each coupon is checked again just before it is removed, removing all of them runs in the background in batches, and orders keep the codes and discounts they used
+- **Users:** On single sites, a tab that scans Subscribers and Customers with no posts, comments, orders, or Sensei LMS course data for signs of bot accounts (disposable or uncommon mail domains, domain endings often used for spam, sign-up bursts, links in the profile, random-looking names), with an optional check of whether uncommon mail domains can receive mail; it blocks the selected accounts, which can be undone, deletes only blocked ones after a confirmation, and exports the list as CSV
 - **Explained Settings:** Every setting says what it does, its effect on the site, and its performance gain or cost
 
 ## Installation
@@ -223,8 +224,8 @@ the configured matrix alone does not establish a passing result.
 
 ### End-to-End Tests
 
-The Autoloaded Options, Post Meta, and Used Coupons tabs change data that
-other plugins own, so they also have end-to-end tests in `tests/e2e/`: browser
+The Autoloaded Options, Post Meta, Used Coupons, and Users tabs change data
+that other plugins own, so they also have end-to-end tests in `tests/e2e/`: browser
 tests in Chromium, Firefox, and WebKit on a disposable WordPress site with
 MariaDB, WooCommerce, and field groups like those a removed theme leaves
 behind; database checks for MariaDB, MySQL, and SQLite; and a large-site

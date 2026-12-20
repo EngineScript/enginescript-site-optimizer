@@ -35,6 +35,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - after a confirmation that states the count and the filter, removes every matching coupon in the background, in batches of 100 through Action Scheduler; only coupons that matched when it started are removed, the tab shows the progress, and buttons run the next batch at once or stop the removal;
   - leaves orders unchanged: an order keeps the code and discount of each coupon it used.
 - Deleting the plugin stops a coupon removal that is still running. Coupons it already removed stay removed.
+- A Users tab on the Site Optimizer settings page, on single sites (on a network, an account's login is shared by every site):
+  - scans Subscribers and Customers who have no posts, comments, WooCommerce orders, or Sensei LMS course enrolment or progress, and lists the ones that look like bots, highest score first, with the signals each hit: a disposable mail domain (from a shipped list of about 11,700), a domain ending often used for spam or an uncommon one, a mail domain that is not a common provider, the same mailbox behind several accounts (Gmail dots and "+tags"), ten or more sign-ups in one minute, five or more from one uncommon domain in one hour, a website or link in the profile, and a random-looking address or name;
+  - an optional second step asks DNS whether the uncommon mail domains the scan found can receive mail, 50 per click, and keeps each answer for a week;
+  - blocks the selected accounts: they are signed out and can no longer log in, reset their password, or use application passwords; blocking can be undone;
+  - deletes only blocked accounts, after a confirmation box, through `wp_delete_user()`; every account is checked again just before it is changed, so one that has gained a role, a post, a comment, an order, or course data since the scan is skipped;
+  - marks accounts as real, which leaves them out of later scans, and exports the selected accounts, or the whole list, as CSV, with cells that start like a formula quoted as text;
+  - treats the site's own domain, and the domains the administrator lists, as normal.
+- Deleting the plugin unblocks every blocked account and removes the "real" marks. While accounts are blocked, the Users tab and the plugin's row on the Plugins screen say so.
 - WP-CLI commands `wp site-optimizer meta list` and `wp site-optimizer meta unblock [<key>...] [--post-type=<type>] [--all]`. The unblock also works on a site a plugin breaks, with every plugin and theme skipped (see the FAQ). Deleting the plugin deletes the block list; no meta needs restoring.
 - "Remove REST API Link": remove the REST API address from the page head and the Link response header. The REST API keeps working.
 - "Remove oEmbed Discovery Links": remove the links other sites read to embed your posts, at both priorities WordPress adds them.

@@ -1005,22 +1005,57 @@ if ( ! class_exists( 'wpdb' ) ) {
 		}
 
 		/**
-		 * Return the value of the last query.
+		 * Return the value of a query: from var_for, when a test sets it, else var.
 		 *
+		 * @param string $query Query.
 		 * @return mixed Value.
 		 */
-		public function get_var(): mixed {
-			return $this->var;
+		public function get_var( string $query = '' ): mixed {
+			return is_callable( $this->var_for ) ? ( $this->var_for )( $query ) : $this->var;
 		}
 
 		/**
-		 * Return the column of the last query.
+		 * Return the column of a query: from col_for, when a test sets it, else col.
 		 *
+		 * @param string $query Query.
 		 * @return array<int, mixed> Column.
 		 */
-		public function get_col(): array {
-			return $this->col;
+		public function get_col( string $query = '' ): array {
+			return is_callable( $this->col_for ) ? ( $this->col_for )( $query ) : $this->col;
 		}
+
+		/**
+		 * Answers get_var() per query, when set: receives the SQL, returns the value.
+		 *
+		 * @var callable|null
+		 */
+		public $var_for = null;
+
+		/**
+		 * Answers get_col() per query, when set: receives the SQL, returns the column.
+		 *
+		 * @var callable|null
+		 */
+		public $col_for = null;
+
+		/**
+		 * Error of the last query.
+		 *
+		 * @var string
+		 */
+		public $last_error = '';
+
+		public $users = 'wp_users';
+
+		public $usermeta = 'wp_usermeta';
+
+		public $comments = 'wp_comments';
+
+		public $terms = 'wp_terms';
+
+		public $term_taxonomy = 'wp_term_taxonomy';
+
+		public $term_relationships = 'wp_term_relationships';
 
 		/**
 		 * Table prefix.
@@ -1197,6 +1232,7 @@ if ( ! function_exists( 'wp_cache_flush_runtime' ) ) {
 require __DIR__ . '/doubles-autoload.php';
 require __DIR__ . '/doubles-coupons.php';
 require __DIR__ . '/doubles-wc-orderutil.php';
+require __DIR__ . '/doubles-users.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 
 // What loading the plugin file registered, before any test changes the record.

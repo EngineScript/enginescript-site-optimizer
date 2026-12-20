@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-20T05:10:08+00:00\n"
+"POT-Creation-Date: 2026-12-20T06:44:07+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -365,6 +365,7 @@ msgstr ""
 #: includes/autoload-page.php:573
 #: includes/coupons-page.php:416
 #: includes/postmeta-page.php:565
+#: includes/users-page.php:455
 msgid "What it does:"
 msgstr ""
 
@@ -372,6 +373,7 @@ msgstr ""
 #: includes/autoload-page.php:574
 #: includes/coupons-page.php:417
 #: includes/postmeta-page.php:566
+#: includes/users-page.php:456
 msgid "Effect on your site:"
 msgstr ""
 
@@ -379,22 +381,18 @@ msgstr ""
 #: includes/autoload-page.php:575
 #: includes/coupons-page.php:418
 #: includes/postmeta-page.php:567
+#: includes/users-page.php:457
 msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:531
-#: includes/admin.php:606
+#: includes/admin.php:622
 msgid "Site Optimizer Settings"
 msgstr ""
 
 #: includes/admin.php:532
 #: includes/autoload.php:928
 msgid "Site Optimizer"
-msgstr ""
-
-#: includes/admin.php:568
-#: includes/admin.php:743
-msgid "Settings"
 msgstr ""
 
 #: includes/admin.php:569
@@ -409,48 +407,57 @@ msgstr ""
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:577
+#: includes/admin.php:578
+msgid "Users"
+msgstr ""
+
+#: includes/admin.php:591
+#: includes/admin.php:763
+msgid "Settings"
+msgstr ""
+
+#: includes/admin.php:593
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:600
+#: includes/admin.php:616
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:629
+#: includes/admin.php:649
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:631
+#: includes/admin.php:651
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:635
+#: includes/admin.php:655
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:651
+#: includes/admin.php:671
 msgid "Select which optimizations you want to enable and customize the resource hint domains."
 msgstr ""
 
-#: includes/admin.php:656
+#: includes/admin.php:676
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:714
+#: includes/admin.php:734
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:716
+#: includes/admin.php:736
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:722
+#: includes/admin.php:742
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:724
+#: includes/admin.php:744
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
@@ -548,6 +555,7 @@ msgstr[1] ""
 
 #: includes/autoload-page.php:401
 #: includes/postmeta-page.php:411
+#: includes/users-page.php:377
 msgid "Nothing was selected, so nothing was changed."
 msgstr ""
 
@@ -758,12 +766,14 @@ msgstr ""
 #: includes/autoload-page.php:1022
 #: includes/coupons-page.php:938
 #: includes/postmeta-page.php:1019
+#: includes/users-page.php:813
 msgid "Previous page"
 msgstr ""
 
 #: includes/autoload-page.php:1026
 #: includes/coupons-page.php:942
 #: includes/postmeta-page.php:1023
+#: includes/users-page.php:817
 msgid "Next page"
 msgstr ""
 
@@ -1131,6 +1141,7 @@ msgstr ""
 
 #: includes/coupons-page.php:615
 #: includes/postmeta-page.php:598
+#: includes/users-page.php:710
 msgid "Show"
 msgstr ""
 
@@ -1526,6 +1537,7 @@ msgid "Scanned %1$s: %2$d posts with %3$d different meta keys, in %4$s seconds."
 msgstr ""
 
 #: includes/postmeta-page.php:638
+#: includes/users-page.php:524
 msgid "Scan again"
 msgstr ""
 
@@ -1616,6 +1628,7 @@ msgid "Recorded save"
 msgstr ""
 
 #: includes/postmeta-page.php:938
+#: includes/users-page.php:662
 msgid "Status"
 msgstr ""
 
@@ -1719,37 +1732,406 @@ msgstr ""
 msgid "Code in %s, which is no longer installed"
 msgstr ""
 
-#: uninstall.php:70
+#: includes/users-page.php:59
+msgid "You do not have sufficient permissions to manage users."
+msgstr ""
+
+#: includes/users-page.php:251
+msgid "Disposable mail address"
+msgstr ""
+
+#: includes/users-page.php:252
+msgid "Mail domain cannot receive mail"
+msgstr ""
+
+#: includes/users-page.php:253
+msgid "Domain ending often used for spam"
+msgstr ""
+
+#: includes/users-page.php:254
+msgid "Many sign-ups from this domain in one hour"
+msgstr ""
+
+#: includes/users-page.php:255
+msgid "Ten or more sign-ups in the same minute"
+msgstr ""
+
+#: includes/users-page.php:256
+msgid "Website or link in the profile"
+msgstr ""
+
+#: includes/users-page.php:257
+msgid "Uncommon domain ending"
+msgstr ""
+
+#: includes/users-page.php:258
+msgid "Random-looking address"
+msgstr ""
+
+#: includes/users-page.php:259
+msgid "Same mailbox as another account"
+msgstr ""
+
+#: includes/users-page.php:260
+msgid "Random-looking name"
+msgstr ""
+
+#: includes/users-page.php:261
+msgid "Not a common mail provider"
+msgstr ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:276
+#, php-format
+msgid "%d user was skipped: the account no longer exists."
+msgid_plural "%d users were skipped: the accounts no longer exist."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:278
+#, php-format
+msgid "%d user was skipped: that is your own account."
+msgid_plural "%d users were skipped: that is your own account."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:280
+#, php-format
+msgid "%d user was skipped: only Subscribers and Customers can be changed here."
+msgid_plural "%d users were skipped: only Subscribers and Customers can be changed here."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:282
+#, php-format
+msgid "%d user was skipped: the account has posts, comments, orders, or course data."
+msgid_plural "%d users were skipped: the accounts have posts, comments, orders, or course data."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:284
+#, php-format
+msgid "%d user was skipped: your account may not change it."
+msgid_plural "%d users were skipped: your account may not change them."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:286
+#, php-format
+msgid "%d user was skipped: only blocked users can be deleted. Block it first."
+msgid_plural "%d users were skipped: only blocked users can be deleted. Block them first."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:288
+#, php-format
+msgid "%d user was skipped: a blocked user cannot be marked as real. Unblock it first."
+msgid_plural "%d users were skipped: blocked users cannot be marked as real. Unblock them first."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:290
+#, php-format
+msgid "%d user could not be changed. Try again."
+msgid_plural "%d users could not be changed. Try again."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of entries.
+#: includes/users-page.php:292
+#, php-format
+msgid "%d entry was not a user ID or was over the limit of 200 users per change."
+msgid_plural "%d entries were not user IDs or were over the limit of 200 users per change."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:310
+#, php-format
+msgid "%d user was blocked and signed out. It can no longer log in, reset its password, or use application passwords."
+msgid_plural "%d users were blocked and signed out. They can no longer log in, reset their passwords, or use application passwords."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:312
+#, php-format
+msgid "%d user was unblocked."
+msgid_plural "%d users were unblocked."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:314
+#, php-format
+msgid "%d user was marked as real and is left out of future scans."
+msgid_plural "%d users were marked as real and are left out of future scans."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:316
+#, php-format
+msgid "%d user is no longer marked as real and will be scanned again."
+msgid_plural "%d users are no longer marked as real and will be scanned again."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:318
+#, php-format
+msgid "%d user was deleted permanently."
+msgid_plural "%d users were deleted permanently."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/users-page.php:334
+msgid "The users were scanned."
+msgstr ""
+
+#: includes/users-page.php:335
+msgid "The users could not be scanned. Try again."
+msgstr ""
+
+#. translators: %d: Number of mail domains.
+#: includes/users-page.php:337
+#, php-format
+msgid "%d mail domain was checked."
+msgid_plural "%d mail domains were checked."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/users-page.php:338
+msgid "Scan the users first."
+msgstr ""
+
+#: includes/users-page.php:339
+msgid "The normal domains were saved. Scan again to apply them."
+msgstr ""
+
+#: includes/users-page.php:340
+msgid "The normal domains could not be saved. Try again."
+msgstr ""
+
+#: includes/users-page.php:341
+msgid "Nothing was deleted: tick the box that confirms deleted users cannot be restored."
+msgstr ""
+
+#: includes/users-page.php:390
+msgid "Finds accounts that are probably bots. Only Subscribers and Customers are checked, and only those with no posts, comments, WooCommerce orders, or Sensei LMS course enrolment or progress: accounts with content are never listed. Each account gets a score from the signals it shows, such as a disposable or uncommon mail address, a domain ending often used for spam, many sign-ups in the same minute, or a link in the profile, and the list shows which signals each account hit. A single weak signal, such as a work address at an uncommon domain, is normal for real people; look at the signals before you act."
+msgstr ""
+
+#: includes/users-page.php:391
+msgid "Blocking an account signs it out and stops it from logging in, resetting its password, or using application passwords; it can be unblocked at any time. Only blocked accounts can be deleted, so every deletion has a step that can be undone before it. Every account is checked again just before it is changed. Deleting an account removes it and its profile data permanently; export the list first if you want a record. \"Mark as real\" leaves an account out of future scans. Deleting the plugin unblocks every blocked account and removes the marks."
+msgstr ""
+
+#: includes/users-page.php:392
+msgid "Bot accounts slow nothing down by themselves, but they fill the users tables, newsletters, and member lists, and can be used later for spam. Scanning reads every user once, when you ask, in pages of 2,000, and keeps the result; on a site with 100,000 users it can take some seconds. Checking whether mail domains can receive mail asks DNS about up to 50 domains per click and keeps each answer for a week. A blocked account costs one extra check when it tries to log in."
+msgstr ""
+
+#. translators: %d: Number of blocked users.
+#: includes/users-page.php:470
+#, php-format
+msgid "%d user is blocked. Deleting Site Optimizer unblocks it; deactivating it lets it log in while the plugin is inactive."
+msgid_plural "%d users are blocked. Deleting Site Optimizer unblocks them; deactivating it lets them log in while the plugin is inactive."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/users-page.php:502
+msgid "The users have not been scanned yet."
+msgstr ""
+
+#: includes/users-page.php:503
+msgid "Scan users"
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of users checked, 3: Number flagged, 4: Seconds.
+#: includes/users-page.php:516
+#, php-format
+msgid "Scanned %1$s: %2$d Subscribers and Customers without content checked, %3$d flagged, in %4$s seconds."
+msgstr ""
+
+#. translators: %d: Number of uncommon mail domains not checked yet.
+#: includes/users-page.php:528
+#, php-format
+msgid "Optional second step: the scan found %d uncommon mail domain that has not been checked. Checking asks DNS whether it can receive mail, up to 50 domains per click, and flags accounts whose domain cannot."
+msgid_plural "Optional second step: the scan found %d uncommon mail domains that have not been checked. Checking asks DNS whether they can receive mail, up to 50 domains per click, and flags accounts whose domain cannot."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/users-page.php:529
+msgid "Check the next uncommon mail domains"
+msgstr ""
+
+#: includes/users-page.php:549
+msgid "Mail domains that count as normal, one per line (for example your company or a client). Your site's own domain always does."
+msgstr ""
+
+#: includes/users-page.php:552
+msgid "Save normal domains"
+msgstr ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:569
+#, php-format
+msgid "Flagged (%d)"
+msgstr ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:571
+#, php-format
+msgid "Blocked users (%d)"
+msgstr ""
+
+#. translators: %d: Number of users.
+#: includes/users-page.php:573
+#, php-format
+msgid "Marked as real (%d)"
+msgstr ""
+
+#: includes/users-page.php:576
+msgid "User lists"
+msgstr ""
+
+#: includes/users-page.php:655
+msgid "Select all users on this page"
+msgstr ""
+
+#: includes/users-page.php:657
+msgid "Username"
+msgstr ""
+
+#: includes/users-page.php:658
+msgid "Email"
+msgstr ""
+
+#: includes/users-page.php:659
+msgid "Registered"
+msgstr ""
+
+#: includes/users-page.php:660
+msgid "Score"
+msgstr ""
+
+#: includes/users-page.php:661
+msgid "Signals"
+msgstr ""
+
+#: includes/users-page.php:668
+msgid "No users to show."
+msgstr ""
+
+#. translators: 1: Current page number, 2: Number of pages, 3: Number of users.
+#: includes/users-page.php:681
+#, php-format
+msgid "Page %1$d of %2$d (%3$d users)."
+msgstr ""
+
+#: includes/users-page.php:701
+msgid "Signal"
+msgstr ""
+
+#: includes/users-page.php:703
+msgid "Any"
+msgstr ""
+
+#: includes/users-page.php:708
+msgid "Score at least"
+msgstr ""
+
+#: includes/users-page.php:733
+msgid "Blocked"
+msgstr ""
+
+#: includes/users-page.php:734
+msgid "Marked as real"
+msgstr ""
+
+#: includes/users-page.php:735
+msgid "Active"
+msgstr ""
+
+#. translators: %s: Username.
+#: includes/users-page.php:744
+#, php-format
+msgid "Select user %s"
+msgstr ""
+
+#: includes/users-page.php:767
+msgid "Unblock the selected users"
+msgstr ""
+
+#: includes/users-page.php:768
+msgid "Delete the selected users permanently"
+msgstr ""
+
+#: includes/users-page.php:769
+#: includes/users-page.php:777
+msgid "Export as CSV (the selected users, or all in this list)"
+msgstr ""
+
+#: includes/users-page.php:772
+msgid "Remove the mark from the selected users"
+msgstr ""
+
+#: includes/users-page.php:775
+msgid "Block the selected users"
+msgstr ""
+
+#: includes/users-page.php:776
+msgid "Mark the selected users as real"
+msgstr ""
+
+#: includes/users-page.php:783
+msgid "I understand that deleted users and their profile data cannot be restored."
+msgstr ""
+
+#: includes/users-page.php:838
+msgid "Site Optimizer has blocked some user accounts. Deleting the plugin unblocks them; deactivating it lets them log in while it is inactive."
+msgstr ""
+
+#: includes/users.php:107
+msgid "This account cannot log in."
+msgstr ""
+
+#: uninstall.php:71
 msgid "Site Optimizer settings could not be fully removed. The plugin files were retained. Pause site and settings changes, then retry removal."
 msgstr ""
 
 #. translators: %s: Why the settings could not be removed.
-#: uninstall.php:79
+#: uninstall.php:80
 #, php-format
 msgid "Reason: %s"
 msgstr ""
 
-#: uninstall.php:94
-#: uninstall.php:100
-#: uninstall.php:179
+#: uninstall.php:95
+#: uninstall.php:101
+#: uninstall.php:180
 msgid "The list of network sites returned an invalid site ID."
 msgstr ""
 
-#: uninstall.php:117
-#: uninstall.php:149
-#: uninstall.php:204
-#: uninstall.php:504
+#: uninstall.php:118
+#: uninstall.php:150
+#: uninstall.php:206
+#: uninstall.php:513
 msgid "The WordPress database object is unavailable."
 msgstr ""
 
-#: uninstall.php:129
-#: uninstall.php:163
-#: uninstall.php:170
+#: uninstall.php:130
+#: uninstall.php:164
+#: uninstall.php:171
 msgid "The list of network sites could not be read."
 msgstr ""
 
 #. translators: 1: Number of options, 2: Site ID.
-#: uninstall.php:216
+#: uninstall.php:218
 #, php-format
 msgid "%1$d option that the plugin stopped from loading on every page could not be restored on site %2$d. Nothing was deleted on that site."
 msgid_plural "%1$d options that the plugin stopped from loading on every page could not be restored on site %2$d. Nothing was deleted on that site."
@@ -1757,51 +2139,51 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:241
+#: uninstall.php:250
 #, php-format
 msgid "The current site changed while the settings of site %d were being deleted."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:257
+#: uninstall.php:266
 #, php-format
 msgid "The settings of site %d could not be verified as removed."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:267
+#: uninstall.php:276
 #, php-format
 msgid "The settings of site %d are still stored after deletion."
 msgstr ""
 
-#: uninstall.php:292
+#: uninstall.php:301
 msgid "The site-switch state could not be read."
 msgstr ""
 
-#: uninstall.php:327
-#: uninstall.php:333
-#: uninstall.php:340
+#: uninstall.php:336
+#: uninstall.php:342
+#: uninstall.php:349
 msgid "WordPress could not switch back to the original site."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:369
+#: uninstall.php:378
 #, php-format
 msgid "WordPress could not switch to site %d."
 msgstr ""
 
 #. translators: 1: Number of sites, 2: Comma-separated site IDs.
-#: uninstall.php:421
+#: uninstall.php:430
 #, php-format
 msgid "Settings could not be removed from %1$d site. Site ID: %2$s."
 msgid_plural "Settings could not be removed from %1$d sites. Site IDs, at most the first 20: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uninstall.php:480
+#: uninstall.php:489
 msgid "A site was created during removal."
 msgstr ""
 
-#: uninstall.php:529
+#: uninstall.php:538
 msgid "Site Optimizer removal failed"
 msgstr ""

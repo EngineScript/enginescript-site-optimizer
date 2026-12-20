@@ -18,6 +18,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 // WordPress runs this file without loading the plugin; the autoload restore and the coupon job's names live in one place.
 require_once __DIR__ . '/includes/autoload.php';
 require_once __DIR__ . '/includes/coupons.php';
+require_once __DIR__ . '/includes/users.php';
 
 /**
  * Exception code that marks a failure raised by this file.
@@ -195,6 +196,7 @@ function es_optimizer_uninstall_get_site_ids( int $last_id, int $maximum_id ): a
  *
  * @since 2.2.0
  * @since 2.5.0 Restores switched-off options and deletes their log, deletes the post meta block list and recording, and stops a coupon removal.
+ * @since 2.6.0 Unblocks the users the plugin blocked and deletes the user scan.
  * @throws RuntimeException If an option cannot be restored, the site changes, verification fails or a row remains.
  */
 function es_optimizer_uninstall_current_site_options(): void {
@@ -233,6 +235,13 @@ function es_optimizer_uninstall_current_site_options(): void {
 	es_optimizer_coupons_unschedule();
 	delete_option( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION );
 	delete_option( ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION );
+	// Blocked users are unblocked and the "real" marks removed: user meta is shared by every site,
+	// and the Users tab works only on single sites, where this runs once.
+	delete_metadata( 'user', 0, ES_SITE_OPTIMIZER_USERS_BLOCKED_META, '', true );
+	delete_metadata( 'user', 0, ES_SITE_OPTIMIZER_USERS_REAL_META, '', true );
+	delete_option( ES_SITE_OPTIMIZER_USERS_SCAN_OPTION );
+	delete_option( ES_SITE_OPTIMIZER_USERS_MAIL_OPTION );
+	delete_option( ES_SITE_OPTIMIZER_USERS_ALLOWED_OPTION );
 
 	if ( get_current_blog_id() !== $site_id ) {
 		es_optimizer_uninstall_fail(
@@ -247,7 +256,7 @@ function es_optimizer_uninstall_current_site_options(): void {
 	// delete_option can mark notoptions even after a failed DELETE; bypass that cache.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Only a successful physical read proves absence after native deletion.
 	$rows = $database->query(
-		(string) $database->prepare( 'SELECT option_id FROM %i WHERE option_name IN (%s, %s, %s, %s, %s, %s, %s, %s, %s) LIMIT 1', $database->options, 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes', ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION, ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION )
+		(string) $database->prepare( 'SELECT option_id FROM %i WHERE option_name IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) LIMIT 1', $database->options, 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes', ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION, ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION, ES_SITE_OPTIMIZER_USERS_SCAN_OPTION, ES_SITE_OPTIMIZER_USERS_MAIL_OPTION, ES_SITE_OPTIMIZER_USERS_ALLOWED_OPTION )
 	);
 
 	if ( ! is_int( $rows ) ) {
