@@ -33,6 +33,7 @@
 /README.md export-ignore
 /rector.php export-ignore
 /SECURITY.md export-ignore
+/THREAT-MODEL.md export-ignore
 /stubs export-ignore
 /tests export-ignore
 /tslint.json export-ignore
