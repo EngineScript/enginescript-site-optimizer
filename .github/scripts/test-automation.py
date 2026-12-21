@@ -43,6 +43,7 @@ def load_helper(filename: str) -> ModuleType:
 
 metadata = load_helper("check-wordpress-tested-up-to.py")
 package = load_helper("check-plugin-package.py")
+disposable = load_helper("check-disposable-domains.py")
 WORKFLOWS = Path(__file__).resolve().parents[1] / "workflows"
 
 
@@ -586,6 +587,88 @@ class AutomationTests(unittest.TestCase):
         # No application-shaped input means setup failure, never a clean scan.
         (self.root / "uninstall.php").unlink()
         self.assertNotEqual(0, scan(clean).returncode)
+
+
+class DisposableDomainTests(unittest.TestCase):
+    """The monthly update of the shipped disposable-domain list."""
+
+    PROVIDERS = (
+        "<?php\nfunction es_optimizer_users_common_providers(): array {\n"
+        "\treturn [\n\t\t'gmail.com',\n\t\t'outlook.com',\n\t];\n}\n"
+    )
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory(prefix="es-optimizer-disposable-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        previous = Path.cwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, previous)
+        (self.root / "includes" / "data").mkdir(parents=True)
+        (self.root / "includes" / "users.php").write_text(self.PROVIDERS, encoding="utf-8")
+        self.current = [f"old{n}.example" for n in range(1200)]
+        disposable.TARGET.write_text("\n".join(self.current) + "\n", encoding="utf-8")
+
+    def run_main(self, domains: list[str], *extra: str) -> tuple[int, str]:
+        candidate = self.root / "candidate.txt"
+        candidate.write_text("\r\n".join(domains) + "\r\n", encoding="utf-8")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            status = disposable.main([str(candidate), *extra])
+        return status, output.getvalue()
+
+    def test_lines_are_read_as_lower_case_distinct_domains(self) -> None:
+        self.assertEqual(
+            disposable.read_domains("# list\nA.Example\n\nb.example\na.example\n"),
+            ["a.example", "b.example"],
+        )
+        for bad in ("not a domain", "http://x.example", "-x.example", "x..example", "localhost"):
+            with self.subTest(bad=bad), self.assertRaises(disposable.ListError):
+                disposable.read_domains(bad)
+
+    def test_the_providers_are_read_from_the_shipped_plugin(self) -> None:
+        source = (Path(__file__).resolve().parents[2] / "includes" / "users.php").read_text(encoding="utf-8")
+        providers = disposable.read_providers(source)
+        self.assertIn("gmail.com", providers)
+        self.assertIn("outlook.com", providers)
+        self.assertGreater(len(providers), 30)
+        with self.assertRaises(disposable.ListError):
+            disposable.read_providers("<?php // nothing here")
+
+    def test_a_short_shrunken_or_provider_list_is_refused(self) -> None:
+        providers = {"gmail.com"}
+        with self.assertRaisesRegex(disposable.ListError, "at least 1000"):
+            disposable.check(["a.example"] * 999, [], providers)
+        with self.assertRaisesRegex(disposable.ListError, "shrank from 1200 to 1000"):
+            disposable.check([f"n{n}.example" for n in range(1000)], self.current, providers)
+        with self.assertRaisesRegex(disposable.ListError, "gmail.com"):
+            disposable.check([*self.current, "gmail.com"], self.current, providers)
+        disposable.check([*self.current, "new.example"], self.current, providers)
+
+    def test_a_good_list_replaces_the_shipped_one_with_lf_endings_and_a_summary(self) -> None:
+        candidate = [*self.current[1:], "new.example"]
+        summary_file = self.root / "summary.md"
+        status, output = self.run_main(candidate, "--write", "--summary", str(summary_file))
+
+        self.assertEqual(status, 0, output)
+        self.assertEqual(disposable.TARGET.read_bytes(), ("\n".join(candidate) + "\n").encode())
+        written = summary_file.read_text(encoding="utf-8")
+        self.assertIn("1200 domains: 1 added and 1 removed", written)
+        self.assertIn("**Added:** `new.example`", written)
+        self.assertIn("**Removed:** `old0.example`", written)
+        self.assertIn("CC0", written)
+
+    def test_a_refused_list_leaves_the_shipped_one_alone(self) -> None:
+        before = disposable.TARGET.read_bytes()
+        status, output = self.run_main([*self.current, "outlook.com"], "--write")
+
+        self.assertEqual(status, 1)
+        self.assertIn("::error::The disposable-domain list was refused", output)
+        self.assertEqual(disposable.TARGET.read_bytes(), before)
+
+    def test_long_changes_are_cut_short_in_the_summary(self) -> None:
+        text = disposable.summary([f"n{n}.example" for n in range(1300)], [])
+        self.assertIn("and 1250 more", text)
 
 
 if __name__ == "__main__":

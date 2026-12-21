@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 function es_optimizer_init_plugin(): void {
 	es_optimizer_meta_init();
 	es_optimizer_coupons_init();
+	es_optimizer_users_init();
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
 	es_optimizer_init_plugin_links();
@@ -68,6 +69,7 @@ function es_optimizer_init_plugin_links(): void {
 	$plugin_basename = plugin_basename( ES_SITE_OPTIMIZER_FILE );
 	add_filter( "plugin_action_links_{$plugin_basename}", 'es_optimizer_add_settings_link' );
 	add_action( "after_plugin_row_{$plugin_basename}", 'es_optimizer_autoload_plugin_row_notice', 10, 0 );
+	add_action( "after_plugin_row_{$plugin_basename}", 'es_optimizer_users_plugin_row_notice', 10, 0 );
 }
 
 add_action( 'plugins_loaded', 'es_optimizer_init_plugin' );

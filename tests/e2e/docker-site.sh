@@ -61,7 +61,11 @@ docker exec "$WP" chown -R www-data:www-data /var/www/html
 cli core download --version="$WP_VERSION" --force --skip-content >/dev/null
 PASS="$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
 cli core install --url="http://127.0.0.1:$PORT" --title="Disposable site" --admin_user=admin --admin_password="$PASS" --admin_email=admin@example.invalid --skip-email >/dev/null
-cli plugin install woocommerce secure-custom-fields --activate >/dev/null
+cli plugin install woocommerce secure-custom-fields sensei-lms --activate >/dev/null
+# Sensei's first activation sends the next admin screen to its setup wizard, which also ends
+# WP-CLI commands that load the admin; skip the wizard.
+cli option delete sensei_activation_redirect >/dev/null
+cli option update sensei_suggest_setup_wizard 0 >/dev/null
 # WooCommerce's first activation starts background requests that save the plugin list again;
 # let them finish, so they cannot drop a plugin activated after them.
 sleep 10
@@ -82,7 +86,7 @@ cli eval-file /tmp/fixture-oldsite.php
 # activate what is missing again, wait, and check, a few times.
 for attempt in 1 2 3; do
 	missing=""
-	for plugin in enginescript-site-optimizer secure-custom-fields woocommerce; do
+	for plugin in enginescript-site-optimizer secure-custom-fields sensei-lms woocommerce; do
 		cli plugin is-active "$plugin" || missing="$missing $plugin"
 	done
 	[ -z "$missing" ] && break

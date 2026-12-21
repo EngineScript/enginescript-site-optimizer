@@ -79,7 +79,7 @@ npm run lint:biome
 
 - **Unit tests** (`tests/unit`, run by `composer test`): PHPUnit tests that run without WordPress. `tests/bootstrap.php` defines stand-ins for the WordPress functions the plugin calls.
 - **WordPress integration tests**: the compatibility workflow writes this suite on the runner and runs it against real WordPress versions, on a single site and on multisite. It is not kept in the repository.
-- **End-to-end tests** (`tests/e2e`): browser tests of the Autoloaded Options, Post Meta, and Used Coupons tabs in Chromium, Firefox, and WebKit, and database checks, on a disposable WordPress site with MariaDB in Docker. The compatibility workflow runs them on every push and pull request; `tests/e2e/README.md` explains how to run them locally.
+- **End-to-end tests** (`tests/e2e`): browser tests of the Autoloaded Options, Post Meta, Used Coupons, and Users tabs in Chromium, Firefox, and WebKit, and database checks, on a disposable WordPress site with MariaDB in Docker. The compatibility workflow runs them on every push and pull request; `tests/e2e/README.md` explains how to run them locally.
 
 ## File Structure
 
@@ -88,6 +88,7 @@ enginescript-site-optimizer/
 |-- enginescript-site-optimizer.php     # Main plugin file
 |-- uninstall.php                       # Removes the plugin's settings on uninstall
 |-- includes/                           # Plugin PHP functions
+|   |-- data/disposable-domains.txt     # Disposable mail domains (CC0), for the Users tab
 |   |-- bootstrap.php                   # Hook registration
 |   |-- options.php                     # Option defaults, retrieval, and validation
 |   |-- admin.php                       # Settings page and Settings API registration
@@ -284,3 +285,23 @@ The script scans the shipped PHP and JavaScript files and names the GitHub issue
 ## License
 
 By contributing to EngineScript Site Optimizer, you agree that your contributions will be licensed under [GPL-3.0-or-later](LICENSE).
+
+## Updating the disposable-domain list
+
+`includes/data/disposable-domains.txt` is the list from
+[disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains),
+which is dedicated to the public domain (CC0). The Disposable Domain List
+workflow downloads it on the 2nd of each month (or when started by hand from
+the Actions tab), checks it with `.github/scripts/check-disposable-domains.py`,
+and opens or updates a pull request when it changed. The check refuses a line
+that is not a domain name, a list under 1,000 domains or more than 10% shorter
+than the shipped one, and any provider from
+`es_optimizer_users_common_providers()`. Look over the added domains before you
+merge.
+
+To run the same update locally:
+
+```bash
+curl -sSfL -o /tmp/disposable.txt https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf
+python3 .github/scripts/check-disposable-domains.py /tmp/disposable.txt --write
+```

@@ -1413,12 +1413,14 @@ jobs:
           status=0
           node tests/e2e/autoload.browser.js "$BROWSER" || status=$?
           node tests/e2e/postmeta.browser.js "$BROWSER" || status=$?
+          node tests/e2e/users.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
           node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
           # A run that made no check must not pass.
           grep -q '^PASS ' "$E2E_OUT/autoload-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/postmeta-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/coupons-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/users-browser-results.txt"
           [[ $status == 0 ]]
 
       - name: Run the database checks

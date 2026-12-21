@@ -1,0 +1,250 @@
+# Threat model: EngineScript Site Optimizer
+<!-- threat-model-format: 1 -->
+
+## System
+
+A WordPress plugin (minimums WordPress 7.0, PHP 8.3) that turns off optional
+WordPress features, adds resource hints, and gives administrators four tools
+under Settings > Site Optimizer: Autoloaded Options, Post Meta, Used Coupons
+(WooCommerce only), and Users (single sites only). It runs inside every
+WordPress request of the site that activates it, on single sites and multisite.
+Site owners install it from release archives; `.distignore` decides what ships.
+`tests/`, `stubs/`, `.github/`, and the lint and analysis configuration do not
+ship. The site is reachable from the internet, with public registration
+possibly on (assumed). Other active plugins and themes run in the same PHP
+process (assumed: trusted code).
+
+## Principals
+
+- P1 Visitor: anyone on the internet. Controls: front-end requests, the login,
+  password-reset, and registration forms, XML-RPC and REST requests. Through
+  registration (when on) the login, email address, and display name of a new
+  account. Trusted for: nothing.
+- P2 Registered low-privilege user (Subscriber, Customer): Controls: their own
+  profile fields (display name, nickname, first and last name, website URL,
+  description, email), comments, WooCommerce orders and the coupon codes they
+  enter, application passwords for their own account. Trusted for: their own
+  account only.
+- P3 Logged-in user with some admin access but without `manage_options`
+  (Author, Editor, Shop Manager). Controls: posts and post meta they can edit,
+  coupons (Shop Manager). Trusted for: their role's capabilities, not for any
+  Site Optimizer tab or setting.
+- P4 Administrator (`manage_options`; for the Users tab also `list_users`).
+  Controls: the settings, every tab form, CSV export. Trusted for: changing the
+  site, within WordPress's per-object capability checks (`edit_user`,
+  `delete_user`, coupon deletion).
+- P5 Operator: server and WP-CLI access, `wp-config.php` constants, the plugin
+  files. Trusted for: everything.
+- P6 Other plugins and themes on the site: their option names, meta keys, file
+  paths, and plugin headers are shown in the tabs. Trusted code (assumed), but
+  option names and meta keys they write can carry values from P1 or P2.
+
+## Assets
+
+- A1 User accounts: blocking or deleting a real account, or failing to keep a
+  blocked bot account out.
+- A2 Coupons: deletion of a coupon that is still usable or that a non-admin
+  chose.
+- A3 Site availability: autoload flags and blocked meta keys change what every
+  request loads and writes.
+- A4 The administrator's session and browser: script in the admin tabs, or a
+  forged request, acts with `manage_options`.
+- A5 The administrator's login cookies, sent by the autoload self-check.
+- A6 Personal data of users (emails, names, registration dates) in the Users
+  tab and its CSV export.
+- A7 Front-end markup: resource hints printed on every public page.
+
+## Wanted
+
+- W1 A principal without `manage_options` (P1, P2, P3), or a forged
+  cross-site request, triggers a tab action: block, unblock, or delete users,
+  export the user list, remove coupons, switch autoload flags, block meta keys,
+  start a recording, or change settings. Where: S1, S3. Why: these actions
+  delete data and change every request. (assumed)
+- W2 Stored script in an admin tab or the CSV export from data that P1, P2,
+  P3, or P6 control: user login, email, display name, profile URL, meta keys,
+  option names, coupon codes, recorded reader paths. Where: S3, S5. Why: it
+  runs with the administrator's session. (assumed)
+- W3 A blocked account still gets in: a login path, cookie session, password
+  reset, or application password that the blocking hooks do not cover. Where:
+  S4. Why: blocking is the safety step before deletion. (assumed)
+- W4 Deletion or blocking of an account the tab must not touch: an account
+  with content, a role outside Subscriber and Customer, the acting
+  administrator, an account that was not blocked, or one changed between the
+  list and the action. Where: S3, S4. Why: deletion cannot be undone. (assumed)
+- W5 SQL injection or an unbounded query from filter text, search text, post
+  types, or meta keys. Where: S3, S4, S5, S6. (assumed)
+- W6 The self-check sends the administrator's login cookies, or the coupon job
+  acts with a stored user ID, outside the intended target or user. Where: S6,
+  S7. (assumed)
+- W7 A saved resource-hint entry injects markup or a non-HTTPS origin into
+  public pages. Where: S1, S2. (assumed)
+- W8 A visitor makes the recording hooks store unbounded data in options that
+  load on every request. Where: S5. (assumed)
+
+## Not wanted
+
+(No entries yet: the owners have not stated any.)
+
+## Validation
+
+- V1 A finding names the principal (P1 to P6), the request that principal
+  sends (page, form, fields), and the path from that request to the sink with
+  file and line.
+- V2 A finding against a tab names the capability or nonce check (S3) that
+  is missing or bypassed on that path.
+- V3 Local checks: `composer test`, `tests/integration/`, and the browser
+  tests in `tests/e2e/` (`tests/e2e/README.md`).
+
+## Surfaces
+
+### S1 Settings page and option validation
+
+- paths: `includes/admin.php`, `includes/options.php`
+- reached by: P4; P1 to P3 by forged requests
+- input: the `es_optimizer_options` array posted to `options.php`, including
+  the preconnect and DNS-prefetch domain lists
+- invariants:
+  - I1 The setting is registered with a sanitize callback that rebuilds the
+    whole array. Enforced: `includes/admin.php` `register_setting`,
+    `includes/options.php` `es_optimizer_validate_options`.
+  - I2 Every domain entry is an HTTPS origin with no path, query, fragment, or
+    credentials, and not an IP literal or reserved name. Enforced:
+    `includes/options.php` `es_optimizer_validate_single_domain`.
+  - I3 The settings page renders only for `manage_options`. Enforced:
+    `includes/admin.php` `es_optimizer_settings_page`.
+- sinks: the stored option, rendered back into the form and into front-end
+  hints
+
+### S2 Front-end feature hooks
+
+- paths: `includes/frontend.php`, `includes/bootstrap.php`,
+  `enginescript-site-optimizer.php`
+- reached by: P1, P2
+- input: the request itself; the saved options decide which hooks run
+- invariants:
+  - I4 A resource hint is printed only from a saved entry that passes
+    validation again at output. Enforced: `includes/frontend.php`
+    `es_optimizer_get_resource_hint_href`.
+- sinks: `wp_resource_hints` output on every public page
+
+### S3 Admin tab handlers
+
+- paths: `includes/autoload-page.php`, `includes/postmeta-page.php`,
+  `includes/coupons-page.php`, `includes/users-page.php`
+- reached by: P4; P1 to P3 by forged requests or direct `load-` requests
+- input: POST fields of each tab form, GET view and paging fields, the
+  `es_find` nonce
+- invariants:
+  - I5 Each tab checks `current_user_can( 'manage_options' )` and then
+    `check_admin_referer` before it reads the submission. Enforced:
+    `es_optimizer_autoload_process_request`,
+    `es_optimizer_meta_process_request`,
+    `es_optimizer_coupons_process_request`,
+    `es_optimizer_users_process_request`.
+  - I6 The Users tab also requires `list_users`, and each user action checks
+    `edit_user` or `delete_user` for that user. Enforced:
+    `includes/users-page.php` `es_optimizer_users_process_request`,
+    `includes/users.php` `es_optimizer_users_check`.
+  - I7 The code search runs only with a valid `es_find` nonce. Enforced:
+    `includes/autoload-page.php` (`wp_verify_nonce` on `es_find`).
+  - I8 CSV cells that a spreadsheet would read as a formula are neutralised.
+    Enforced: `includes/users.php` `es_optimizer_users_csv_cell`.
+- sinks: user deletion, coupon trashing and deletion, option autoload flags,
+  the blocked-keys option, HTML of each tab, the CSV download
+
+### S4 Users: blocking and scan
+
+- paths: `includes/users.php`, `includes/data/disposable-domains.txt`
+- reached by: P1 and P2 (login, password reset, application passwords,
+  account fields that the scan reads); P4 (scan, mail check, actions)
+- input: login credentials, user ID of a reset or app-password request, user
+  emails and names read by the scan, mail domains looked up in DNS
+- invariants:
+  - I9 A blocked user's login fails after every other authenticate filter.
+    Enforced: `es_optimizer_users_filter_authenticate` (priority 100).
+  - I10 A blocked user cannot reset a password or use application passwords.
+    Enforced: `es_optimizer_users_filter_password_reset`,
+    `es_optimizer_users_filter_app_passwords`.
+  - I11 The tab and the blocking hooks run only on single sites. Enforced:
+    `es_optimizer_users_available`.
+  - I12 Only blocked Subscriber or Customer accounts without content, other
+    than the acting user, are deleted, each checked again just before.
+    Enforced: `es_optimizer_users_check`, `es_optimizer_users_apply_one`.
+  - I21 Blocking signs the user out everywhere, and any later request that
+    identifies a blocked user is refused and its sessions ended. Enforced:
+    `es_optimizer_users_apply_one`, `es_optimizer_users_filter_current_user`
+    (`determine_current_user`, priority `PHP_INT_MAX`).
+- sinks: `wp_delete_user`, user meta, `checkdnsrr` on user-supplied domains
+
+### S5 Recording and blocking hooks on every request
+
+- paths: `includes/autoload-insight.php`, `includes/postmeta.php`
+- reached by: P1, P2, P3 (any page load or meta write while a recording
+  runs); P6 (option and meta names)
+- input: option names read, meta keys written, file paths in the call stack
+- invariants:
+  - I13 Option reads are recorded only on page loads, not AJAX, cron, or
+    WP-CLI, and only while a recording runs. Enforced:
+    `es_optimizer_autoload_init_recording`.
+  - I14 Meta writes are recorded only for the user who started the
+    recording. Enforced: `es_optimizer_meta_record_write`.
+  - I15 A blocked meta key is refused only when it would add a new row to a
+    post of the blocked type. Enforced: `es_optimizer_meta_filter_add`.
+- sinks: the usage and writes options, later rendered in the tabs
+
+### S6 Coupon removal job
+
+- paths: `includes/coupons.php`
+- reached by: P4 (starts the job); WP-Cron runs it
+- input: the stored filter and the ID of the user who started it
+- invariants:
+  - I16 Each coupon is checked again (unusable, and removable by the stored
+    user) just before removal. Enforced: `es_optimizer_coupons_check`.
+- sinks: `WC_Coupon::delete` (Trash or permanent) in
+  `es_optimizer_coupons_remove_one`
+
+### S7 Autoload changes and self-check
+
+- paths: `includes/autoload.php`, `includes/autoload-page.php`
+- reached by: P4; P5 through WP-CLI
+- input: option names to switch, the site's own home and admin URLs
+- invariants:
+  - I17 Core options that WordPress needs are locked and never switched off.
+    Enforced: `es_optimizer_autoload_is_locked`.
+  - I18 The administrator's login cookies go only to `admin_url()`; the
+    front-end check sends none. Enforced:
+    `es_optimizer_autoload_check_pages`.
+- sinks: the `autoload` column of `wp_options`, loopback HTTP requests
+
+### S8 WP-CLI commands and uninstall
+
+- paths: `includes/class-es-optimizer-autoload-command.php`,
+  `includes/class-es-optimizer-meta-command.php`, `uninstall.php`
+- reached by: P5; uninstall by P4 deleting the plugin
+- input: command arguments; on multisite, every site's settings
+- invariants:
+  - I19 Uninstall runs only through WordPress's uninstall path. Enforced:
+    `uninstall.php` (`WP_UNINSTALL_PLUGIN` check).
+- sinks: option and meta deletion across sites
+
+### S9 Release and data-update pipeline
+
+- paths: `.github/workflows/**`, `.github/scripts/**`
+- reached by: contributors through pull requests; the external disposable
+  domain list fetched by the monthly workflow
+- input: pull request content, the downloaded domain list
+- invariants:
+  - I20 The fetched list is checked before it replaces
+    `includes/data/disposable-domains.txt`, and the change lands only through
+    a pull request. Enforced: `.github/scripts/check-disposable-domains.py`,
+    `.github/workflows/disposable-domains.yml`.
+- sinks: the shipped domain list, release archives
+
+## Global invariants
+
+- G1 Every admin output escapes for its context (`esc_html`, `esc_attr`,
+  `esc_url`). Enforced: each `*-page.php` render function.
+- G2 Database queries with variable parts use `$wpdb->prepare`. Enforced:
+  `includes/coupons.php` `es_optimizer_coupons_where`, `includes/users.php`,
+  `includes/postmeta.php`, `includes/autoload.php`.

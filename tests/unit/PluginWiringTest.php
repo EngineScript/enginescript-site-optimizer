@@ -59,6 +59,12 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			array( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_autoload_plugin_row_notice', 10, 0 ),
 			// With WooCommerce active, Action Scheduler runs the coupon batches from any request, cron included.
 			array( 'es_optimizer_coupons_batch', 'es_optimizer_coupons_run_batch', 10, 1 ),
+			// On a single site, blocked users are kept out of logins, sessions, password resets, and application passwords.
+			array( 'authenticate', 'es_optimizer_users_filter_authenticate', 100, 1 ),
+			array( 'determine_current_user', 'es_optimizer_users_filter_current_user', PHP_INT_MAX, 1 ),
+			array( 'allow_password_reset', 'es_optimizer_users_filter_password_reset', 10, 2 ),
+			array( 'wp_is_application_passwords_available_for_user', 'es_optimizer_users_filter_app_passwords', 10, 2 ),
+			array( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_users_plugin_row_notice', 10, 0 ),
 		);
 
 		$registered = array();

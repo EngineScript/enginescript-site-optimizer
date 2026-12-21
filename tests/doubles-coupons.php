@@ -59,6 +59,13 @@ if ( ! class_exists( 'WP_User' ) ) {
 	 */
 	final class WP_User {
 		/**
+		 * User ID.
+		 *
+		 * @var int
+		 */
+		public $ID;
+
+		/**
 		 * Login name.
 		 *
 		 * @var string
@@ -66,12 +73,41 @@ if ( ! class_exists( 'WP_User' ) ) {
 		public $user_login;
 
 		/**
+		 * Email address.
+		 *
+		 * @var string
+		 */
+		public $user_email;
+
+		/**
+		 * Registration date, GMT.
+		 *
+		 * @var string
+		 */
+		public $user_registered;
+
+		/**
+		 * Roles and capabilities granted on the site.
+		 *
+		 * @var array<string, bool>
+		 */
+		public $caps;
+
+		/**
 		 * Build the user.
 		 *
-		 * @param string $login Login name.
+		 * @param string              $login      Login name.
+		 * @param int                 $id         User ID.
+		 * @param string              $email      Email address.
+		 * @param string              $registered Registration date.
+		 * @param array<string, bool> $caps       Roles.
 		 */
-		public function __construct( string $login ) {
-			$this->user_login = $login;
+		public function __construct( string $login, int $id = 0, string $email = '', string $registered = '', array $caps = array( 'subscriber' => true ) ) {
+			$this->ID              = $id;
+			$this->user_login      = $login;
+			$this->user_email      = $email;
+			$this->user_registered = $registered;
+			$this->caps            = $caps;
 		}
 	}
 }
@@ -197,10 +233,15 @@ $es_optimizer_test_coupon_doubles = array(
 
 		return $user_id > 0 && ! in_array( $post_id, $GLOBALS['es_optimizer_test']['cannot_delete'] ?? array(), true );
 	},
+	// A test lists users in 'users': a login name, or an array with login, email, registered, and caps.
 	'get_userdata'          => static function ( int $user_id ): WP_User|false {
-		$login = $GLOBALS['es_optimizer_test']['users'][ $user_id ] ?? null;
+		$entry = $GLOBALS['es_optimizer_test']['users'][ $user_id ] ?? null;
 
-		return null === $login ? false : new WP_User( $login );
+		if ( is_array( $entry ) ) {
+			return new WP_User( $entry['login'], $user_id, $entry['email'] ?? '', $entry['registered'] ?? '', $entry['caps'] ?? array( 'subscriber' => true ) );
+		}
+
+		return null === $entry ? false : new WP_User( $entry, $user_id );
 	},
 	'wc_get_coupon_types'   => static fn (): array => array(
 		'percent'    => 'Percentage discount',
