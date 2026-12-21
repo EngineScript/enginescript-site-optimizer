@@ -154,6 +154,7 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertFalse( es_optimizer_users_available(), 'On a network, logins are shared by every site.' );
 		es_optimizer_users_init();
 		$this->assertFalse( es_optimizer_test_hook_priority( 'authenticate', 'es_optimizer_users_filter_authenticate' ) );
+		$this->assertFalse( es_optimizer_test_hook_priority( 'determine_current_user', 'es_optimizer_users_filter_current_user' ) );
 	}
 
 	public function test_the_shipped_disposable_list_is_read(): void {
@@ -284,10 +285,23 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertTrue( es_optimizer_users_filter_app_passwords( true, $member ) );
 	}
 
+	public function test_a_blocked_users_session_is_refused_and_ended(): void {
+		$GLOBALS['es_optimizer_test']['user_meta'][7][ ES_SITE_OPTIMIZER_USERS_BLOCKED_META ] = '1700000000';
+
+		$this->assertFalse( es_optimizer_users_filter_current_user( 7 ), 'A session that began after the block is refused.' );
+		$this->assertSame( array( 7 ), $GLOBALS['es_optimizer_test']['sessions_destroyed'] ?? array(), 'Its sessions are ended.' );
+
+		$this->assertSame( 8, es_optimizer_users_filter_current_user( 8 ) );
+		$this->assertFalse( es_optimizer_users_filter_current_user( false ), 'No user found stays no user.' );
+		$this->assertSame( 0, es_optimizer_users_filter_current_user( 0 ) );
+		$this->assertSame( array( 7 ), $GLOBALS['es_optimizer_test']['sessions_destroyed'] ?? array(), 'Only the blocked user is signed out.' );
+	}
+
 	public function test_init_hooks_the_block_on_single_sites(): void {
 		es_optimizer_users_init();
 
 		$this->assertSame( 100, es_optimizer_test_hook_priority( 'authenticate', 'es_optimizer_users_filter_authenticate' ), 'After WordPress has checked the password.' );
+		$this->assertSame( PHP_INT_MAX, es_optimizer_test_hook_priority( 'determine_current_user', 'es_optimizer_users_filter_current_user' ), 'After every other way to find the user.' );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'allow_password_reset', 'es_optimizer_users_filter_password_reset' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'wp_is_application_passwords_available_for_user', 'es_optimizer_users_filter_app_passwords' ) );
 	}

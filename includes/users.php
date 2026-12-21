@@ -80,6 +80,7 @@ function es_optimizer_users_init(): void {
 	}
 
 	add_filter( 'authenticate', 'es_optimizer_users_filter_authenticate', 100 );
+	add_filter( 'determine_current_user', 'es_optimizer_users_filter_current_user', PHP_INT_MAX );
 	add_filter( 'allow_password_reset', 'es_optimizer_users_filter_password_reset', 10, 2 );
 	add_filter( 'wp_is_application_passwords_available_for_user', 'es_optimizer_users_filter_app_passwords', 10, 2 );
 }
@@ -108,6 +109,27 @@ function es_optimizer_users_filter_authenticate( mixed $user ): mixed {
 	}
 
 	return $user;
+}
+
+/**
+ * Refuse a request by a blocked user, and end the sessions they still have.
+ *
+ * The authenticate filter runs only when a password is checked. A session that began
+ * just as the user was blocked, or one that another plugin started with
+ * wp_set_auth_cookie(), is checked here, on every request that identifies a user.
+ *
+ * @since 2.6.0
+ * @param mixed $user_id The user ID found so far, or false.
+ * @return mixed False for a blocked user, else the incoming value.
+ */
+function es_optimizer_users_filter_current_user( mixed $user_id ): mixed {
+	if ( ! is_int( $user_id ) || ! es_optimizer_users_is_blocked( $user_id ) ) {
+		return $user_id;
+	}
+
+	WP_Session_Tokens::get_instance( $user_id )->destroy_all();
+
+	return false;
 }
 
 /**

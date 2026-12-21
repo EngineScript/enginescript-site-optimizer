@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-20T06:44:07+00:00\n"
+"POT-Creation-Date: 2026-12-21T05:04:11+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -365,7 +365,7 @@ msgstr ""
 #: includes/autoload-page.php:573
 #: includes/coupons-page.php:416
 #: includes/postmeta-page.php:565
-#: includes/users-page.php:455
+#: includes/users-page.php:482
 msgid "What it does:"
 msgstr ""
 
@@ -373,7 +373,7 @@ msgstr ""
 #: includes/autoload-page.php:574
 #: includes/coupons-page.php:417
 #: includes/postmeta-page.php:566
-#: includes/users-page.php:456
+#: includes/users-page.php:483
 msgid "Effect on your site:"
 msgstr ""
 
@@ -381,7 +381,7 @@ msgstr ""
 #: includes/autoload-page.php:575
 #: includes/coupons-page.php:418
 #: includes/postmeta-page.php:567
-#: includes/users-page.php:457
+#: includes/users-page.php:484
 msgid "Performance:"
 msgstr ""
 
@@ -555,7 +555,7 @@ msgstr[1] ""
 
 #: includes/autoload-page.php:401
 #: includes/postmeta-page.php:411
-#: includes/users-page.php:377
+#: includes/users-page.php:384
 msgid "Nothing was selected, so nothing was changed."
 msgstr ""
 
@@ -766,14 +766,14 @@ msgstr ""
 #: includes/autoload-page.php:1022
 #: includes/coupons-page.php:938
 #: includes/postmeta-page.php:1019
-#: includes/users-page.php:813
+#: includes/users-page.php:840
 msgid "Previous page"
 msgstr ""
 
 #: includes/autoload-page.php:1026
 #: includes/coupons-page.php:942
 #: includes/postmeta-page.php:1023
-#: includes/users-page.php:817
+#: includes/users-page.php:844
 msgid "Next page"
 msgstr ""
 
@@ -1141,7 +1141,7 @@ msgstr ""
 
 #: includes/coupons-page.php:615
 #: includes/postmeta-page.php:598
-#: includes/users-page.php:710
+#: includes/users-page.php:737
 msgid "Show"
 msgstr ""
 
@@ -1537,7 +1537,7 @@ msgid "Scanned %1$s: %2$d posts with %3$d different meta keys, in %4$s seconds."
 msgstr ""
 
 #: includes/postmeta-page.php:638
-#: includes/users-page.php:524
+#: includes/users-page.php:551
 msgid "Scan again"
 msgstr ""
 
@@ -1628,7 +1628,7 @@ msgid "Recorded save"
 msgstr ""
 
 #: includes/postmeta-page.php:938
-#: includes/users-page.php:662
+#: includes/users-page.php:689
 msgid "Status"
 msgstr ""
 
@@ -1736,52 +1736,52 @@ msgstr ""
 msgid "You do not have sufficient permissions to manage users."
 msgstr ""
 
-#: includes/users-page.php:251
+#: includes/users-page.php:263
 msgid "Disposable mail address"
 msgstr ""
 
-#: includes/users-page.php:252
+#: includes/users-page.php:264
 msgid "Mail domain cannot receive mail"
 msgstr ""
 
-#: includes/users-page.php:253
+#: includes/users-page.php:265
 msgid "Domain ending often used for spam"
 msgstr ""
 
-#: includes/users-page.php:254
+#: includes/users-page.php:266
 msgid "Many sign-ups from this domain in one hour"
 msgstr ""
 
-#: includes/users-page.php:255
+#: includes/users-page.php:267
 msgid "Ten or more sign-ups in the same minute"
 msgstr ""
 
-#: includes/users-page.php:256
+#: includes/users-page.php:268
 msgid "Website or link in the profile"
 msgstr ""
 
-#: includes/users-page.php:257
+#: includes/users-page.php:269
 msgid "Uncommon domain ending"
 msgstr ""
 
-#: includes/users-page.php:258
+#: includes/users-page.php:270
 msgid "Random-looking address"
 msgstr ""
 
-#: includes/users-page.php:259
+#: includes/users-page.php:271
 msgid "Same mailbox as another account"
 msgstr ""
 
-#: includes/users-page.php:260
+#: includes/users-page.php:272
 msgid "Random-looking name"
 msgstr ""
 
-#: includes/users-page.php:261
+#: includes/users-page.php:273
 msgid "Not a common mail provider"
 msgstr ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:276
+#: includes/users-page.php:288
 #, php-format
 msgid "%d user was skipped: the account no longer exists."
 msgid_plural "%d users were skipped: the accounts no longer exist."
@@ -1789,7 +1789,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:278
+#: includes/users-page.php:290
 #, php-format
 msgid "%d user was skipped: that is your own account."
 msgid_plural "%d users were skipped: that is your own account."
@@ -1797,7 +1797,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:280
+#: includes/users-page.php:292
 #, php-format
 msgid "%d user was skipped: only Subscribers and Customers can be changed here."
 msgid_plural "%d users were skipped: only Subscribers and Customers can be changed here."
@@ -1805,7 +1805,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:282
+#: includes/users-page.php:294
 #, php-format
 msgid "%d user was skipped: the account has posts, comments, orders, or course data."
 msgid_plural "%d users were skipped: the accounts have posts, comments, orders, or course data."
@@ -1813,7 +1813,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:284
+#: includes/users-page.php:296
 #, php-format
 msgid "%d user was skipped: your account may not change it."
 msgid_plural "%d users were skipped: your account may not change them."
@@ -1821,7 +1821,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:286
+#: includes/users-page.php:298
 #, php-format
 msgid "%d user was skipped: only blocked users can be deleted. Block it first."
 msgid_plural "%d users were skipped: only blocked users can be deleted. Block them first."
@@ -1829,7 +1829,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:288
+#: includes/users-page.php:300
 #, php-format
 msgid "%d user was skipped: a blocked user cannot be marked as real. Unblock it first."
 msgid_plural "%d users were skipped: blocked users cannot be marked as real. Unblock them first."
@@ -1837,7 +1837,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:290
+#: includes/users-page.php:302
 #, php-format
 msgid "%d user could not be changed. Try again."
 msgid_plural "%d users could not be changed. Try again."
@@ -1845,7 +1845,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of entries.
-#: includes/users-page.php:292
+#: includes/users-page.php:304
 #, php-format
 msgid "%d entry was not a user ID or was over the limit of 200 users per change."
 msgid_plural "%d entries were not user IDs or were over the limit of 200 users per change."
@@ -1853,7 +1853,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:310
+#: includes/users-page.php:322
 #, php-format
 msgid "%d user was blocked and signed out. It can no longer log in, reset its password, or use application passwords."
 msgid_plural "%d users were blocked and signed out. They can no longer log in, reset their passwords, or use application passwords."
@@ -1861,7 +1861,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:312
+#: includes/users-page.php:324
 #, php-format
 msgid "%d user was unblocked."
 msgid_plural "%d users were unblocked."
@@ -1869,7 +1869,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:314
+#: includes/users-page.php:326
 #, php-format
 msgid "%d user was marked as real and is left out of future scans."
 msgid_plural "%d users were marked as real and are left out of future scans."
@@ -1877,7 +1877,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:316
+#: includes/users-page.php:328
 #, php-format
 msgid "%d user is no longer marked as real and will be scanned again."
 msgid_plural "%d users are no longer marked as real and will be scanned again."
@@ -1885,219 +1885,219 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:318
+#: includes/users-page.php:330
 #, php-format
 msgid "%d user was deleted permanently."
 msgid_plural "%d users were deleted permanently."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/users-page.php:334
+#: includes/users-page.php:346
 msgid "The users were scanned."
 msgstr ""
 
-#: includes/users-page.php:335
+#: includes/users-page.php:347
 msgid "The users could not be scanned. Try again."
 msgstr ""
 
 #. translators: %d: Number of mail domains.
-#: includes/users-page.php:337
+#: includes/users-page.php:349
 #, php-format
 msgid "%d mail domain was checked."
 msgid_plural "%d mail domains were checked."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/users-page.php:338
+#: includes/users-page.php:350
 msgid "Scan the users first."
 msgstr ""
 
-#: includes/users-page.php:339
+#: includes/users-page.php:351
 msgid "The normal domains were saved. Scan again to apply them."
 msgstr ""
 
-#: includes/users-page.php:340
+#: includes/users-page.php:352
 msgid "The normal domains could not be saved. Try again."
 msgstr ""
 
-#: includes/users-page.php:341
+#: includes/users-page.php:353
 msgid "Nothing was deleted: tick the box that confirms deleted users cannot be restored."
 msgstr ""
 
-#: includes/users-page.php:390
+#: includes/users-page.php:417
 msgid "Finds accounts that are probably bots. Only Subscribers and Customers are checked, and only those with no posts, comments, WooCommerce orders, or Sensei LMS course enrolment or progress: accounts with content are never listed. Each account gets a score from the signals it shows, such as a disposable or uncommon mail address, a domain ending often used for spam, many sign-ups in the same minute, or a link in the profile, and the list shows which signals each account hit. A single weak signal, such as a work address at an uncommon domain, is normal for real people; look at the signals before you act."
 msgstr ""
 
-#: includes/users-page.php:391
+#: includes/users-page.php:418
 msgid "Blocking an account signs it out and stops it from logging in, resetting its password, or using application passwords; it can be unblocked at any time. Only blocked accounts can be deleted, so every deletion has a step that can be undone before it. Every account is checked again just before it is changed. Deleting an account removes it and its profile data permanently; export the list first if you want a record. \"Mark as real\" leaves an account out of future scans. Deleting the plugin unblocks every blocked account and removes the marks."
 msgstr ""
 
-#: includes/users-page.php:392
+#: includes/users-page.php:419
 msgid "Bot accounts slow nothing down by themselves, but they fill the users tables, newsletters, and member lists, and can be used later for spam. Scanning reads every user once, when you ask, in pages of 2,000, and keeps the result; on a site with 100,000 users it can take some seconds. Checking whether mail domains can receive mail asks DNS about up to 50 domains per click and keeps each answer for a week. A blocked account costs one extra check when it tries to log in."
 msgstr ""
 
 #. translators: %d: Number of blocked users.
-#: includes/users-page.php:470
+#: includes/users-page.php:497
 #, php-format
 msgid "%d user is blocked. Deleting Site Optimizer unblocks it; deactivating it lets it log in while the plugin is inactive."
 msgid_plural "%d users are blocked. Deleting Site Optimizer unblocks them; deactivating it lets them log in while the plugin is inactive."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/users-page.php:502
+#: includes/users-page.php:529
 msgid "The users have not been scanned yet."
 msgstr ""
 
-#: includes/users-page.php:503
+#: includes/users-page.php:530
 msgid "Scan users"
 msgstr ""
 
 #. translators: 1: Date and time, 2: Number of users checked, 3: Number flagged, 4: Seconds.
-#: includes/users-page.php:516
+#: includes/users-page.php:543
 #, php-format
 msgid "Scanned %1$s: %2$d Subscribers and Customers without content checked, %3$d flagged, in %4$s seconds."
 msgstr ""
 
 #. translators: %d: Number of uncommon mail domains not checked yet.
-#: includes/users-page.php:528
+#: includes/users-page.php:555
 #, php-format
 msgid "Optional second step: the scan found %d uncommon mail domain that has not been checked. Checking asks DNS whether it can receive mail, up to 50 domains per click, and flags accounts whose domain cannot."
 msgid_plural "Optional second step: the scan found %d uncommon mail domains that have not been checked. Checking asks DNS whether they can receive mail, up to 50 domains per click, and flags accounts whose domain cannot."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/users-page.php:529
+#: includes/users-page.php:556
 msgid "Check the next uncommon mail domains"
 msgstr ""
 
-#: includes/users-page.php:549
+#: includes/users-page.php:576
 msgid "Mail domains that count as normal, one per line (for example your company or a client). Your site's own domain always does."
 msgstr ""
 
-#: includes/users-page.php:552
+#: includes/users-page.php:579
 msgid "Save normal domains"
 msgstr ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:569
+#: includes/users-page.php:596
 #, php-format
 msgid "Flagged (%d)"
 msgstr ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:571
+#: includes/users-page.php:598
 #, php-format
 msgid "Blocked users (%d)"
 msgstr ""
 
 #. translators: %d: Number of users.
-#: includes/users-page.php:573
+#: includes/users-page.php:600
 #, php-format
 msgid "Marked as real (%d)"
 msgstr ""
 
-#: includes/users-page.php:576
+#: includes/users-page.php:603
 msgid "User lists"
 msgstr ""
 
-#: includes/users-page.php:655
+#: includes/users-page.php:682
 msgid "Select all users on this page"
 msgstr ""
 
-#: includes/users-page.php:657
+#: includes/users-page.php:684
 msgid "Username"
 msgstr ""
 
-#: includes/users-page.php:658
+#: includes/users-page.php:685
 msgid "Email"
 msgstr ""
 
-#: includes/users-page.php:659
+#: includes/users-page.php:686
 msgid "Registered"
 msgstr ""
 
-#: includes/users-page.php:660
+#: includes/users-page.php:687
 msgid "Score"
 msgstr ""
 
-#: includes/users-page.php:661
+#: includes/users-page.php:688
 msgid "Signals"
 msgstr ""
 
-#: includes/users-page.php:668
+#: includes/users-page.php:695
 msgid "No users to show."
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages, 3: Number of users.
-#: includes/users-page.php:681
+#: includes/users-page.php:708
 #, php-format
 msgid "Page %1$d of %2$d (%3$d users)."
 msgstr ""
 
-#: includes/users-page.php:701
+#: includes/users-page.php:728
 msgid "Signal"
 msgstr ""
 
-#: includes/users-page.php:703
+#: includes/users-page.php:730
 msgid "Any"
 msgstr ""
 
-#: includes/users-page.php:708
+#: includes/users-page.php:735
 msgid "Score at least"
 msgstr ""
 
-#: includes/users-page.php:733
+#: includes/users-page.php:760
 msgid "Blocked"
 msgstr ""
 
-#: includes/users-page.php:734
+#: includes/users-page.php:761
 msgid "Marked as real"
 msgstr ""
 
-#: includes/users-page.php:735
+#: includes/users-page.php:762
 msgid "Active"
 msgstr ""
 
 #. translators: %s: Username.
-#: includes/users-page.php:744
+#: includes/users-page.php:771
 #, php-format
 msgid "Select user %s"
 msgstr ""
 
-#: includes/users-page.php:767
+#: includes/users-page.php:794
 msgid "Unblock the selected users"
 msgstr ""
 
-#: includes/users-page.php:768
+#: includes/users-page.php:795
 msgid "Delete the selected users permanently"
 msgstr ""
 
-#: includes/users-page.php:769
-#: includes/users-page.php:777
+#: includes/users-page.php:796
+#: includes/users-page.php:804
 msgid "Export as CSV (the selected users, or all in this list)"
 msgstr ""
 
-#: includes/users-page.php:772
+#: includes/users-page.php:799
 msgid "Remove the mark from the selected users"
 msgstr ""
 
-#: includes/users-page.php:775
+#: includes/users-page.php:802
 msgid "Block the selected users"
 msgstr ""
 
-#: includes/users-page.php:776
+#: includes/users-page.php:803
 msgid "Mark the selected users as real"
 msgstr ""
 
-#: includes/users-page.php:783
+#: includes/users-page.php:810
 msgid "I understand that deleted users and their profile data cannot be restored."
 msgstr ""
 
-#: includes/users-page.php:838
+#: includes/users-page.php:865
 msgid "Site Optimizer has blocked some user accounts. Deleting the plugin unblocks them; deactivating it lets them log in while it is inactive."
 msgstr ""
 
-#: includes/users.php:107
+#: includes/users.php:108
 msgid "This account cannot log in."
 msgstr ""
 

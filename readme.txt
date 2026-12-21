@@ -106,7 +106,7 @@ WooCommerce does not record it on the coupon, so the tab reads the date of the n
 
 = Which accounts does the Users tab look at, and what does blocking do? =
 
-Only Subscribers and Customers who have no posts, comments, WooCommerce orders, or Sensei LMS course enrolment or progress. Accounts with any other role, and accounts with content, are never listed, and every account is checked again just before it is changed. Each listed account shows the signals it hit and a score; a single weak signal, such as a work address at an uncommon domain, is normal for real people. Blocking signs the account out and stops it from logging in, resetting its password, or using application passwords; it can be undone. Only blocked accounts can be deleted, after a confirmation. Checking whether mail domains can receive mail is an optional second step that asks DNS about the uncommon domains the scan found. The tab is offered on single sites only, because on a network an account's login is shared by every site.
+Only Subscribers and Customers who have no posts, comments, WooCommerce orders, or Sensei LMS course enrolment or progress. Accounts with any other role, and accounts with content, are never listed, and every account is checked again just before it is changed. Each listed account shows the signals it hit and a score; a single weak signal, such as a work address at an uncommon domain, is normal for real people. Blocking signs the account out and stops it from logging in, resetting its password, or using application passwords; a session that begins anyway, for example through another plugin's login, is refused and ended on its next request. Blocking can be undone. Only blocked accounts can be deleted, after a confirmation. Checking whether mail domains can receive mail is an optional second step that asks DNS about the uncommon domains the scan found. The tab is offered on single sites only, because on a network an account's login is shared by every site.
 
 = What happens to blocked users when I delete the plugin? =
 
@@ -152,7 +152,7 @@ No. The option removes WordPress's generator output from the page head and from 
 * Add a Users tab to the Site Optimizer settings page, on single sites:
   * it scans Subscribers and Customers who have no posts, comments, WooCommerce orders, or Sensei LMS course data, and lists the ones that look like bots, with the signals each hit and a score: disposable or uncommon mail domains, domain endings often used for spam, the same mailbox behind several accounts, many sign-ups in one minute or from one domain in one hour, links in the profile, and random-looking addresses or names;
   * an optional second step checks whether the uncommon mail domains the scan found can receive mail;
-  * it blocks the selected accounts, which signs them out and stops logins, password resets, and application passwords; blocking can be undone, and only blocked accounts can be deleted, after a confirmation;
+  * it blocks the selected accounts, which signs them out and stops logins, sessions, password resets, and application passwords; blocking can be undone, and only blocked accounts can be deleted, after a confirmation;
   * accounts can be marked as real, which leaves them out of later scans, and the list can be exported as CSV;
   * domains the administrator lists, and the site's own domain, count as normal. Deleting the plugin unblocks every blocked account.
 * Ship the disposable-domain list from the disposable-email-domains project, which is dedicated to the public domain (CC0).
