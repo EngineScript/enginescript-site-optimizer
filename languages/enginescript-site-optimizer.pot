@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-21T05:04:11+00:00\n"
+"POT-Creation-Date: 2026-12-22T09:13:03+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -363,7 +363,7 @@ msgstr ""
 
 #: includes/admin.php:333
 #: includes/autoload-page.php:573
-#: includes/coupons-page.php:416
+#: includes/coupons-page.php:432
 #: includes/postmeta-page.php:565
 #: includes/users-page.php:482
 msgid "What it does:"
@@ -371,7 +371,7 @@ msgstr ""
 
 #: includes/admin.php:334
 #: includes/autoload-page.php:574
-#: includes/coupons-page.php:417
+#: includes/coupons-page.php:433
 #: includes/postmeta-page.php:566
 #: includes/users-page.php:483
 msgid "Effect on your site:"
@@ -379,7 +379,7 @@ msgstr ""
 
 #: includes/admin.php:335
 #: includes/autoload-page.php:575
-#: includes/coupons-page.php:418
+#: includes/coupons-page.php:434
 #: includes/postmeta-page.php:567
 #: includes/users-page.php:484
 msgid "Performance:"
@@ -391,7 +391,7 @@ msgid "Site Optimizer Settings"
 msgstr ""
 
 #: includes/admin.php:532
-#: includes/autoload.php:928
+#: includes/autoload.php:945
 msgid "Site Optimizer"
 msgstr ""
 
@@ -764,14 +764,14 @@ msgid "Clear the recorded results"
 msgstr ""
 
 #: includes/autoload-page.php:1022
-#: includes/coupons-page.php:938
+#: includes/coupons-page.php:959
 #: includes/postmeta-page.php:1019
 #: includes/users-page.php:840
 msgid "Previous page"
 msgstr ""
 
 #: includes/autoload-page.php:1026
-#: includes/coupons-page.php:942
+#: includes/coupons-page.php:963
 #: includes/postmeta-page.php:1023
 #: includes/users-page.php:844
 msgid "Next page"
@@ -821,46 +821,46 @@ msgstr ""
 msgid "Site Optimizer has stopped some options from loading on every page. Deleting the plugin loads them on every page again, with the settings they had before. Deactivating it changes nothing."
 msgstr ""
 
-#: includes/autoload.php:907
+#: includes/autoload.php:924
 #: includes/postmeta.php:728
 msgid "Not found in any installed plugin or theme: probably left behind by one that was removed"
 msgstr ""
 
-#: includes/autoload.php:913
+#: includes/autoload.php:930
 #: includes/postmeta.php:736
 msgid "Unknown, possibly a removed plugin or theme"
 msgstr ""
 
-#: includes/autoload.php:932
-#: includes/autoload.php:1103
+#: includes/autoload.php:949
+#: includes/autoload.php:1120
 #: includes/postmeta-page.php:1122
 msgid "WordPress"
 msgstr ""
 
-#: includes/autoload.php:936
+#: includes/autoload.php:953
 msgid "Temporary cached data (transient)"
 msgstr ""
 
 #. translators: %s: Theme name.
-#: includes/autoload.php:964
+#: includes/autoload.php:981
 #, php-format
 msgid "%s (active theme)"
 msgstr ""
 
 #. translators: %s: Theme name.
-#: includes/autoload.php:966
+#: includes/autoload.php:983
 #, php-format
 msgid "%s (inactive theme)"
 msgstr ""
 
 #. translators: %s: Plugin name.
-#: includes/autoload.php:968
+#: includes/autoload.php:985
 #, php-format
 msgid "%s (active plugin)"
 msgstr ""
 
 #. translators: %s: Plugin name.
-#: includes/autoload.php:970
+#: includes/autoload.php:987
 #, php-format
 msgid "%s (inactive plugin)"
 msgstr ""
@@ -870,7 +870,7 @@ msgid "You do not have sufficient permissions to remove coupons."
 msgstr ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:203
+#: includes/coupons-page.php:218
 #, php-format
 msgid "%d entry was skipped: it is no longer a coupon."
 msgid_plural "%d entries were skipped: they are no longer coupons."
@@ -878,7 +878,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:205
+#: includes/coupons-page.php:220
 #, php-format
 msgid "%d coupon was skipped: it is already in the Trash."
 msgid_plural "%d coupons were skipped: they are already in the Trash."
@@ -886,7 +886,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:207
+#: includes/coupons-page.php:222
 #, php-format
 msgid "%d coupon was skipped: it can be used again, for example because its usage limit was raised or its expiry date moved."
 msgid_plural "%d coupons were skipped: they can be used again, for example because their usage limit was raised or their expiry date moved."
@@ -894,7 +894,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:209
+#: includes/coupons-page.php:224
 #, php-format
 msgid "%d coupon was skipped: your account may not delete it."
 msgid_plural "%d coupons were skipped: your account may not delete them."
@@ -902,7 +902,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:211
+#: includes/coupons-page.php:226
 #, php-format
 msgid "%d coupon could not be removed. Try again, or remove it on the Coupons screen."
 msgid_plural "%d coupons could not be removed. Try again, or remove them on the Coupons screen."
@@ -910,51 +910,55 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of entries.
-#: includes/coupons-page.php:213
+#: includes/coupons-page.php:228
 #, php-format
 msgid "%d entry was not a coupon ID or was over the limit of 500 coupons per change."
 msgid_plural "%d entries were not coupon IDs or were over the limit of 500 coupons per change."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:229
+#: includes/coupons-page.php:244
 msgid "Removal of all matching coupons started. It runs in the background in batches of 100; reload this page to see its progress."
 msgstr ""
 
-#: includes/coupons-page.php:230
+#: includes/coupons-page.php:245
 msgid "One more batch of coupons was handled."
 msgstr ""
 
-#: includes/coupons-page.php:231
+#: includes/coupons-page.php:246
+msgid "The coupons could not be read from the database, so this batch removed nothing. Try again in a moment."
+msgstr ""
+
+#: includes/coupons-page.php:247
 msgid "A batch is running at this moment, or the removal has ended. Reload the page to see its progress."
 msgstr ""
 
-#: includes/coupons-page.php:232
+#: includes/coupons-page.php:248
 msgid "The removal was stopped. Coupons already removed stay removed; those in the Trash can be restored from it."
 msgstr ""
 
-#: includes/coupons-page.php:233
+#: includes/coupons-page.php:249
 msgid "No removal is running."
 msgstr ""
 
-#: includes/coupons-page.php:234
+#: includes/coupons-page.php:250
 msgid "The finished removal was cleared from this page."
 msgstr ""
 
-#: includes/coupons-page.php:235
+#: includes/coupons-page.php:251
 msgid "A removal is already running. Wait for it to finish, or stop it first."
 msgstr ""
 
-#: includes/coupons-page.php:236
+#: includes/coupons-page.php:252
 msgid "No coupon matches, so nothing was removed."
 msgstr ""
 
-#: includes/coupons-page.php:237
+#: includes/coupons-page.php:253
 msgid "The removal could not be started. Reload the page and try again."
 msgstr ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:292
+#: includes/coupons-page.php:308
 #, php-format
 msgid "%d coupon was deleted permanently."
 msgid_plural "%d coupons were deleted permanently."
@@ -962,99 +966,103 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:294
+#: includes/coupons-page.php:310
 #, php-format
 msgid "%d coupon was moved to the Trash."
 msgid_plural "%d coupons were moved to the Trash."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:304
+#: includes/coupons-page.php:320
 msgid "Nothing was selected, so nothing was removed."
 msgstr ""
 
-#: includes/coupons-page.php:340
+#: includes/coupons-page.php:356
 msgid "Lists the WooCommerce coupons that can no longer be used, whatever created them: the Coupons screen, an import, the REST API, or another plugin. A coupon is listed when its usage count has reached a usage limit above zero, or when its expiry date has passed; the \"Why\" column says which. The filters narrow the list: coupons limited to one use, codes that contain or start with some text, coupons created by one user, coupons that expired some months ago, coupons never used, and coupons last used some months ago. The last use is the date of the newest order that used the code; WooCommerce does not record it otherwise, so a coupon whose orders were deleted shows \"unknown\" and is left out of that filter. The selected coupons, or all that match, can be moved to the Trash or deleted permanently."
 msgstr ""
 
-#: includes/coupons-page.php:341
+#: includes/coupons-page.php:357
 msgid "Orders are not changed: an order keeps the code and the discount of each coupon it used, so order screens, invoices, and refunds still show them. WooCommerce Analytics keeps counting the orders and discounts of a removed coupon, and lists a permanently deleted one as \"(Deleted)\". A trashed coupon can be restored from the Trash on the Coupons screen until the Trash is emptied; a permanently deleted coupon cannot. A deleted code can be created again by anyone who manages coupons. Every coupon is checked again just before it is removed, so one that was given a higher limit or a later expiry date since the list was shown is left alone. Removing all matching coupons runs in the background in batches of 100, through WooCommerce's Action Scheduler, and includes only coupons that already matched when it started."
 msgstr ""
 
-#: includes/coupons-page.php:342
+#: includes/coupons-page.php:358
 msgid "Each removed coupon takes its row in the posts table and about a dozen rows in the postmeta table with it, more for coupons used by many customers, so large stores of single-use codes shrink noticeably. Shoppers do not notice the difference. Showing the list runs two database queries over the coupons, which also read the coupon lines of all orders to find the last use of each code; on a store with hundreds of thousands of orders this can take a second or two. Each batch of the background removal takes a few seconds."
 msgstr ""
 
-#: includes/coupons-page.php:438
+#: includes/coupons-page.php:454
 msgid "deleted permanently"
 msgstr ""
 
-#: includes/coupons-page.php:438
+#: includes/coupons-page.php:454
 msgid "moved to the Trash"
 msgstr ""
 
 #. translators: 1: Number of coupons handled, 2: Number of coupons matching at the start, 3: "moved to the Trash" or "deleted permanently", 4: Number skipped, 5: Date and time of the last batch.
-#: includes/coupons-page.php:441
+#: includes/coupons-page.php:457
 #, php-format
 msgid "Removing all matching coupons: %1$d of %2$d %3$s so far, %4$d skipped. Last batch: %5$s."
 msgstr ""
 
 #. translators: 1: Number of coupons handled, 2: Number of coupons matching at the start, 3: "moved to the Trash" or "deleted permanently", 4: Number skipped, 5: Date and time of the last batch.
-#: includes/coupons-page.php:443
+#: includes/coupons-page.php:459
 #, php-format
 msgid "The removal was stopped: %1$d of %2$d coupons were %3$s, %4$d skipped. Stopped: %5$s."
 msgstr ""
 
 #. translators: 1: Number of coupons handled, 2: Number of coupons matching at the start, 3: "moved to the Trash" or "deleted permanently", 4: Number skipped, 5: Date and time it finished.
-#: includes/coupons-page.php:445
+#: includes/coupons-page.php:461
 #, php-format
 msgid "The removal finished: %1$d of %2$d coupons were %3$s, %4$d skipped. Finished: %5$s."
 msgstr ""
 
-#: includes/coupons-page.php:465
+#: includes/coupons-page.php:468
+msgid "The coupons could not be read from the database several times, so no further batch is scheduled. Run the next batch to continue."
+msgstr ""
+
+#: includes/coupons-page.php:486
 msgid "Clear this message"
 msgstr ""
 
-#: includes/coupons-page.php:470
+#: includes/coupons-page.php:491
 msgid "Run the next batch now"
 msgstr ""
 
-#: includes/coupons-page.php:471
+#: includes/coupons-page.php:492
 msgid "Stop the removal"
 msgstr ""
 
 #. translators: %s: Text.
-#: includes/coupons-page.php:515
+#: includes/coupons-page.php:536
 #, php-format
 msgid "Only codes that contain \"%s\"."
 msgstr ""
 
 #. translators: %s: Text.
-#: includes/coupons-page.php:517
+#: includes/coupons-page.php:538
 #, php-format
 msgid "Only codes that start with \"%s\"."
 msgstr ""
 
 #. translators: %s: User login name.
-#: includes/coupons-page.php:519
+#: includes/coupons-page.php:540
 #, php-format
 msgid "Only coupons created by %s."
 msgstr ""
 
-#: includes/coupons-page.php:520
+#: includes/coupons-page.php:541
 msgid "Only coupons limited to one use."
 msgstr ""
 
-#: includes/coupons-page.php:521
+#: includes/coupons-page.php:542
 msgid "Only coupons that were never used."
 msgstr ""
 
-#: includes/coupons-page.php:537
+#: includes/coupons-page.php:558
 msgid "Only expired coupons."
 msgstr ""
 
 #. translators: %d: Number of months.
-#: includes/coupons-page.php:539
+#: includes/coupons-page.php:560
 #, php-format
 msgid "Only coupons that expired more than %d month ago."
 msgid_plural "Only coupons that expired more than %d months ago."
@@ -1062,119 +1070,119 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of months.
-#: includes/coupons-page.php:543
+#: includes/coupons-page.php:564
 #, php-format
 msgid "Only coupons whose last order is more than %d month old."
 msgid_plural "Only coupons whose last order is more than %d months old."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:559
+#: includes/coupons-page.php:580
 msgid "Delete all matching coupons permanently?"
 msgstr ""
 
-#: includes/coupons-page.php:559
+#: includes/coupons-page.php:580
 msgid "Move all matching coupons to the Trash?"
 msgstr ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:561
+#: includes/coupons-page.php:582
 #, php-format
 msgid "%d coupon that can no longer be used matches."
 msgid_plural "%d coupons that can no longer be used match."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:567
+#: includes/coupons-page.php:588
 msgid "Deleted coupons cannot be restored. Orders keep the codes and discounts they used."
 msgstr ""
 
-#: includes/coupons-page.php:567
+#: includes/coupons-page.php:588
 msgid "Trashed coupons can be restored from the Trash on the Coupons screen until it is emptied."
 msgstr ""
 
-#: includes/coupons-page.php:568
+#: includes/coupons-page.php:589
 msgid "The removal runs in the background in batches of 100 and includes only the coupons that match now."
 msgstr ""
 
-#: includes/coupons-page.php:571
+#: includes/coupons-page.php:592
 msgid "Yes, delete them permanently"
 msgstr ""
 
-#: includes/coupons-page.php:571
+#: includes/coupons-page.php:592
 msgid "Yes, move them to the Trash"
 msgstr ""
 
-#: includes/coupons-page.php:574
+#: includes/coupons-page.php:595
 msgid "Cancel"
 msgstr ""
 
-#: includes/coupons-page.php:590
+#: includes/coupons-page.php:611
 msgid "Code contains"
 msgstr ""
 
-#: includes/coupons-page.php:592
+#: includes/coupons-page.php:613
 msgid "Code starts with"
 msgstr ""
 
-#: includes/coupons-page.php:598
-#: includes/coupons-page.php:847
+#: includes/coupons-page.php:619
+#: includes/coupons-page.php:868
 msgid "Expired"
 msgstr ""
 
-#: includes/coupons-page.php:599
-#: includes/coupons-page.php:745
+#: includes/coupons-page.php:620
+#: includes/coupons-page.php:766
 msgid "Last order"
 msgstr ""
 
-#: includes/coupons-page.php:604
+#: includes/coupons-page.php:625
 msgid "One-time coupons only"
 msgstr ""
 
-#: includes/coupons-page.php:606
+#: includes/coupons-page.php:627
 msgid "Never used"
 msgstr ""
 
-#: includes/coupons-page.php:609
+#: includes/coupons-page.php:630
 msgid "Coupons per page"
 msgstr ""
 
-#: includes/coupons-page.php:615
+#: includes/coupons-page.php:636
 #: includes/postmeta-page.php:598
 #: includes/users-page.php:737
 msgid "Show"
 msgstr ""
 
-#: includes/coupons-page.php:634
+#: includes/coupons-page.php:655
 msgid "Created by"
 msgstr ""
 
-#: includes/coupons-page.php:635
+#: includes/coupons-page.php:656
 msgid "Anyone"
 msgstr ""
 
-#: includes/coupons-page.php:656
+#: includes/coupons-page.php:677
 msgid "Any time, or not"
 msgstr ""
 
-#: includes/coupons-page.php:659
+#: includes/coupons-page.php:680
 msgid "At any time"
 msgstr ""
 
 #. translators: %d: Number of months.
-#: includes/coupons-page.php:664
+#: includes/coupons-page.php:685
 #, php-format
 msgid "More than %d month ago"
 msgid_plural "More than %d months ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:699
+#: includes/coupons-page.php:720
 msgid "The coupons could not be read from the database. Reload the page to try again."
 msgstr ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:725
+#: includes/coupons-page.php:746
 #, php-format
 msgid "Move the %d matching coupon to the Trash…"
 msgid_plural "Move all %d matching coupons to the Trash…"
@@ -1182,94 +1190,94 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of coupons.
-#: includes/coupons-page.php:727
+#: includes/coupons-page.php:748
 #, php-format
 msgid "Delete the %d matching coupon permanently…"
 msgid_plural "Delete all %d matching coupons permanently…"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:740
+#: includes/coupons-page.php:761
 msgid "Code"
 msgstr ""
 
-#: includes/coupons-page.php:741
+#: includes/coupons-page.php:762
 msgid "Discount"
 msgstr ""
 
-#: includes/coupons-page.php:742
+#: includes/coupons-page.php:763
 msgid "Why"
 msgstr ""
 
-#: includes/coupons-page.php:743
+#: includes/coupons-page.php:764
 msgid "Usage / limit"
 msgstr ""
 
-#: includes/coupons-page.php:744
+#: includes/coupons-page.php:765
 msgid "Used by"
 msgstr ""
 
-#: includes/coupons-page.php:746
+#: includes/coupons-page.php:767
 msgid "Created"
 msgstr ""
 
-#: includes/coupons-page.php:747
+#: includes/coupons-page.php:768
 msgid "Expires"
 msgstr ""
 
-#: includes/coupons-page.php:766
+#: includes/coupons-page.php:787
 msgid "Select all coupons on this page"
 msgstr ""
 
-#: includes/coupons-page.php:785
+#: includes/coupons-page.php:806
 msgid "No coupon matches: every coupon can still be used, or the filter leaves none."
 msgstr ""
 
 #. translators: %s: Coupon code.
-#: includes/coupons-page.php:818
+#: includes/coupons-page.php:839
 #, php-format
 msgid "Select coupon %s"
 msgstr ""
 
-#: includes/coupons-page.php:846
+#: includes/coupons-page.php:867
 msgid "Limit reached, expired"
 msgstr ""
 
-#: includes/coupons-page.php:848
+#: includes/coupons-page.php:869
 msgid "Limit reached"
 msgstr ""
 
-#: includes/coupons-page.php:864
+#: includes/coupons-page.php:885
 msgid "Never"
 msgstr ""
 
-#: includes/coupons-page.php:865
+#: includes/coupons-page.php:886
 msgid "Unknown"
 msgstr ""
 
 #. translators: 1: Up to three users or email addresses, 2: Number of others.
-#: includes/coupons-page.php:894
+#: includes/coupons-page.php:915
 #, php-format
 msgid "%1$s and %2$d other"
 msgid_plural "%1$s and %2$d others"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:911
+#: includes/coupons-page.php:932
 msgid "Move the selected coupons to the Trash"
 msgstr ""
 
-#: includes/coupons-page.php:912
+#: includes/coupons-page.php:933
 msgid "Delete the selected coupons permanently"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages, 3: Number of matching coupons.
-#: includes/coupons-page.php:917
+#: includes/coupons-page.php:938
 #, php-format
 msgid "Page %1$d of %2$d (%3$d coupons)."
 msgstr ""
 
-#: includes/coupons-page.php:920
+#: includes/coupons-page.php:941
 msgid "Open the coupon Trash"
 msgstr ""
 
@@ -2097,7 +2105,7 @@ msgstr ""
 msgid "Site Optimizer has blocked some user accounts. Deleting the plugin unblocks them; deactivating it lets them log in while it is inactive."
 msgstr ""
 
-#: includes/users.php:108
+#: includes/users.php:118
 msgid "This account cannot log in."
 msgstr ""
 

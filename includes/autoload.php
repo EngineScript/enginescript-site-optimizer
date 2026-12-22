@@ -414,7 +414,7 @@ function es_optimizer_autoload_get_flags( array $names ): ?array {
 	);
 	// phpcs:enable
 
-	if ( ! is_array( $found ) ) {
+	if ( ! is_array( $found ) || '' !== $database->last_error ) {
 		return null;
 	}
 
@@ -541,11 +541,28 @@ function es_optimizer_autoload_mark_site( bool $has_changes ): void {
 /**
  * Get the network's list of sites with logged changes.
  *
+ * Nothing takes a site off the list when it is deleted, which can happen while the plugin is
+ * not loaded, so sites that no longer exist are left out here.
+ *
  * @since 2.5.0
  * @return array<int, int> Site IDs.
  */
 function es_optimizer_autoload_get_listed_sites(): array {
-	return es_optimizer_autoload_to_int_list( get_site_option( ES_SITE_OPTIMIZER_AUTOLOAD_SITES_OPTION, [] ) );
+	$listed = es_optimizer_autoload_to_int_list( get_site_option( ES_SITE_OPTIMIZER_AUTOLOAD_SITES_OPTION, [] ) );
+
+	if ( [] === $listed ) {
+		return [];
+	}
+
+	$existing = get_sites(
+		[
+			'site__in' => $listed,
+			'number'   => count( $listed ),
+			'fields'   => 'ids',
+		]
+	);
+
+	return array_values( array_intersect( $listed, $existing ) );
 }
 
 /**

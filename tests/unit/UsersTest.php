@@ -70,8 +70,10 @@ final class UsersTest extends EsOptimizerTestCase {
 				return $buckets;
 			}
 
-			if ( preg_match( '/= (\d+) LIMIT 1$/', $sql, $one ) || preg_match( "/CONCAT\('user-', (\d+)\) LIMIT 1$/", $sql, $one ) ) {
-				return in_array( (int) $one[1], $content, true ) ? array( $one[1] ) : array();
+			if ( preg_match( '/ IN \(([\d,]+)\)$/', $sql, $some ) ) {
+				$GLOBALS['es_optimizer_test']['look_ups'][] = $sql;
+
+				return array_values( array_intersect( explode( ',', $some[1] ), array_map( strval( ... ), $content ) ) );
 			}
 
 			return str_contains( $sql, 'DISTINCT' ) ? array_map( strval( ... ), $content ) : array();
@@ -450,19 +452,48 @@ final class UsersTest extends EsOptimizerTestCase {
 			6 => array( 'login' => 'member' ),
 		);
 		$GLOBALS['es_optimizer_test']['user_meta'][6][ ES_SITE_OPTIMIZER_USERS_BLOCKED_META ] = '1';
+		$content = es_optimizer_users_with_content( array( 5, 6 ) );
 
-		$this->assertSame( 'not_user', es_optimizer_users_check( 99, 'block' ) );
-		$this->assertSame( 'current_user', es_optimizer_users_check( 1, 'block' ) );
-		$this->assertSame( 'role', es_optimizer_users_check( 3, 'block' ) );
-		$this->assertSame( 'content', es_optimizer_users_check( 5, 'block' ), 'A post, comment, order, or course written since the scan.' );
-		$this->assertSame( 'blocked', es_optimizer_users_check( 6, 'real' ) );
-		$this->assertSame( '', es_optimizer_users_check( 6, 'delete' ) );
-		$this->assertSame( '', es_optimizer_users_check( 3, 'unblock' ), 'Removing a mark is always allowed.' );
+		$this->assertSame( array( 5 => true ), $content );
+		$this->assertSame( 'not_user', es_optimizer_users_check( 99, 'block', $content ) );
+		$this->assertSame( 'current_user', es_optimizer_users_check( 1, 'block', $content ) );
+		$this->assertSame( 'role', es_optimizer_users_check( 3, 'block', $content ) );
+		$this->assertSame( 'content', es_optimizer_users_check( 5, 'block', $content ), 'A post, comment, order, or course written since the scan.' );
+		$this->assertSame( 'blocked', es_optimizer_users_check( 6, 'real', $content ) );
+		$this->assertSame( '', es_optimizer_users_check( 6, 'delete', $content ) );
+		$this->assertSame( '', es_optimizer_users_check( 3, 'unblock', $content ), 'Removing a mark is always allowed.' );
+		$this->assertSame( 'content', es_optimizer_users_check( 6, 'delete', null ), 'A look-up that failed counts as content.' );
 
 		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options', 'list_users' );
-		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'delete' ) );
-		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'block' ) );
-		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'unblock' ) );
+		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'delete', $content ) );
+		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'block', $content ) );
+		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'unblock', $content ) );
+	}
+
+	public function test_content_is_looked_up_for_groups_of_users_not_for_each(): void {
+		$database = $this->database( array(), array( 60, 120 ) );
+		$users    = array();
+		foreach ( range( 2, 121 ) as $id ) {
+			$users[ $id ] = array( 'login' => 'member' . $id );
+		}
+		$GLOBALS['es_optimizer_test']['users'] = $users;
+
+		$result = es_optimizer_users_apply( 'block', range( 2, 121 ) );
+
+		$this->assertCount( 118, $result['changed'] );
+		$this->assertSame( array( 'content' => 2 ), $result['skipped'] );
+		$this->assertFalse( es_optimizer_users_is_blocked( 60 ) );
+		$this->assertFalse( es_optimizer_users_is_blocked( 120 ) );
+		$look_ups = $GLOBALS['es_optimizer_test']['look_ups'];
+		$this->assertCount( 15, $look_ups, 'Five queries for each of three groups of at most 50.' );
+		$this->assertStringContainsString( 'FROM wp_comments WHERE user_id > 0 AND user_id IN (2,3,', $look_ups[1] );
+
+		$GLOBALS['es_optimizer_test']['look_ups'] = array();
+		$this->assertCount( 118, es_optimizer_users_apply( 'unblock', $result['changed'] )['changed'] );
+		$this->assertSame( array(), $GLOBALS['es_optimizer_test']['look_ups'], 'Unblocking needs no look-up.' );
+
+		$database->last_error = 'Table is gone';
+		$this->assertSame( array( 'content' => 2 ), es_optimizer_users_apply( 'block', array( 2, 3 ) )['skipped'], 'Nobody is changed when the look-up fails.' );
 	}
 
 	public function test_only_blocked_users_are_deleted_and_they_leave_the_scan(): void {

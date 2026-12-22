@@ -22,6 +22,7 @@ function reset() {
 		if (function_exists('es_optimizer_coupons_unschedule')) { es_optimizer_coupons_unschedule(); }
 		delete_option('es_optimizer_coupons_job');
 		delete_option('es_optimizer_coupons_lock');
+		delete_option('es_test_hold_queue');
 		echo wp_json_encode(true);
 	` );
 }
@@ -235,9 +236,10 @@ async function trashAll( { e, page } ) {
 async function stopBetweenBatches( { e, page } ) {
 	seed( Array.from( { length: 150 }, ( _, i ) => [ `e2e-bulk-${ i }`, 1, 1, 'publish' ] ) );
 	const start = php( `
+		update_option('es_test_hold_queue', 1); // Only the button advances the job in this step.
 		$admin = (int) get_users(['role' => 'administrator', 'number' => 1, 'fields' => 'ID'])[0];
 		$r = es_optimizer_coupons_start_job('delete', ['one_time' => true, 'search' => 'e2e-bulk-'] + es_optimizer_coupons_no_filter(), $admin);
-		es_optimizer_coupons_unschedule(); // Only the button advances the job in this step.
+		es_optimizer_coupons_unschedule();
 		echo wp_json_encode($r);
 	` );
 	check( e, 'a 150-coupon removal starts', start === 'job_started', start );
@@ -245,12 +247,14 @@ async function stopBetweenBatches( { e, page } ) {
 	await submitForm( page, page.locator( 'input[type="submit"][value="Run the next batch now"]' ) );
 	const panel = await page.locator( '.es-optimizer-coupons-job' ).innerText();
 	check( e, 'one batch handles 100 coupons', panel.includes( '100 of 150 deleted permanently so far' ), panel );
+	check( e, 'the button also schedules the next batch', php( `echo wp_json_encode(count(as_get_scheduled_actions(['hook' => 'es_optimizer_coupons_batch', 'status' => 'pending'], 'ids')));` ) === 1 );
 	await submitForm( page, page.locator( 'input[type="submit"][value="Stop the removal"]' ) );
 	const text = await notices( page );
 	check( e, 'Stop ends the removal', text.includes( 'The removal was stopped.' ), text );
 	const left = Object.keys( statuses() ).filter( ( code ) => code.startsWith( 'e2e-bulk-' ) ).length;
 	check( e, 'the 50 coupons of the next batch are kept', left === 50, left );
 	check( e, 'nothing is scheduled after Stop', php( `echo wp_json_encode(as_next_scheduled_action('es_optimizer_coupons_batch'));` ) === false );
+	php( `delete_option('es_test_hold_queue'); echo wp_json_encode(true);` );
 }
 
 // 8. Expired coupons are listed too; the month filters, "Never used", and "starts with" narrow the list.

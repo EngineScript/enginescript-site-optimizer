@@ -278,6 +278,12 @@ if ( ! function_exists( 'add_option' ) ) {
 		}
 
 		$es_optimizer_test_options[ $option ] = $value;
+
+		// A test sets on_add_option to act as another request at this moment.
+		if ( isset( $GLOBALS['es_optimizer_test']['on_add_option'] ) ) {
+			( $GLOBALS['es_optimizer_test']['on_add_option'] )( $option );
+		}
+
 		return true;
 	}
 }
@@ -1235,7 +1241,11 @@ require __DIR__ . '/doubles-wc-orderutil.php';
 require __DIR__ . '/doubles-users.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 
-// What loading the plugin file registered, before any test changes the record.
-$GLOBALS['es_optimizer_test_load_time'] = $GLOBALS['es_optimizer_test'];
+// What loading the plugin file registered and defined, before any test changes the record.
+$GLOBALS['es_optimizer_test_load_time']           = $GLOBALS['es_optimizer_test'];
+$GLOBALS['es_optimizer_test_load_time_functions'] = get_defined_functions()['user'];
+
+// The plugin loads these only in the admin area; the tests call them directly.
+es_optimizer_load_admin_files();
 
 require __DIR__ . '/EsOptimizerTestCase.php';

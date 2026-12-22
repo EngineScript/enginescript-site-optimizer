@@ -20,7 +20,19 @@ function es_optimizer_init_plugin(): void {
 	es_optimizer_users_init();
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
-	es_optimizer_init_plugin_links();
+}
+
+/**
+ * Load the code of the settings page and the Plugins screen, which no other request needs.
+ *
+ * @since 2.7.0
+ */
+function es_optimizer_load_admin_files(): void {
+	require_once __DIR__ . '/autoload-page.php';
+	require_once __DIR__ . '/postmeta-page.php';
+	require_once __DIR__ . '/coupons-page.php';
+	require_once __DIR__ . '/users-page.php';
+	require_once __DIR__ . '/admin.php';
 }
 
 /**
@@ -33,6 +45,8 @@ function es_optimizer_init_admin(): void {
 		return;
 	}
 
+	es_optimizer_load_admin_files();
+	es_optimizer_init_plugin_links();
 	add_action( 'admin_init', 'es_optimizer_init_settings' );
 	add_action( 'admin_init', 'es_optimizer_disable_admin_emojis' );
 	add_action( 'admin_menu', 'es_optimizer_add_settings_page' );

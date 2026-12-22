@@ -130,6 +130,8 @@ if ( ! class_exists( 'WP_Post_Type' ) ) {
 }
 
 $es_optimizer_test_doubles = array(
+	// Sites of the network: a test lists deleted ones in 'deleted_sites'.
+	'get_sites'                         => static fn ( array $args = array() ): array => array_values( array_diff( $args['site__in'] ?? array(), $GLOBALS['es_optimizer_test']['deleted_sites'] ?? array() ) ),
 	// Autoloaded options and the request type. A test lists option names in 'alloptions_from'
 	// to have those options, while stored, appear among the autoloaded ones, as an autoloaded option would.
 	'wp_load_alloptions'                => static function ( bool $force = false ): array {

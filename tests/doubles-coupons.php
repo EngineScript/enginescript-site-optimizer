@@ -247,14 +247,19 @@ $es_optimizer_test_coupon_doubles = array(
 		'percent'    => 'Percentage discount',
 		'fixed_cart' => 'Fixed cart discount',
 	),
-	// Scheduling: 'as_result' is the action ID Action Scheduler answers with (1 by default).
+	// Scheduling: 'as_result' is the action ID Action Scheduler answers with (1 by default). As the real one does,
+	// it refuses a unique action while the same one is pending ('as_pending') or running ('as_running').
 	'as_enqueue_async_action' => static function ( string $hook, array $args = array(), string $group = '', bool $unique = false ): int {
+		if ( $unique && ( ( $GLOBALS['es_optimizer_test']['as_pending'] ?? array() ) || ( $GLOBALS['es_optimizer_test']['as_running'] ?? false ) ) ) {
+			return 0;
+		}
+
 		$GLOBALS['es_optimizer_test']['scheduled'][] = array( 'as', $hook, $group, $unique );
 
 		return $GLOBALS['es_optimizer_test']['as_result'] ?? 1;
 	},
-	// 'as_pending' is what Action Scheduler answers about a pending batch (false by default).
-	'as_next_scheduled_action'  => static fn ( string $hook ): int|bool => $GLOBALS['es_optimizer_test']['as_pending'] ?? false,
+	// 'as_pending' holds the IDs of the pending batches (none by default); a running batch is not pending.
+	'as_get_scheduled_actions'  => static fn ( array $args = array(), string $format = 'OBJECT' ): array => 'pending' === ( $args['status'] ?? '' ) && 'ids' === $format ? ( $GLOBALS['es_optimizer_test']['as_pending'] ?? array() ) : array( 'unexpected query' ),
 	'as_unschedule_all_actions' => static function ( string $hook ): void {
 		$GLOBALS['es_optimizer_test']['unscheduled'][] = array( 'as', $hook );
 	},

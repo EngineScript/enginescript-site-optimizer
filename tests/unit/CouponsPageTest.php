@@ -244,6 +244,14 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		}
 
 		$this->store_job();
+		$this->post( array( 'es_optimizer_coupons_action' => 'continue' ) );
+		$GLOBALS['wpdb']->col = array_map( strval( ... ), range( 200, 101 ) );
+		$this->assertSame( 'job_advanced', $this->query_of( (string) es_optimizer_coupons_process_request() )['es_notice'] );
+		$this->assertCount( 1, $GLOBALS['es_optimizer_test']['scheduled'] ?? array(), 'The rest continues in the background.' );
+		$GLOBALS['wpdb']->last_error = 'Lost connection';
+		$this->assertSame( 'job_unread', $this->query_of( (string) es_optimizer_coupons_process_request() )['es_notice'] );
+		$GLOBALS['wpdb']->last_error = '';
+
 		$this->post( array( 'es_optimizer_coupons_action' => 'cancel' ) );
 		$this->assertSame( 'job_cancelled', $this->query_of( (string) es_optimizer_coupons_process_request() )['es_notice'] );
 	}
@@ -255,7 +263,7 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 				'count' => 1,
 			),
 		);
-		$this->database( array( $this->row( 44, 'gift-1' ) ), 1 );
+		$this->database( array(), 1 )->col       = array( '44' );
 		$GLOBALS['es_optimizer_test']['user_id'] = 2;
 		$this->post(
 			array(
@@ -488,6 +496,17 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->assertStringNotContainsString( 'value="start_trash"', $html, 'No second confirmation while one runs.' );
 		$this->assertStringNotContainsString( 'es_confirm=trash', $html );
 		$this->assertStringContainsString( 'coupon_ids[]', $html, 'Selected coupons can still be removed.' );
+	}
+
+	public function test_a_removal_that_cannot_read_the_coupons_says_so(): void {
+		$text = 'so no further batch is scheduled. Run the next batch to continue.';
+		$this->store_job( array( 'failures' => 2 ) );
+		$this->assertStringNotContainsString( $text, $this->capture( 'es_optimizer_coupons_render_tab' ) );
+
+		$this->store_job( array( 'failures' => 3 ) );
+		$html = $this->capture( 'es_optimizer_coupons_render_tab' );
+		$this->assertStringContainsString( $text, $html );
+		$this->assertStringContainsString( 'value="continue"', $html );
 	}
 
 	public function test_an_ended_job_can_be_cleared(): void {

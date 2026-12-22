@@ -161,7 +161,8 @@ if ( ! es_optimizer_coupons_available() ) {
 	$check( 'coupons: a coupon used by several customers is listed once', 1 === count( array_keys( $ids( es_optimizer_coupons_find( $filter(), 500 ) ), $full, true ) ) );
 	$check( 'coupons: one-time filter', [ $decoy, $wild, $draft, $one_used ] === $mine( $ids( es_optimizer_coupons_find( $filter( [ 'one_time' => true ] ), 500 ) ) ) );
 	$check( 'coupons: search escapes LIKE wildcards', [ $wild ] === $ids( es_optimizer_coupons_find( $filter( [ 'search' => '50%_' ] ), 500 ) ) );
-	$check( 'coupons: ceiling', [ $one_used ] === $mine( $ids( es_optimizer_coupons_find( $filter(), 500, 0, $one_used ) ) ) );
+	$check( 'coupons: ceiling', [ $one_used ] === $mine( es_optimizer_coupons_find_ids( $filter(), 500, $one_used ) ?? [] ) );
+	$check( 'coupons: the batches find the same coupons as the list', $ids( es_optimizer_coupons_find( $filter(), 500 ) ) === es_optimizer_coupons_find_ids( $filter(), 500 ) );
 	$check( 'coupons: count matches the list', count( $ids( es_optimizer_coupons_find( $filter(), 500 ) ) ) === es_optimizer_coupons_count( $filter() ) );
 
 	// Expired coupons are listed too, and the filters narrow by expiry, by the newest order, by code, and by creator.
@@ -207,6 +208,7 @@ if ( ! es_optimizer_coupons_available() ) {
 	$check( 'coupons: expired more than 12 months ago', [ $exp_old ] === $t( [ 'expired' => 12 ] ), $t( [ 'expired' => 12 ] ) );
 	$check( 'coupons: never used', [ $exp_old ] === $t( [ 'never_used' => true ] ), $t( [ 'never_used' => true ] ) );
 	$check( 'coupons: last order over 6 months ago counts the newest order and leaves out undated use', [ $old_order ] === $t( [ 'last_used' => 6 ] ), $t( [ 'last_used' => 6 ] ) );
+	$check( 'coupons: the batches apply the last order filter too', [ $old_order ] === es_optimizer_coupons_find_ids( $filter( [ 'last_used' => 6, 'search' => 'es-t-' ] ), 500 ) );
 	$check( 'coupons: last order over 24 months ago finds none', [] === $t( [ 'last_used' => 24 ] ), $t( [ 'last_used' => 24 ] ) );
 	$check( 'coupons: code prefix', [ $exp_recent, $exp_old ] === $t( [ 'prefix' => 'es-t-exp' ] ) && [] === $ids( es_optimizer_coupons_find( $filter( [ 'prefix' => 't-exp' ] ), 500 ) ) );
 	$check( 'coupons: created by', [ $undated ] === $ids( es_optimizer_coupons_find( $filter( [ 'author' => $generator ] ), 500 ) ) && 'es-t-generator' === ( es_optimizer_coupons_authors()[ $generator ] ?? '' ) );
@@ -273,6 +275,30 @@ if ( ! es_optimizer_coupons_available() ) {
 
 	es_optimizer_coupons_unschedule();
 	$check( 'coupons job: unscheduled', false === as_next_scheduled_action( ES_SITE_OPTIMIZER_COUPONS_HOOK ) );
+	delete_option( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION );
+
+	// The batches follow one another through the real Action Scheduler, which marks each as running while it runs.
+	$many = [];
+	for ( $i = 0; $i < 250; $i++ ) {
+		$many[] = $coupon( 'es-q-' . $i, 1, 1 );
+	}
+	$pending = static fn (): array => as_get_scheduled_actions(
+		[
+			'hook'   => ES_SITE_OPTIMIZER_COUPONS_HOOK,
+			'status' => 'pending',
+		],
+		'ids'
+	);
+	$check( 'coupons queue: Action Scheduler has finished its migration (wp option update action_scheduler_migration_status complete)', 'ActionScheduler_DBStore' === get_class( ActionScheduler::store() ), get_class( ActionScheduler::store() ) );
+	$check( 'coupons queue: starts', 'job_started' === es_optimizer_coupons_start_job( 'delete', $filter( [ 'search' => 'es-q-' ] ), $admin ) );
+	$runs = [];
+	while ( count( $runs ) < 10 && [] !== $pending() ) {
+		$runs[] = count( $pending() );
+		ActionScheduler::runner()->process_action( (int) current( $pending() ) );
+	}
+	$job = es_optimizer_coupons_get_job();
+	$check( 'coupons queue: three batches, one pending at a time', [ 1, 1, 1 ] === $runs, $runs );
+	$check( 'coupons queue: every coupon is removed without a click', 'finished' === ( $job['state'] ?? '' ) && 250 === ( $job['done'] ?? 0 ) && [] === array_filter( array_map( $status, $many ) ), $job );
 	delete_option( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION );
 	foreach ( $made as $id ) {
 		wp_delete_post( $id, true );

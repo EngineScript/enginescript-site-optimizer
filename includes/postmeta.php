@@ -285,7 +285,7 @@ function es_optimizer_meta_scan( string $post_type ): ?array {
 	);
 	// phpcs:enable
 
-	if ( null === $posts || ! is_array( $found ) ) {
+	if ( null === $posts || ! is_array( $found ) || '' !== $database->last_error ) {
 		return null;
 	}
 

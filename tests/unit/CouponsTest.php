@@ -67,7 +67,7 @@ final class CouponsTest extends EsOptimizerTestCase {
 		$database              = $this->database();
 		$database->results_for = static function ( string $sql ): array {
 			preg_match( '/p\.ID <= (\d+)/', $sql, $ceiling );
-			preg_match( '/LIMIT (\d+) OFFSET (\d+)/', $sql, $page );
+			preg_match( '/LIMIT (\d+)(?: OFFSET (\d+))?$/', $sql, $page );
 			$rows = array();
 
 			foreach ( $GLOBALS['es_optimizer_test']['coupons'] ?? array() as $id => $coupon ) {
@@ -90,7 +90,12 @@ final class CouponsTest extends EsOptimizerTestCase {
 
 			krsort( $rows );
 
-			return array_slice( array_values( $rows ), (int) $page[2], (int) $page[1] );
+			return array_slice( array_values( $rows ), (int) ( $page[2] ?? 0 ), (int) $page[1] );
+		};
+		$database->col_for     = static function ( string $sql ) use ( $database ): array {
+			$database->queries[] = $sql;
+
+			return array_column( ( $database->results_for )( $sql ), 'id' );
 		};
 
 		return $database;
@@ -168,6 +173,35 @@ final class CouponsTest extends EsOptimizerTestCase {
 		$this->assertStringNotContainsString( 'INNER JOIN (SELECT', $sql, 'Without the last-order filter, coupons with no order are listed too.' );
 	}
 
+	public function test_batches_and_counts_read_the_orders_only_for_the_last_order_filter(): void {
+		$database          = $this->database();
+		$queries           = array();
+		$database->col_for = static function ( string $sql ) use ( &$queries ): array {
+			$queries[] = $sql;
+
+			return array( '9', '4', '0' );
+		};
+		$database->var_for = static function ( string $sql ) use ( &$queries ): string {
+			$queries[] = $sql;
+
+			return '2';
+		};
+
+		$this->assertSame( array( 9, 4 ), es_optimizer_coupons_find_ids( $this->filter(), 100, 77 ) );
+		$this->assertSame( 2, es_optimizer_coupons_count( $this->filter() ) );
+		$this->assertStringStartsWith( 'SELECT DISTINCT p.ID FROM wp_posts p', $queries[0] );
+		$this->assertStringEndsWith( 'AND p.ID <= 77 ORDER BY p.ID DESC LIMIT 100', $queries[0] );
+		$this->assertStringNotContainsString( 'woocommerce_order_items', $queries[0] );
+		$this->assertStringNotContainsString( 'woocommerce_order_items', $queries[1] );
+
+		es_optimizer_coupons_find_ids( $this->filter( array( 'last_used' => 6 ) ), 100 );
+		es_optimizer_coupons_count( $this->filter( array( 'last_used' => 6 ) ) );
+		foreach ( array( $queries[2], $queries[3] ) as $sql ) {
+			$this->assertStringContainsString( ' INNER JOIN (SELECT oi.order_item_name AS code, MAX(o.post_date_gmt) AS last_used FROM wp_woocommerce_order_items oi', $sql );
+			$this->assertMatchesRegularExpression( '/WHERE p\.post_type = shop_coupon .* AND lu\.last_used < \d{4}-/', $sql );
+		}
+	}
+
 	public function test_the_last_order_comes_from_the_posts_table_or_the_order_tables(): void {
 		$database = $this->database();
 
@@ -182,7 +216,7 @@ final class CouponsTest extends EsOptimizerTestCase {
 	public function test_the_filters_narrow_the_query_and_escape_the_search(): void {
 		$database = $this->database();
 
-		// The list and the count share these conditions; the double records only the list query.
+		// The list, the count, and the batches share these conditions; the double records only the list query.
 		es_optimizer_coupons_find(
 			$this->filter(
 				array(
@@ -193,9 +227,7 @@ final class CouponsTest extends EsOptimizerTestCase {
 					'never_used' => true,
 				)
 			),
-			20,
-			0,
-			77
+			20
 		);
 		$sql = $database->queries[0];
 
@@ -204,7 +236,6 @@ final class CouponsTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'AND p.post_title LIKE gift\_%', $sql, 'A prefix matches the start of the code only.' );
 		$this->assertStringContainsString( 'AND p.post_author = 9', $sql );
 		$this->assertStringContainsString( 'AND COALESCE(CAST(used.meta_value AS UNSIGNED), 0) = 0', $sql );
-		$this->assertStringContainsString( 'AND p.ID <= 77', $sql );
 	}
 
 	public function test_the_month_filters_compare_with_that_many_months_ago(): void {
@@ -354,12 +385,18 @@ final class CouponsTest extends EsOptimizerTestCase {
 
 		$this->assertNull( es_optimizer_coupons_find( $this->filter(), 50 ) );
 		$this->assertNull( es_optimizer_coupons_count( $this->filter() ) );
+
+		// WordPress returns an empty list for a failed query; only the error tells.
+		$this->database()->last_error = 'Lost connection';
+		$this->assertNull( es_optimizer_coupons_find( $this->filter(), 50 ) );
+		$this->assertNull( es_optimizer_coupons_find_ids( $this->filter(), 50 ) );
 	}
 
 	public function test_without_a_database_nothing_is_read(): void {
 		$GLOBALS['wpdb'] = 'not a database';
 
 		$this->assertNull( es_optimizer_coupons_find( $this->filter(), 50 ) );
+		$this->assertNull( es_optimizer_coupons_find_ids( $this->filter(), 50 ) );
 		$this->assertNull( es_optimizer_coupons_count( $this->filter() ) );
 	}
 
@@ -588,7 +625,7 @@ final class CouponsTest extends EsOptimizerTestCase {
 		$this->assertSame( 2, $job['total'] );
 		$this->assertSame( 'running', $job['state'] );
 		$this->assertFalse( $GLOBALS['es_optimizer_test']['option_autoload'][ ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ], 'The job is never autoloaded.' );
-		$this->assertSame( array( array( 'as', ES_SITE_OPTIMIZER_COUPONS_HOOK, 'enginescript-site-optimizer', true ) ), $GLOBALS['es_optimizer_test']['scheduled'] );
+		$this->assertSame( array( array( 'as', ES_SITE_OPTIMIZER_COUPONS_HOOK, 'enginescript-site-optimizer', false ) ), $GLOBALS['es_optimizer_test']['scheduled'] );
 	}
 
 	public function test_a_job_does_not_start_while_another_runs_or_when_nothing_matches(): void {
@@ -608,6 +645,8 @@ final class CouponsTest extends EsOptimizerTestCase {
 		$filter = $this->filter();
 		$this->database( null, null );
 		$this->assertSame( 'job_failed', es_optimizer_coupons_start_job( 'trash', $filter, 1 ) );
+		$this->database( array(), 5 )->last_error = 'Lost connection';
+		$this->assertSame( 'job_failed', es_optimizer_coupons_start_job( 'trash', $filter, 1 ), 'A failed read is not "nothing matches".' );
 
 		$this->coupons(
 			array(
@@ -621,7 +660,7 @@ final class CouponsTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test']['as_result'] = 0;
 		$this->assertSame( 'job_failed', es_optimizer_coupons_start_job( 'trash', $filter, 1 ) );
 
-		$GLOBALS['es_optimizer_test']['as_pending'] = 1700000000;
+		$GLOBALS['es_optimizer_test']['as_pending'] = array( 12 );
 		$this->forget_job();
 		$this->assertSame( 'job_started', es_optimizer_coupons_start_job( 'trash', $filter, 1 ), 'A batch already pending runs the new job too.' );
 
@@ -705,8 +744,10 @@ final class CouponsTest extends EsOptimizerTestCase {
 		$this->live_database();
 		$this->store_job( array( 'ceiling' => 101 ) );
 
+		// Action Scheduler calls the batch while its action is marked as running.
+		$GLOBALS['es_optimizer_test']['as_running'] = true;
 		es_optimizer_coupons_run_batch();
-		$this->assertCount( 1, $GLOBALS['es_optimizer_test']['scheduled'] );
+		$this->assertCount( 1, $GLOBALS['es_optimizer_test']['scheduled'] ?? array() );
 
 		es_optimizer_coupons_run_batch();
 		$this->assertCount( 1, $GLOBALS['es_optimizer_test']['scheduled'], 'The second batch read one coupon and finished the job.' );
@@ -731,15 +772,84 @@ final class CouponsTest extends EsOptimizerTestCase {
 		$this->assertSame( 'finished', $job['state'] ?? null, 'A full batch that reached ID 1 leaves nothing below it.' );
 	}
 
-	public function test_a_batch_whose_query_fails_keeps_the_job_as_it_was(): void {
-		$this->database( null );
+	public function test_a_batch_whose_query_fails_is_tried_again_but_not_forever(): void {
+		$this->database()->last_error = 'Lost connection';
 		$this->store_job( array( 'done' => 5 ) );
+
+		foreach ( array( 1, 2, 2, 2 ) as $run => $scheduled ) {
+			es_optimizer_coupons_run_batch();
+			$job = es_optimizer_coupons_get_job();
+
+			$this->assertSame( $run + 1, $job['failures'] ?? null );
+			$this->assertSame( 'running', $job['state'] ?? null, 'A failed read never counts as the end of the list.' );
+			$this->assertSame( 5, $job['done'] ?? null );
+			$this->assertSame( 1000, $job['ceiling'] ?? null );
+			$this->assertCount( $scheduled, $GLOBALS['es_optimizer_test']['scheduled'], 'After three failures in a row no further batch is scheduled.' );
+		}
+
+		$coupons = array();
+		foreach ( range( 1, 101 ) as $id ) {
+			$coupons[ $id ] = array(
+				'limit' => 1,
+				'count' => 1,
+			);
+		}
+		$this->coupons( $coupons );
+		$this->live_database();
+		es_optimizer_coupons_continue_job();
+		$this->assertSame( 0, es_optimizer_coupons_get_job()['failures'] ?? null, 'A batch that works starts the count again.' );
+		$this->assertCount( 3, $GLOBALS['es_optimizer_test']['scheduled'], 'And the removal continues in the background.' );
+	}
+
+	public function test_stopping_or_replacing_a_removal_during_a_batch_is_kept(): void {
+		$coupons = array();
+		foreach ( range( 1, 150 ) as $id ) {
+			$coupons[ $id ] = array(
+				'limit' => 1,
+				'count' => 1,
+			);
+		}
+		$this->coupons( $coupons );
+		$database = $this->live_database();
+		$read     = $database->col_for;
+		$meanwhile = array( 'state' => 'cancelled' );
+
+		// The other request acts while the batch reads its coupons.
+		$database->col_for = function ( string $sql ) use ( $read, &$meanwhile ): array {
+			$ids = $read( $sql );
+			$this->store_job( $meanwhile );
+
+			return $ids;
+		};
+		$this->store_job();
+		es_optimizer_coupons_run_batch();
+		$job = es_optimizer_coupons_get_job();
+		$this->assertSame( 'cancelled', $job['state'] ?? null );
+		$this->assertSame( 100, $job['done'] ?? null, 'The coupons this batch removed are counted.' );
+		$this->assertArrayNotHasKey( 'scheduled', $GLOBALS['es_optimizer_test'] );
+
+		$meanwhile = array(
+			'started' => 1700009999,
+			'mode'    => 'delete',
+		);
+		$this->store_job();
+		$this->assertNull( es_optimizer_coupons_process_batch() );
+		$this->assertSame( 'delete', es_optimizer_coupons_get_job()['mode'] ?? null, 'A new removal is not overwritten.' );
+		$this->assertSame( 0, es_optimizer_coupons_get_job()['done'] ?? null );
+	}
+
+	public function test_a_batch_goes_on_from_where_another_one_ended_just_before(): void {
+		$this->coupons( array( 5 => array( 'limit' => 1, 'count' => 1 ) ) );
+		$this->live_database();
+		$this->store_job( array( 'ceiling' => 900 ) );
+		$GLOBALS['es_optimizer_test']['on_add_option'] = function (): void {
+			$this->store_job( array( 'ceiling' => 40, 'done' => 100 ) );
+		};
 
 		$job = es_optimizer_coupons_process_batch();
 
-		$this->assertSame( 5, $job['done'] ?? null );
-		$this->assertSame( 1000, $job['ceiling'] ?? null );
-		$this->assertSame( 'running', $job['state'] ?? null, 'The next batch tries again.' );
+		$this->assertStringContainsString( 'p.ID <= 40', $GLOBALS['wpdb']->queries[0] );
+		$this->assertSame( 101, $job['done'] ?? null );
 	}
 
 	public function test_no_batch_runs_without_a_running_job_or_while_another_holds_the_lock(): void {

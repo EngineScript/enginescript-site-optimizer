@@ -169,8 +169,10 @@ process (assumed: trusted code).
   - I11 The tab and the blocking hooks run only on single sites. Enforced:
     `es_optimizer_users_available`.
   - I12 Only blocked Subscriber or Customer accounts without content, other
-    than the acting user, are deleted, each checked again just before.
-    Enforced: `es_optimizer_users_check`, `es_optimizer_users_apply_one`.
+    than the acting user, are deleted, each checked again just before. Content
+    is looked up for groups of at most 50 accounts, and a failed look-up counts
+    as content. Enforced: `es_optimizer_users_check`,
+    `es_optimizer_users_with_content`, `es_optimizer_users_apply_one`.
   - I21 Blocking signs the user out everywhere, and any later request that
     identifies a blocked user is refused and its sessions ended. Enforced:
     `es_optimizer_users_apply_one`, `es_optimizer_users_filter_current_user`
@@ -196,11 +198,15 @@ process (assumed: trusted code).
 ### S6 Coupon removal job
 
 - paths: `includes/coupons.php`
-- reached by: P4 (starts the job); WP-Cron runs it
+- reached by: P4 (starts the job, and can run a batch); Action Scheduler or
+  WP-Cron runs the batches
 - input: the stored filter and the ID of the user who started it
 - invariants:
   - I16 Each coupon is checked again (unusable, and removable by the stored
     user) just before removal. Enforced: `es_optimizer_coupons_check`.
+  - I22 A removal that was stopped or replaced while a batch ran stays so: the
+    batch does not save over it or schedule another. Enforced:
+    `es_optimizer_coupons_store_progress`.
 - sinks: `WC_Coupon::delete` (Trash or permanent) in
   `es_optimizer_coupons_remove_one`
 
