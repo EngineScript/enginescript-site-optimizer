@@ -21,6 +21,7 @@ function reset() {
 		foreach ($wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type = 'shop_coupon' AND post_title LIKE 'e2e-%'") as $id) { wp_delete_post((int) $id, true); }
 		if (function_exists('es_optimizer_coupons_unschedule')) { es_optimizer_coupons_unschedule(); }
 		delete_option('es_optimizer_coupons_job');
+		delete_option('es_optimizer_coupons_job_ids');
 		delete_option('es_optimizer_coupons_lock');
 		delete_option('es_test_hold_queue');
 		echo wp_json_encode(true);
@@ -304,7 +305,7 @@ async function monthFilters( { e, page } ) {
 	}
 	const s = statuses();
 	check( e, 'removing all with the month filter deletes only the old one', ! ( 'e2e-ord-old' in s ) && s[ 'e2e-ord-new' ] === 'publish' && s[ 'e2e-future' ] === 'publish', s );
-	php( `delete_option('es_optimizer_coupons_job'); es_optimizer_coupons_unschedule(); echo wp_json_encode(true);` );
+	php( `delete_option('es_optimizer_coupons_job'); delete_option('es_optimizer_coupons_job_ids'); es_optimizer_coupons_unschedule(); echo wp_json_encode(true);` );
 }
 
 // 9. Without WooCommerce there is no tab, and its address shows the settings.

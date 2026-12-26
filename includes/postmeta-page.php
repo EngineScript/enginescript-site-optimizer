@@ -454,7 +454,7 @@ function es_optimizer_meta_get_check_message( string $check, int $undone ): stri
 		'ok' => __( 'The home page, the newest post of this type, the dashboard, and the "Add New" screen still load.', 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of keys. */
 		'failed' => sprintf( _n( 'After the change, a page answered with a server error, so the change was undone: %d key can be added again.', 'After the change, a page answered with a server error, so the change was undone: %d keys can be added again.', $undone, 'enginescript-site-optimizer' ), $undone ),
-		'unchecked' => __( 'The site could not be checked after the change, because it did not answer a request from itself. Add a new post of this type and save it to check it yourself.', 'enginescript-site-optimizer' ),
+		'unchecked' => __( 'The site could not be checked after the change, because it did not answer a request from itself, or its certificate could not be verified. Add a new post of this type and save it to check it yourself.', 'enginescript-site-optimizer' ),
 		default => '',
 	};
 }
@@ -1043,7 +1043,7 @@ function es_optimizer_meta_render_row( array $row, int $index, string $current_l
 	es_optimizer_meta_render_checkbox_cell( $row['key'], $index, 'blocked' === $current_list ? $row['blocked'] : ! $locked && ! $row['blocked'] );
 	printf(
 		'<td class="column-key"><code>%1$s</code>%2$s</td><td class="column-posts">%3$s</td><td class="column-empty">%4$s</td><td class="column-size">%5$s</td><td class="column-owner">%6$s%7$s</td><td class="column-recorded">%8$s</td><td class="column-status">%9$s</td></tr>',
-		esc_html( $row['key'] ),
+		esc_textarea( $row['key'] ),
 		is_protected_meta( $row['key'], 'post' ) ? ' <span class="description">' . esc_html__( '(hidden)', 'enginescript-site-optimizer' ) . '</span>' : '',
 		esc_html( es_optimizer_meta_share_label( $row['posts'], $total ) ),
 		esc_html( number_format_i18n( $row['empty'] ) ),
@@ -1074,13 +1074,14 @@ function es_optimizer_meta_render_checkbox_cell( string $key, int $index, bool $
 	}
 
 	$field_id = 'es-optimizer-meta-' . $index;
+	// esc_attr() and esc_html() leave an entity in the key as it is, and the form would then submit another key.
 	?>
 	<th scope="row" class="check-column">
-		<input id="<?php echo esc_attr( $field_id ); ?>" type="checkbox" name="meta_keys[]" value="<?php echo esc_attr( $key ); ?>" />
+		<input id="<?php echo esc_attr( $field_id ); ?>" type="checkbox" name="meta_keys[]" value="<?php echo esc_textarea( $key ); ?>" />
 		<label for="<?php echo esc_attr( $field_id ); ?>"><span class="screen-reader-text">
 			<?php
 			/* translators: %s: Meta key. */
-			echo esc_html( sprintf( __( 'Select meta key %s', 'enginescript-site-optimizer' ), $key ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
+			echo esc_textarea( sprintf( __( 'Select meta key %s', 'enginescript-site-optimizer' ), $key ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 			?>
 		</span></label>
 	</th>

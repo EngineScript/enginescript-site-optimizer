@@ -144,6 +144,10 @@ function es_optimizer_autoload_check_site(): string {
 /**
  * Request pages of this site, as a visitor and as the current administrator, and report whether any fails.
  *
+ * The login cookies must reach only this site. A request that carries them therefore verifies the
+ * site's certificate, unless the https_local_ssl_verify filter turns that off, and follows no
+ * redirect: WordPress would send them on to wherever it points. A dashboard that redirects has loaded.
+ *
  * @since 2.5.0
  * @param array<int, string> $front  Front-end addresses, requested without cookies and past the page cache.
  * @param array<int, string> $admin  Dashboard addresses, requested with the administrator's login cookies.
@@ -164,8 +168,15 @@ function es_optimizer_autoload_check_pages( array $front, array $admin ): string
 		$requests[] = [ add_query_arg( 'es-optimizer-check', (string) time(), $url ), $base ];
 	}
 
+	$signed_in = [
+		'redirection' => 0,
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's filter for requests to the site itself.
+		'sslverify'   => (bool) apply_filters( 'https_local_ssl_verify', true ),
+		'cookies'     => es_optimizer_autoload_auth_cookies(),
+	];
+
 	foreach ( $admin as $url ) {
-		$requests[] = [ $url, $base + [ 'cookies' => es_optimizer_autoload_auth_cookies() ] ];
+		$requests[] = [ $url, $signed_in + $base ];
 	}
 
 	$status = 'ok';
@@ -432,7 +443,7 @@ function es_optimizer_autoload_get_check_message( string $check, int $undone ): 
 		'ok' => __( 'The home page and the dashboard still load.', 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of options. */
 		'failed' => sprintf( _n( 'After the change, the home page or the dashboard answered with a server error, so the change was undone: %d option is loaded on every page again.', 'After the change, the home page or the dashboard answered with a server error, so the change was undone: %d options are loaded on every page again.', $undone, 'enginescript-site-optimizer' ), $undone ),
-		'unchecked' => __( 'The site could not be checked after the change, because it did not answer a request from itself. Open the home page and the dashboard to check them yourself.', 'enginescript-site-optimizer' ),
+		'unchecked' => __( 'The site could not be checked after the change, because it did not answer a request from itself, or its certificate could not be verified. Open the home page and the dashboard to check them yourself.', 'enginescript-site-optimizer' ),
 		default => '',
 	};
 }
@@ -700,11 +711,11 @@ function es_optimizer_autoload_render_checkbox_cell( string $name, int $index ):
 	$field_id = 'es-optimizer-option-' . $index;
 	?>
 	<th scope="row" class="check-column">
-		<input id="<?php echo esc_attr( $field_id ); ?>" type="checkbox" name="option_names[]" value="<?php echo esc_attr( $name ); ?>" />
+		<input id="<?php echo esc_attr( $field_id ); ?>" type="checkbox" name="option_names[]" value="<?php echo esc_textarea( $name ); ?>" />
 		<label for="<?php echo esc_attr( $field_id ); ?>"><span class="screen-reader-text">
 			<?php
 			/* translators: %s: Option name. */
-			echo esc_html( sprintf( __( 'Select %s', 'enginescript-site-optimizer' ), $name ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
+			echo esc_textarea( sprintf( __( 'Select %s', 'enginescript-site-optimizer' ), $name ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 			?>
 		</span></label>
 	</th>
@@ -828,7 +839,7 @@ function es_optimizer_autoload_render_loaded_row( array $row, int $index, array 
 	es_optimizer_autoload_render_switch_off_cell( $row['name'], $index, $checked );
 	printf(
 		'<td class="column-name"><code>%1$s</code>%2$s</td><td class="column-size">%3$s</td><td class="column-autoload">%4$s</td>',
-		esc_html( $row['name'] ),
+		esc_textarea( $row['name'] ),
 		'' !== $note ? ' <span class="description">' . esc_html( $note ) . '</span>' : '',
 		esc_html( es_optimizer_autoload_format_bytes( $row['bytes'] ) ),
 		esc_html( $row['autoload'] )
@@ -1078,7 +1089,7 @@ function es_optimizer_autoload_render_changed_table(): void {
 		es_optimizer_autoload_render_checkbox_cell( $row['name'], $index );
 		printf(
 			'<td class="column-name"><code>%1$s</code></td><td class="column-size">%2$s</td><td class="column-previous">%3$s</td><td class="column-state">%4$s</td><td class="column-time">%5$s</td></tr>',
-			esc_html( $row['name'] ),
+			esc_textarea( $row['name'] ),
 			esc_html( es_optimizer_autoload_format_bytes( $row['bytes'] ) ),
 			esc_html( $row['previous'] ),
 			esc_html( es_optimizer_autoload_get_state_label( $row['state'] ) ),

@@ -17,7 +17,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 function es_optimizer_init_plugin(): void {
 	es_optimizer_meta_init();
 	es_optimizer_coupons_init();
-	es_optimizer_users_init();
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
 }
@@ -91,6 +90,10 @@ add_action( 'plugins_loaded', 'es_optimizer_init_plugin' );
 // A usage recording starts as soon as this file loads, not on plugins_loaded: plugins read options
 // while they load and early in plugins_loaded, and those reads count too.
 es_optimizer_autoload_init_recording();
+
+// Another plugin may ask who the current user is early in plugins_loaded, and WordPress keeps the
+// answer for the request, so the hooks that refuse blocked users are added when the plugin loads.
+es_optimizer_users_init();
 
 // Jetpack reads its promotion filters during plugins_loaded, before init, so they are added when the plugin loads.
 es_optimizer_disable_jetpack_ads();

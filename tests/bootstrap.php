@@ -540,7 +540,8 @@ if ( ! function_exists( 'esc_html' ) ) {
 	 * @return string Escaped text.
 	 */
 	function esc_html( string $text ): string {
-		return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' );
+		// Like WordPress: an entity that is already in the text stays as it is.
+		return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8', false );
 	}
 }
 
@@ -710,7 +711,8 @@ if ( ! function_exists( 'esc_attr' ) ) {
 	 * @return string Escaped text.
 	 */
 	function esc_attr( string $text ): string {
-		return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' );
+		// Like WordPress: an entity that is already in the text stays as it is.
+		return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8', false );
 	}
 }
 

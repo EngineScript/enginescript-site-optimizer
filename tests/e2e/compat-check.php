@@ -61,6 +61,13 @@ foreach ( array_keys( $names ) as $name ) {
 }
 delete_option( 'es_s_pctAx' );
 
+// A name with an HTML entity must come back from the form as it is: WordPress's esc_attr() would not encode it again.
+es_optimizer_load_admin_files();
+ob_start();
+es_optimizer_meta_render_checkbox_cell( '&#95;es_s_entity', 1, true );
+es_optimizer_autoload_render_checkbox_cell( '&#95;es_s_entity', 1 );
+$check( 'names with an HTML entity are submitted unchanged', 2 === substr_count( (string) ob_get_clean(), 'value="&amp;#95;es_s_entity"' ) );
+
 // ---------- Post meta ----------
 $a = wp_insert_post( [ 'post_title' => 'A', 'post_status' => 'publish', 'post_type' => 'post' ] );
 $b = wp_insert_post( [ 'post_title' => 'B', 'post_status' => 'publish', 'post_type' => 'post' ] );
@@ -161,8 +168,8 @@ if ( ! es_optimizer_coupons_available() ) {
 	$check( 'coupons: a coupon used by several customers is listed once', 1 === count( array_keys( $ids( es_optimizer_coupons_find( $filter(), 500 ) ), $full, true ) ) );
 	$check( 'coupons: one-time filter', [ $decoy, $wild, $draft, $one_used ] === $mine( $ids( es_optimizer_coupons_find( $filter( [ 'one_time' => true ] ), 500 ) ) ) );
 	$check( 'coupons: search escapes LIKE wildcards', [ $wild ] === $ids( es_optimizer_coupons_find( $filter( [ 'search' => '50%_' ] ), 500 ) ) );
-	$check( 'coupons: ceiling', [ $one_used ] === $mine( es_optimizer_coupons_find_ids( $filter(), 500, $one_used ) ?? [] ) );
-	$check( 'coupons: the batches find the same coupons as the list', $ids( es_optimizer_coupons_find( $filter(), 500 ) ) === es_optimizer_coupons_find_ids( $filter(), 500 ) );
+	$check( 'coupons: only among the given IDs', [ $one_used ] === es_optimizer_coupons_find_ids( $filter(), [ $one_used ] ) );
+	$check( 'coupons: the batches find the same coupons as the list', $ids( es_optimizer_coupons_find( $filter(), 500 ) ) === es_optimizer_coupons_find_ids( $filter() ) );
 	$check( 'coupons: count matches the list', count( $ids( es_optimizer_coupons_find( $filter(), 500 ) ) ) === es_optimizer_coupons_count( $filter() ) );
 
 	// Expired coupons are listed too, and the filters narrow by expiry, by the newest order, by code, and by creator.
@@ -208,7 +215,7 @@ if ( ! es_optimizer_coupons_available() ) {
 	$check( 'coupons: expired more than 12 months ago', [ $exp_old ] === $t( [ 'expired' => 12 ] ), $t( [ 'expired' => 12 ] ) );
 	$check( 'coupons: never used', [ $exp_old ] === $t( [ 'never_used' => true ] ), $t( [ 'never_used' => true ] ) );
 	$check( 'coupons: last order over 6 months ago counts the newest order and leaves out undated use', [ $old_order ] === $t( [ 'last_used' => 6 ] ), $t( [ 'last_used' => 6 ] ) );
-	$check( 'coupons: the batches apply the last order filter too', [ $old_order ] === es_optimizer_coupons_find_ids( $filter( [ 'last_used' => 6, 'search' => 'es-t-' ] ), 500 ) );
+	$check( 'coupons: the batches apply the last order filter too', [ $old_order ] === es_optimizer_coupons_find_ids( $filter( [ 'last_used' => 6, 'search' => 'es-t-' ] ) ) );
 	$check( 'coupons: last order over 24 months ago finds none', [] === $t( [ 'last_used' => 24 ] ), $t( [ 'last_used' => 24 ] ) );
 	$check( 'coupons: code prefix', [ $exp_recent, $exp_old ] === $t( [ 'prefix' => 'es-t-exp' ] ) && [] === $ids( es_optimizer_coupons_find( $filter( [ 'prefix' => 't-exp' ] ), 500 ) ) );
 	$check( 'coupons: created by', [ $undated ] === $ids( es_optimizer_coupons_find( $filter( [ 'author' => $generator ] ), 500 ) ) && 'es-t-generator' === ( es_optimizer_coupons_authors()[ $generator ] ?? '' ) );
@@ -260,7 +267,10 @@ if ( ! es_optimizer_coupons_available() ) {
 	// Delete all: the job takes the coupons that match at its start, and nothing used up later.
 	$start = es_optimizer_coupons_start_job( 'trash', $filter( [ 'search' => 'es-s-' ] ), $admin );
 	$late  = $coupon( 'es-s-late', 1, 1 );
+	// An older coupon is used up after the start as well.
+	update_post_meta( $unused, 'usage_count', 1 );
 	$check( 'coupons job: starts', 'job_started' === $start, $start );
+	$check( 'coupons job: the list is not autoloaded', in_array( $flag( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION ), [ 'off', 'no' ], true ), $flag( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION ) );
 	$check( 'coupons job: not autoloaded', in_array( $flag( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ), [ 'off', 'no' ], true ), $flag( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ) );
 	$check( 'coupons job: scheduled through Action Scheduler', false !== as_next_scheduled_action( ES_SITE_OPTIMIZER_COUPONS_HOOK ) );
 	$job = null;
@@ -269,7 +279,8 @@ if ( ! es_optimizer_coupons_available() ) {
 	}
 	$check( 'coupons job: finished', 'finished' === ( $job['state'] ?? '' ), $job );
 	$check( 'coupons job: trashed every match', 4 === ( $job['done'] ?? 0 ) && 'trash' === $status( $over ) && 'trash' === $status( $draft ) && 'trash' === $status( $wild ) && 'trash' === $status( $decoy ), $job );
-	$check( 'coupons job: a coupon used up after the start is left alone', 'publish' === $status( $late ) );
+	$check( 'coupons job: coupons used up after the start are left alone, newer or older', 'publish' === $status( $late ) && 'publish' === $status( $unused ) );
+	$check( 'coupons job: the list is deleted at the end', null === $flag( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION ) );
 	$check( 'coupons job: coupons that are not used up are left alone', 'publish' === $status( $unused ) && 'publish' === $status( $part ) && 'publish' === $status( $unlimited ) && 'publish' === $status( $raised ) );
 	$check( 'coupons job: lock released', null === $flag( ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION ) );
 
@@ -421,6 +432,7 @@ if ( ! es_optimizer_users_available() ) {
 	$check( 'users: block', [ $bot_disposable ] === es_optimizer_users_apply( 'block', [ $bot_disposable ] )['changed'] );
 	$check( 'users: blocking ends the user\'s sessions', [] === WP_Session_Tokens::get_instance( $bot_disposable )->get_all() );
 	$check( 'users: a blocked user cannot log in', is_wp_error( wp_authenticate( 'es-u-bot1', 'es-test-pass-es-u-bot1' ) ) );
+	$check( 'users: a blocked user is refused when a plugin finds it by its ID, as a number or as text', false === apply_filters( 'determine_current_user', $bot_disposable ) && false === apply_filters( 'determine_current_user', (string) $bot_disposable ) );
 	$check( 'users: a blocked user cannot reset its password', false === apply_filters( 'allow_password_reset', true, $bot_disposable ) );
 	$check( 'users: a blocked user cannot use application passwords', false === wp_is_application_passwords_available_for_user( get_userdata( $bot_disposable ) ) );
 	$check( 'users: unblock', [ $bot_disposable ] === es_optimizer_users_apply( 'unblock', [ $bot_disposable ] )['changed'] && get_userdata( $bot_disposable )->ID === wp_authenticate( 'es-u-bot1', 'es-test-pass-es-u-bot1' )->ID );

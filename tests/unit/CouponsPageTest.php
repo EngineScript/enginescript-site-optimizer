@@ -41,7 +41,7 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 	 * @return void
 	 */
 	private function forget_job(): void {
-		unset( $GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ], $GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION ] );
+		unset( $GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ], $GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION ], $GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION ] );
 	}
 
 	/**
@@ -99,6 +99,10 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 	 * @return void
 	 */
 	private function store_job( array $values = array() ): void {
+		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION ] = array(
+			'started' => 1700000000,
+			'ids'     => implode( ',', range( 250, 1 ) ),
+		);
 		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ] = array_merge(
 			array(
 				'mode'     => 'trash',
@@ -283,6 +287,7 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( 12, $job['filter']['expired'] ?? null );
 		$this->assertSame( 2, $job['user'] ?? null );
 		$this->assertSame( 44, $job['ceiling'] ?? null );
+		$this->assertSame( 1, $job['total'] ?? null );
 	}
 
 	public function test_results_are_read_back_into_notices(): void {

@@ -133,11 +133,14 @@ function es_optimizer_users_filter_authenticate( mixed $user ): mixed {
  * @return mixed False for a blocked user, else the incoming value.
  */
 function es_optimizer_users_filter_current_user( mixed $user_id ): mixed {
-	if ( ! is_int( $user_id ) || ! es_optimizer_users_is_blocked( $user_id ) ) {
+	// Another plugin's filter may give the ID as text, as the database returns it.
+	$found = es_optimizer_autoload_to_int( $user_id );
+
+	if ( ! es_optimizer_users_is_blocked( $found ) ) {
 		return $user_id;
 	}
 
-	WP_Session_Tokens::get_instance( $user_id )->destroy_all();
+	WP_Session_Tokens::get_instance( $found )->destroy_all();
 
 	return false;
 }
@@ -462,8 +465,8 @@ function es_optimizer_users_signals( array $user, array $context ): array {
 	$common  = es_optimizer_users_domain_in( $domain, $context['providers'] );
 	$abused  = ! $common && in_array( $tld, es_optimizer_users_abused_tlds(), true );
 	$signals = [
-		'disposable'         => es_optimizer_users_domain_in( $domain, $context['disposable'] ),
-		'no_mail'            => false === ( $context['mail'][ $domain ] ?? true ),
+		'disposable'         => ! $common && es_optimizer_users_domain_in( $domain, $context['disposable'] ),
+		'no_mail'            => ! $common && false === ( $context['mail'][ $domain ] ?? true ),
 		'abused_tld'         => $abused,
 		'uncommon_tld'       => ! $common && ! $abused && 2 !== strlen( $tld ) && ! in_array( $tld, es_optimizer_users_common_tlds(), true ),
 		'uncommon_provider'  => ! $common,
@@ -512,14 +515,18 @@ function es_optimizer_users_has_listable_role( mixed $capabilities ): bool {
 /**
  * Check whether a table exists.
  *
+ * Some database servers store table names in lower case, whatever the case of the prefix.
+ *
  * @since 2.6.0
  * @param wpdb   $database WordPress database.
  * @param string $table    Table name.
- * @return bool Whether it exists.
+ * @return bool|null Whether it exists, or null when the query failed.
  */
-function es_optimizer_users_table_exists( wpdb $database, string $table ): bool {
+function es_optimizer_users_table_exists( wpdb $database, string $table ): ?bool {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A schema check.
-	return $table === $database->get_var( (string) $database->prepare( 'SHOW TABLES LIKE %s', $database->esc_like( $table ) ) );
+	$found = $database->get_var( (string) $database->prepare( 'SHOW TABLES LIKE %s', $database->esc_like( $table ) ) );
+
+	return '' === $database->last_error ? 0 === strcasecmp( $table, es_optimizer_autoload_to_string( $found ) ) : null;
 }
 
 /**
@@ -533,9 +540,9 @@ function es_optimizer_users_table_exists( wpdb $database, string $table ): bool 
  * Each query selects a user_id column; the expression behind that column narrows it to some
  * users for the check before a change.
  *
- * @return array<int, array{0: literal-string, 1: array<int, string>, 2: literal-string}> Queries built from fixed text, their values, and the expression that gives the user ID.
+ * @return array<int, array{0: literal-string, 1: array<int, string>, 2: literal-string}>|null Queries built from fixed text, their values, and the expression that gives the user ID; null when a table could not be looked up.
  */
-function es_optimizer_users_content_queries( wpdb $database ): array {
+function es_optimizer_users_content_queries( wpdb $database ): ?array {
 	$queries = [
 		[ 'SELECT DISTINCT post_author AS user_id FROM %i WHERE post_author > 0', [ $database->posts ], 'post_author' ],
 		[ 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0', [ $database->comments ], 'user_id' ],
@@ -545,13 +552,21 @@ function es_optimizer_users_content_queries( wpdb $database ): array {
 	];
 	$orders  = $database->prefix . 'wc_orders';
 	$sensei  = $database->prefix . 'sensei_lms_progress';
+	$tables  = [
+		[ 'SELECT DISTINCT customer_id AS user_id FROM %i WHERE customer_id > 0', [ $orders ], 'customer_id' ],
+		[ 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0', [ $sensei ], 'user_id' ],
+	];
 
-	if ( es_optimizer_users_table_exists( $database, $orders ) ) {
-		$queries[] = [ 'SELECT DISTINCT customer_id AS user_id FROM %i WHERE customer_id > 0', [ $orders ], 'customer_id' ];
-	}
+	foreach ( $tables as $query ) {
+		$exists = es_optimizer_users_table_exists( $database, $query[1][0] );
 
-	if ( es_optimizer_users_table_exists( $database, $sensei ) ) {
-		$queries[] = [ 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0', [ $sensei ], 'user_id' ];
+		if ( null === $exists ) {
+			return null;
+		}
+
+		if ( $exists ) {
+			$queries[] = $query;
+		}
 	}
 
 	return $queries;
@@ -567,13 +582,15 @@ function es_optimizer_users_content_queries( wpdb $database ): array {
 function es_optimizer_users_with_content( array $ids = [] ): ?array {
 	$database = es_optimizer_autoload_db();
 
-	if ( null === $database ) {
+	$queries = null === $database ? null : es_optimizer_users_content_queries( $database );
+
+	if ( null === $database || null === $queries ) {
 		return null;
 	}
 
 	$users = [];
 
-	foreach ( es_optimizer_users_content_queries( $database ) as [ $query, $args, $column ] ) {
+	foreach ( $queries as [ $query, $args, $column ] ) {
 		if ( [] !== $ids ) {
 			$query .= ' AND ' . $column . ' IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')';
 			$args   = array_merge( $args, $ids );

@@ -207,7 +207,9 @@ final class UsersTest extends EsOptimizerTestCase {
 				'burst_domains' => array( 'swarm.example|2026-05-01 10' => true ),
 			)
 		);
-		$signals = fn ( string $email ): array => es_optimizer_users_signals( $this->user( $email ), $context );
+		$signals = function ( string $email ) use ( &$context ): array {
+			return es_optimizer_users_signals( $this->user( $email ), $context );
+		};
 
 		$this->assertSame( array(), $signals( 'jane@gmail.com' ), 'A common provider shows nothing.' );
 		$this->assertSame( array(), $signals( 'jane@site.example' ), 'Nor does the site\'s own domain.' );
@@ -219,6 +221,16 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'no_mail', 'uncommon_tld', 'uncommon_provider' ), $signals( 'jane@dead.example' ), 'A cached failed check.' );
 		$this->assertSame( array( 'uncommon_tld', 'uncommon_provider', 'domain_burst' ), $signals( 'jane@swarm.example' ) );
 		$this->assertSame( array( 'random_address' ), $signals( 'xk7qpl3928@gmail.com' ) );
+
+		$context = $this->context(
+			array(
+				'disposable' => array_fill_keys( array( 'gmail.com', 'site.example', 'co.uk' ), true ),
+				'mail'       => array( 'site.example' => false ),
+			)
+		);
+		foreach ( array( 'jane@gmail.com', 'jane@site.example', 'jane@yahoo.co.uk' ) as $email ) {
+			$this->assertSame( array(), $signals( $email ), $email . ': a wrong entry in the list flags nobody at a common or normal domain.' );
+		}
 	}
 
 	public function test_a_burst_of_gmail_sign_ups_is_not_a_domain_burst(): void {
@@ -296,7 +308,11 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertSame( 8, es_optimizer_users_filter_current_user( 8 ) );
 		$this->assertFalse( es_optimizer_users_filter_current_user( false ), 'No user found stays no user.' );
 		$this->assertSame( 0, es_optimizer_users_filter_current_user( 0 ) );
+		$this->assertSame( '8', es_optimizer_users_filter_current_user( '8' ), 'An ID given as text passes through unchanged.' );
 		$this->assertSame( array( 7 ), $GLOBALS['es_optimizer_test']['sessions_destroyed'] ?? array(), 'Only the blocked user is signed out.' );
+
+		$this->assertFalse( es_optimizer_users_filter_current_user( '7' ), 'Another plugin may find the user as text, as the database returns it.' );
+		$this->assertSame( array( 7, 7 ), $GLOBALS['es_optimizer_test']['sessions_destroyed'] ?? array() );
 	}
 
 	public function test_init_hooks_the_block_on_single_sites(): void {
@@ -326,6 +342,29 @@ final class UsersTest extends EsOptimizerTestCase {
 
 		$database->var_for = static fn (): string => '';
 		$this->assertCount( 5, es_optimizer_users_content_queries( $database ), 'Tables that do not exist are not read.' );
+
+		$database->prefix  = 'WP_';
+		$database->var_for = static fn ( string $sql ): string => str_contains( $sql, 'orders' ) ? 'wp_wc_orders' : '';
+		$this->assertCount( 6, es_optimizer_users_content_queries( $database ), 'A server may store table names in lower case.' );
+	}
+
+	public function test_a_failed_table_look_up_counts_as_content(): void {
+		$database          = $this->database( array( $this->row( 2, 'bot@mailinator.com' ) ) );
+		$database->var_for = static function () use ( $database ): ?string {
+			$database->last_error = 'Lost connection';
+
+			return null;
+		};
+		// The next query works, and WordPress then forgets the error.
+		$database->col_for = static function () use ( $database ): array {
+			$database->last_error = '';
+
+			return array();
+		};
+
+		$this->assertNull( es_optimizer_users_content_queries( $database ) );
+		$this->assertNull( es_optimizer_users_with_content( array( 2 ) ) );
+		$this->assertFalse( es_optimizer_users_scan() );
 	}
 
 	public function test_the_scan_passes_over_other_roles_content_and_real_users(): void {

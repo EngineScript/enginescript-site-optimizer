@@ -666,7 +666,8 @@ function es_optimizer_autoload_switch_off( mixed $names ): array {
 
 	foreach ( array_keys( $candidates ) as $name ) {
 		if ( true === ( $changes[ $name ] ?? false ) ) {
-			$result['changed'][] = $name;
+			// PHP turns a numeric name into an integer when it is an array key.
+			$result['changed'][] = (string) $name;
 			continue;
 		}
 
@@ -691,7 +692,7 @@ function es_optimizer_autoload_switch_off( mixed $names ): array {
  * @param array<int, string>                                              $names  Requested names.
  * @param array<array-key, array{autoload: string, bytes: int}>           $stored Stored flags by name.
  * @param array{changed: array<int, string>, skipped: array<string, int>} $result Result, updated with the reasons for skipping.
- * @return array<string, string> Current flag by name.
+ * @return array<array-key, string> Current flag by name.
  */
 function es_optimizer_autoload_get_switch_off_candidates( array $names, array $stored, array &$result ): array {
 	$loading    = es_optimizer_autoload_get_loading_flags();

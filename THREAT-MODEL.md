@@ -142,8 +142,9 @@ process (assumed: trusted code).
     `es_optimizer_meta_process_request`,
     `es_optimizer_coupons_process_request`,
     `es_optimizer_users_process_request`.
-  - I6 The Users tab also requires `list_users`, and each user action checks
-    `edit_user` or `delete_user` for that user. Enforced:
+  - I6 The Users tab also requires `list_users`, to show it as well as to act
+    in it, and each user action checks `edit_user` or `delete_user` for that
+    user. Enforced: `includes/admin.php` `es_optimizer_get_extra_tabs`,
     `includes/users-page.php` `es_optimizer_users_process_request`,
     `includes/users.php` `es_optimizer_users_check`.
   - I7 The code search runs only with a valid `es_find` nonce. Enforced:
@@ -170,13 +171,15 @@ process (assumed: trusted code).
     `es_optimizer_users_available`.
   - I12 Only blocked Subscriber or Customer accounts without content, other
     than the acting user, are deleted, each checked again just before. Content
-    is looked up for groups of at most 50 accounts, and a failed look-up counts
-    as content. Enforced: `es_optimizer_users_check`,
+    is looked up for groups of at most 50 accounts, and a failed look-up,
+    also of whether a table exists, counts as content. Enforced: `es_optimizer_users_check`,
     `es_optimizer_users_with_content`, `es_optimizer_users_apply_one`.
   - I21 Blocking signs the user out everywhere, and any later request that
-    identifies a blocked user is refused and its sessions ended. Enforced:
-    `es_optimizer_users_apply_one`, `es_optimizer_users_filter_current_user`
-    (`determine_current_user`, priority `PHP_INT_MAX`).
+    identifies a blocked user, by a number or by text, is refused and its
+    sessions ended. The filters are added when the plugin loads, before
+    `plugins_loaded`. Enforced: `es_optimizer_users_apply_one`,
+    `es_optimizer_users_filter_current_user` (`determine_current_user`,
+    priority `PHP_INT_MAX`), `includes/bootstrap.php`.
 - sinks: `wp_delete_user`, user meta, `checkdnsrr` on user-supplied domains
 
 ### S5 Recording and blocking hooks on every request
@@ -207,6 +210,9 @@ process (assumed: trusted code).
   - I22 A removal that was stopped or replaced while a batch ran stays so: the
     batch does not save over it or schedule another. Enforced:
     `es_optimizer_coupons_store_progress`.
+  - I23 A removal takes only coupons that matched when it started: their IDs
+    are stored then, and a job without its own list stops. Enforced:
+    `es_optimizer_coupons_start_job`, `es_optimizer_coupons_get_job_ids`.
 - sinks: `WC_Coupon::delete` (Trash or permanent) in
   `es_optimizer_coupons_remove_one`
 
@@ -218,8 +224,10 @@ process (assumed: trusted code).
 - invariants:
   - I17 Core options that WordPress needs are locked and never switched off.
     Enforced: `es_optimizer_autoload_is_locked`.
-  - I18 The administrator's login cookies go only to `admin_url()`; the
-    front-end check sends none. Enforced:
+  - I18 The administrator's login cookies go only to dashboard addresses of
+    this site: a request that carries them verifies the certificate, unless
+    the owner's `https_local_ssl_verify` filter turns that off, and follows no
+    redirect. The front-end check sends none. Enforced:
     `es_optimizer_autoload_check_pages`.
 - sinks: the `autoload` column of `wp_options`, loopback HTTP requests
 
@@ -242,15 +250,17 @@ process (assumed: trusted code).
 - input: pull request content, the downloaded domain list
 - invariants:
   - I20 The fetched list is checked before it replaces
-    `includes/data/disposable-domains.txt`, and the change lands only through
-    a pull request. Enforced: `.github/scripts/check-disposable-domains.py`,
+    `includes/data/disposable-domains.txt`: it may name no common mail
+    provider and no domain one belongs to. The change lands only through a
+    pull request. Enforced: `.github/scripts/check-disposable-domains.py`,
     `.github/workflows/disposable-domains.yml`.
 - sinks: the shipped domain list, release archives
 
 ## Global invariants
 
 - G1 Every admin output escapes for its context (`esc_html`, `esc_attr`,
-  `esc_url`). Enforced: each `*-page.php` render function.
+  `esc_url`; `esc_textarea` for option names and meta keys, whose entities
+  must stay as they are). Enforced: each `*-page.php` render function.
 - G2 Database queries with variable parts use `$wpdb->prepare`. Enforced:
   `includes/coupons.php` `es_optimizer_coupons_where`, `includes/users.php`,
   `includes/postmeta.php`, `includes/autoload.php`.
