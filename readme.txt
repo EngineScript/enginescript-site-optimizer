@@ -3,7 +3,7 @@ Contributors: enginescript
 Tags: optimization, performance, cleanup
 Requires at least: 7.0
 Tested up to: 7.2
-Stable tag: 2.3.0
+Stable tag: 2.7.0
 Requires PHP: 8.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -119,7 +119,7 @@ No. The option removes WordPress's generator output from the page head and from 
 
 == Changelog ==
 
-= Unreleased =
+= 2.7.0 - 2026-12-26 =
 * Add an Autoloaded Options tab to the Site Optimizer settings page:
   * it lists the options WordPress loads on every page, largest first, with each option's size, its autoload setting, and the plugin or theme it probably belongs to;
   * it stops loading the selected options on every page, and loads them again later with the exact setting each had before;
@@ -388,6 +388,9 @@ No. The option removes WordPress's generator output from the page head and from 
 * Improved documentation and code comments
 
 == Upgrade Notice ==
+
+= 2.7.0 =
+Adds tabs to find and reduce autoloaded options, leftover post meta, used coupons (WooCommerce), and bot accounts (single sites), plus six new settings, all off by default. Deleting the plugin restores switched-off options and unblocks accounts; removed coupons and deleted accounts stay removed.
 
 = 2.3.0 =
 Requires WordPress 7.0 and PHP 8.3. Fixes multisite uninstall under WP-CLI and Jetpack promotion filters, and tightens domain validation. Saved resource hint lists are kept. Removes several unused functions; code that calls them directly must be updated.
