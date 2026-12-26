@@ -66,6 +66,9 @@ cli plugin install woocommerce secure-custom-fields sensei-lms --activate >/dev/
 # WP-CLI commands that load the admin; skip the wizard.
 cli option delete sensei_activation_redirect >/dev/null
 cli option update sensei_suggest_setup_wizard 0 >/dev/null
+# A new site's Action Scheduler runs in a transitional mode that ignores "unique" until its
+# migration ends; established sites have finished it.
+cli option update action_scheduler_migration_status complete >/dev/null
 # WooCommerce's first activation starts background requests that save the plugin list again;
 # let them finish, so they cannot drop a plugin activated after them.
 sleep 10

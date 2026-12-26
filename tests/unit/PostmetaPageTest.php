@@ -332,6 +332,20 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * A key or option name with an HTML entity is shown, and submitted, as it is.
+	 *
+	 * @return void
+	 */
+	public function test_names_with_entities_are_submitted_unchanged(): void {
+		foreach ( array( 'es_optimizer_meta_render_checkbox_cell', 'es_optimizer_autoload_render_checkbox_cell' ) as $render ) {
+			$html = $this->capture( static fn () => $render( '&#95;layout_data', 1, true ) );
+
+			$this->assertStringContainsString( 'value="&amp;#95;layout_data"', $html, $render );
+			$this->assertSame( 1, substr_count( strip_tags( $html ), '&amp;#95;layout_data' ), $render . ' names it in the label too.' );
+		}
+	}
+
+	/**
 	 * The site check leaves out the newest post when the type has no public pages or no posts, and "Add New" for media.
 	 *
 	 * @return void

@@ -574,7 +574,8 @@ function es_optimizer_get_extra_tabs(): array {
 		$tabs['coupons'] = [ es_optimizer_coupons_page_url(), __( 'Used Coupons', 'enginescript-site-optimizer' ) ];
 	}
 
-	if ( es_optimizer_users_available() ) {
+	// The tab shows names and email addresses, as the Users screen does.
+	if ( es_optimizer_users_available() && current_user_can( 'list_users' ) ) {
 		$tabs['users'] = [ es_optimizer_users_page_url(), __( 'Users', 'enginescript-site-optimizer' ) ];
 	}
 

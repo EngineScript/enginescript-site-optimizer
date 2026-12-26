@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Explain every setting below its control: what it does, its effect on the site, and its performance gain or cost. The explanations replace the one-line descriptions.
 - Name each checkbox for screen readers by its title alone, with the explanation read as its description.
+- Load the code of the settings page and the Plugins screen only in the admin area, not on every request.
 
 ## [2.3.0] - 2026-11-26
 

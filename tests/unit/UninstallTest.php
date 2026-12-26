@@ -127,7 +127,7 @@ final class UninstallTest extends EsOptimizerTestCase {
 		$this->assertFalse( get_option( 'es_optimizer_meta_writes' ) );
 		$this->assertArrayNotHasKey( 'es_optimizer_meta_scan', $GLOBALS['es_optimizer_test']['transients'] );
 		$this->assertFalse( $database->suppressing );
-		$this->assertStringContainsString( 'option_name IN (es_optimizer_options, es_optimizer_autoload_changes, es_optimizer_autoload_recording, es_optimizer_autoload_usage, es_optimizer_meta_blocked, es_optimizer_meta_recording, es_optimizer_meta_writes, es_optimizer_coupons_job, es_optimizer_coupons_lock, es_optimizer_users_scan, es_optimizer_users_mail, es_optimizer_users_allowed)', $database->queries[0], 'One physical read proves every plugin option is gone.' );
+		$this->assertStringContainsString( 'option_name IN (es_optimizer_options, es_optimizer_autoload_changes, es_optimizer_autoload_recording, es_optimizer_autoload_usage, es_optimizer_meta_blocked, es_optimizer_meta_recording, es_optimizer_meta_writes, es_optimizer_coupons_job, es_optimizer_coupons_job_ids, es_optimizer_coupons_lock, es_optimizer_users_scan, es_optimizer_users_mail, es_optimizer_users_allowed)', $database->queries[0], 'One physical read proves every plugin option is gone.' );
 	}
 
 	public function test_single_site_fails_when_the_option_is_still_stored(): void {

@@ -84,6 +84,23 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 		$this->assertArrayNotHasKey( 'cookies', $requests[0][1], 'The home page loads as a visitor.' );
 		$this->assertSame( 'https://site.example/wp-admin/', $requests[1][0] );
 		$this->assertArrayHasKey( 'cookies', $requests[1][1], 'The dashboard loads as the administrator.' );
+		$this->assertTrue( $requests[1][1]['sslverify'], 'The login cookies go only to a server with this site\'s certificate.' );
+		$this->assertSame( 0, $requests[1][1]['redirection'], 'And they follow no redirect to another one.' );
+		$this->assertFalse( $requests[0][1]['sslverify'], 'The home page is requested without cookies, as WordPress requests its own site.' );
+		$this->assertSame( 3, $requests[0][1]['redirection'] );
+	}
+
+	/**
+	 * An option whose name is a number is restored too.
+	 *
+	 * @return void
+	 */
+	public function test_an_option_with_a_numeric_name_is_undone(): void {
+		$this->database( array( array( 'option_name' => '12345', 'autoload' => 'on', 'option_bytes' => 9 ) ) );
+		$GLOBALS['es_optimizer_test']['http'] = static fn (): int => 500;
+
+		$this->assertStringContainsString( 'es_check=failed&es_undone=1', es_optimizer_autoload_switch_off_and_check( array( '12345' ) ) );
+		$this->assertSame( array(), es_optimizer_autoload_get_log() );
 	}
 
 	/**
@@ -297,6 +314,47 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * Long names are searched in several patterns, a pattern that fails proves nothing, and numeric names keep their results.
+	 *
+	 * @return void
+	 */
+	public function test_code_search_with_long_and_numeric_names_and_failing_patterns(): void {
+		$this->folder = sys_get_temp_dir() . '/es-optimizer-long-' . getmypid();
+		$this->write( 'plugins/seo/a.php', "<?php get_option( 'wpseo_titles' ); get_option( '1234567' );" );
+		$sources = array( array( 'type' => 'plugin', 'slug' => 'seo', 'name' => 'SEO', 'active' => true, 'keys' => array(), 'path' => $this->folder . '/plugins/seo' ) );
+
+		// What an author could store: 60 keys of 255 four-byte characters, and 40 with a separator after every letter.
+		$names = array( 'wpseo_titles' );
+		foreach ( range( 100, 159 ) as $number ) {
+			$names[] = $number . str_repeat( '😀', 252 );
+		}
+		foreach ( range( 100, 139 ) as $number ) {
+			$names[] = $number . str_repeat( 'a_', 126 );
+		}
+		$search = es_optimizer_autoload_find_in_code( $names, $sources );
+		$this->assertTrue( $search['complete'], preg_last_error_msg() );
+		$this->assertSame( array( 'plugin:seo' ), $search['results']['wpseo_titles']['found'], 'Long names do not hide the others.' );
+
+		$patterns = es_optimizer_autoload_alternatives( $names, '[\'"]' );
+		$this->assertGreaterThan( 1, count( $patterns ) );
+		foreach ( es_optimizer_autoload_alternatives( array_map( strval( ... ), range( 1000, 9999 ) ), '' ) as $pattern ) {
+			$this->assertSame( 0, preg_match( $pattern, '' ), 'Short names, which take the most room, compile too.' );
+		}
+
+		$this->assertNull( es_optimizer_autoload_matches( array( '/(a)/', '/(?:\D+|<\d+>)*([!?])/' ), str_repeat( 'foobar ', 20000 ) ), 'A match that fails is not "no match".' );
+		$hits = array( 'names' => array(), 'prefixes' => array(), 'parts' => array(), 'checked' => array() );
+		$bad  = array( 'names' => array( '/(?:\D+|<\d+>)*([!?])/' ), 'prefixes' => array(), 'parts' => array() );
+		$this->write( 'plugins/seo/b.php', str_repeat( 'foobar ', 20000 ) );
+		$this->assertFalse( es_optimizer_autoload_search_sources( $sources, $bad, microtime( true ) + 20, $hits ), 'Such a search is not complete.' );
+
+		$this->assertTrue( es_optimizer_autoload_search_and_keep( array( 'wpseo_titles' ), $sources ) );
+		$this->assertTrue( es_optimizer_autoload_search_and_keep( array( '1234567' ), $sources ) );
+		$kept = es_optimizer_autoload_get_code_results( $sources );
+		$this->assertSame( array( 'plugin:seo' ), $kept['1234567']['found'] ?? null, 'A numeric name keeps its own result.' );
+		$this->assertArrayHasKey( 'wpseo_titles', $kept );
+	}
+
+	/**
 	 * A name built at runtime counts as found where code has its longest prefix of two or more words;
 	 * active owners come first; and a name code looks up in the autoloaded options is listed as checked.
 	 * Found on real sites: Google Listings & Ads builds '_wc_gla_' keys, Jetpack and Action Scheduler
@@ -362,7 +420,7 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 		$this->assertSame( array(), $second['results']['gla_unknown_setting']['found'], 'The prefix alone proves nothing.' );
 		$this->assertSame( array( array( 'gla_merchant_', 'id_x' ), array( 'gla_', 'merchant_id_x' ) ), es_optimizer_autoload_splits_of( 'gla_merchant_id_x' ) );
 		$this->assertSame( array( 'b', 'a' ), es_optimizer_autoload_by_frequency( array( 'a', 'b', 'b' ) ) );
-		$this->assertSame( '', es_optimizer_autoload_alternatives( array(), '' ) );
+		$this->assertSame( array(), es_optimizer_autoload_alternatives( array(), '' ) );
 
 		$core = es_optimizer_autoload_get_sources();
 		$this->assertSame( array( 'core', 'wp-includes', 'WordPress' ), array( $core[0]['type'], $core[0]['slug'], $core[0]['name'] ), 'WordPress\'s own code is searched too.' );

@@ -4,7 +4,8 @@
  * Description: Stands in for code that cannot cope without a meta key: while the key
  * "es_test_breaker" is blocked for products, the product "Add New" screen fails with a
  * server error, and the dashboard while the option "es_test_break_dashboard" is set. The
- * post meta and autoload checks must then undo the change.
+ * post meta and autoload checks must then undo the change. While the option
+ * "es_test_hold_queue" is set, Action Scheduler starts no background request.
  */
 
 add_action(
@@ -28,3 +29,5 @@ add_action(
 		}
 	}
 );
+
+add_filter( 'action_scheduler_allow_async_request_runner', static fn ( $allow ) => $allow && ! get_option( 'es_test_hold_queue' ) );

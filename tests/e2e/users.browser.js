@@ -5,7 +5,7 @@
 const crypto = require( 'node:crypto' );
 const fs = require( 'node:fs' );
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, php, submitForm, axe, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, php, submitForm, fillLogin, axe, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=users`;
 // A new random password for the test users of each run.
@@ -146,9 +146,7 @@ async function blockAndLogin( { e, page, context } ) {
 
 	const visitor = await context.browser().newContext();
 	const login = await visitor.newPage();
-	await login.goto( `${ BASE }/wp-login.php` );
-	await login.fill( '#user_login', 'e2e-u-bot1' );
-	await login.fill( '#user_pass', PASSWORD );
+	await fillLogin( login, 'e2e-u-bot1', PASSWORD );
 	// WordPress answers a refused login with the form again and an error box; wait for that box.
 	await login.locator( '#wp-submit' ).click();
 	const error = await login.locator( '#login_error' ).innerText( { timeout: 60000 } ).catch( () => '' );

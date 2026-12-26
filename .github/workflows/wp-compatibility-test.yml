@@ -1980,6 +1980,8 @@ jobs:
               require dirname(__DIR__) . '/enginescript-site-optimizer.php';
           });
           require '/tmp/wordpress-tests-lib/includes/bootstrap.php';
+          // The plugin loads its admin pages only in the admin area; the cases call them directly.
+          es_optimizer_load_admin_files();
           EOF
 
       - name: Create Test File
@@ -3131,6 +3133,26 @@ jobs:
                   $this->assertNull($this->stored_flag('es_optimizer_autoload_changes'));
                   $this->assertSame(0, $this->option_rows());
                   $this->assertArrayHasKey('es_t_u1', wp_load_alloptions());
+              }
+
+              /**
+               * A deleted site leaves the network's list, which the network Plugins screen warns from.
+               *
+               * @since 2.7.0
+               * @return void
+               */
+              public function test_deleted_site_leaves_the_network_list(): void {
+                  $this->require_multisite();
+                  $site = self::factory()->blog->create();
+                  switch_to_blog($site);
+                  $this->option_with_flag('es_t_gone', 'v', 'auto');
+                  es_optimizer_autoload_switch_off(array('es_t_gone'));
+                  restore_current_blog();
+                  $this->assertContains($site, es_optimizer_autoload_get_listed_sites());
+
+                  wp_delete_site($site);
+
+                  $this->assertNotContains($site, es_optimizer_autoload_get_listed_sites());
               }
 
               /**

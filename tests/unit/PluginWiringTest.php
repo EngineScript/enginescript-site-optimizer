@@ -11,22 +11,34 @@
 final class PluginWiringTest extends EsOptimizerTestCase {
 
 	/**
-	 * Loading the plugin file registers the start-up hook and Jetpack's three filters, and nothing else.
+	 * Loading the plugin file registers the start-up hook, the filters that refuse blocked users, and Jetpack's three filters, and nothing else.
 	 *
 	 * Jetpack reads its filters during plugins_loaded, before init, so they must exist when the plugin loads (CR-API-003).
+	 * Another plugin may ask who the user is during plugins_loaded too, and WordPress keeps the answer.
 	 *
 	 * @return void
 	 */
 	public function test_loading_the_plugin_registers_the_start_up_hook_and_the_jetpack_filters(): void {
 		$loaded  = $GLOBALS['es_optimizer_test_load_time'];
 		$jetpack = array( 'jetpack_just_in_time_msgs', 'jetpack_show_promotions', 'jetpack_blaze_enabled' );
+		$blocked = array(
+			'authenticate'                                 => array( 100 => array( array( 'callback' => 'es_optimizer_users_filter_authenticate', 'args' => 1 ) ) ),
+			'determine_current_user'                       => array( PHP_INT_MAX => array( array( 'callback' => 'es_optimizer_users_filter_current_user', 'args' => 1 ) ) ),
+			'allow_password_reset'                         => array( 10 => array( array( 'callback' => 'es_optimizer_users_filter_password_reset', 'args' => 2 ) ) ),
+			'wp_is_application_passwords_available_for_user' => array( 10 => array( array( 'callback' => 'es_optimizer_users_filter_app_passwords', 'args' => 2 ) ) ),
+		);
 
-		$this->assertSame( array_merge( array( 'plugins_loaded' ), $jetpack ), array_keys( $loaded['hooks'] ) );
+		$this->assertSame( array_merge( array( 'plugins_loaded' ), array_keys( $blocked ), $jetpack ), array_keys( $loaded['hooks'] ) );
+		$this->assertSame( $blocked, array_intersect_key( $loaded['hooks'], $blocked ), 'On a single site, blocked users are kept out of logins, sessions, password resets, and application passwords.' );
 		$this->assertSame( array( 10 => array( array( 'callback' => 'es_optimizer_init_plugin', 'args' => 1 ) ) ), $loaded['hooks']['plugins_loaded'] );
 		foreach ( $jetpack as $hook ) {
 			$this->assertSame( array( PHP_INT_MAX => array( array( 'callback' => 'es_optimizer_filter_jetpack_ads', 'args' => 1 ) ) ), $loaded['hooks'][ $hook ], $hook );
 		}
 		$this->assertSame( array(), $loaded['removed'] );
+		foreach ( array( 'es_optimizer_init_settings', 'es_optimizer_autoload_render_tab', 'es_optimizer_meta_render_tab', 'es_optimizer_coupons_render_tab', 'es_optimizer_users_render_tab' ) as $function ) {
+			$this->assertTrue( function_exists( $function ), $function );
+			$this->assertNotContains( $function, $GLOBALS['es_optimizer_test_load_time_functions'], 'Admin page code is loaded only in the admin area.' );
+		}
 		$this->assertEmpty( $GLOBALS['es_optimizer_test_activation_hooks'] ?? array(), 'Activation needs no callback: settings stay virtual until a save.' );
 		$this->assertEmpty( $GLOBALS['es_optimizer_test_deactivation_hooks'] ?? array(), 'Deactivation needs no callback: settings are kept.' );
 		$this->assertSame( dirname( __DIR__, 2 ) . DIRECTORY_SEPARATOR . 'enginescript-site-optimizer.php', ES_SITE_OPTIMIZER_FILE );
@@ -55,16 +67,8 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			array( 'wp_supports_ai', 'es_optimizer_filter_ai_support', PHP_INT_MAX, 1 ),
 			array( 'wp_enqueue_scripts', 'es_optimizer_disable_frontend_heartbeat', 100, 1 ),
 			array( 'heartbeat_settings', 'es_optimizer_filter_heartbeat_settings', PHP_INT_MAX, 1 ),
-			array( 'plugin_action_links_enginescript-site-optimizer.php', 'es_optimizer_add_settings_link', 10, 1 ),
-			array( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_autoload_plugin_row_notice', 10, 0 ),
 			// With WooCommerce active, Action Scheduler runs the coupon batches from any request, cron included.
 			array( 'es_optimizer_coupons_batch', 'es_optimizer_coupons_run_batch', 10, 1 ),
-			// On a single site, blocked users are kept out of logins, sessions, password resets, and application passwords.
-			array( 'authenticate', 'es_optimizer_users_filter_authenticate', 100, 1 ),
-			array( 'determine_current_user', 'es_optimizer_users_filter_current_user', PHP_INT_MAX, 1 ),
-			array( 'allow_password_reset', 'es_optimizer_users_filter_password_reset', 10, 2 ),
-			array( 'wp_is_application_passwords_available_for_user', 'es_optimizer_users_filter_app_passwords', 10, 2 ),
-			array( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_users_plugin_row_notice', 10, 0 ),
 		);
 
 		$registered = array();
@@ -94,6 +98,9 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'admin_init', 'es_optimizer_init_settings' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'admin_init', 'es_optimizer_disable_admin_emojis' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'admin_menu', 'es_optimizer_add_settings_page' ) );
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'plugin_action_links_enginescript-site-optimizer.php', 'es_optimizer_add_settings_link' ) );
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_autoload_plugin_row_notice' ) );
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_users_plugin_row_notice' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'init', 'es_optimizer_disable_emojis' ), 'Front-end hooks are registered in the admin area too.' );
 	}
 

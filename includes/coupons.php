@@ -18,6 +18,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 const ES_SITE_OPTIMIZER_COUPONS_BATCH = 100;
 
 /**
+ * Batches in a row whose coupons may fail to be read before no further batch is scheduled.
+ *
+ * @since 2.7.0
+ */
+const ES_SITE_OPTIMIZER_COUPONS_MAX_FAILURES = 3;
+
+/**
  * Most coupon IDs one request may trash or delete.
  *
  * @since 2.5.0
@@ -30,6 +37,13 @@ const ES_SITE_OPTIMIZER_COUPONS_MAX_IDS = 500;
  * @since 2.5.0
  */
 const ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION = 'es_optimizer_coupons_job';
+
+/**
+ * Option that holds the coupon IDs of the "delete all" job, written once when it starts. Never autoloaded.
+ *
+ * @since 2.7.0
+ */
+const ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION = 'es_optimizer_coupons_job_ids';
 
 /**
  * Option that one batch holds while it runs, so two batches never run at once. Never autoloaded.
@@ -203,29 +217,43 @@ function es_optimizer_coupons_order_source( wpdb $database ): array {
  * A coupon can no longer be used when its usage limit is above 0 and its usage count has
  * reached it, or when its expiry date has passed. Coupons in the Trash and unsaved drafts
  * are left out. The last use of each code is the date of the newest order whose coupon line
- * carries it; a code no order carries has none.
+ * carries it; a code no order carries has none. Finding it reads the coupon lines of every
+ * order, so it is joined only for a caller that shows it, or a filter that needs it.
  *
  * @since 2.5.0
+ * @SuppressWarnings("PHPMD.BooleanArgumentFlag") Only the list shows the last use.
  * @param wpdb                                                                                                               $database WordPress database.
  * @param array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool} $filter   Filter.
- * @param int                                                                                                                $ceiling  Highest coupon ID, or 0 for any.
+ * @param array<int, int>                                                                                                    $ids      Coupon IDs to look at; none for every coupon.
+ * @param bool                                                                                                               $last_use Whether the caller reads lu.last_used.
  * @return array{sql: literal-string, args: array<int, int|string>} FROM and WHERE clauses with placeholders, built from fixed text only, and their values.
  */
-function es_optimizer_coupons_where( wpdb $database, array $filter, int $ceiling = 0 ): array {
-	$orders = es_optimizer_coupons_order_source( $database );
-	$sql    = ' FROM %i p LEFT JOIN %i lim ON lim.post_id = p.ID AND lim.meta_key = %s LEFT JOIN %i used ON used.post_id = p.ID AND used.meta_key = %s LEFT JOIN %i expiry ON expiry.post_id = p.ID AND expiry.meta_key = %s'
-		. ( $filter['last_used'] > 0 ? ' INNER JOIN' : ' LEFT JOIN' )
-		. ' (SELECT oi.order_item_name AS code, MAX(o.%i) AS last_used FROM %i oi INNER JOIN %i o ON o.%i = oi.order_id WHERE oi.order_item_type = %s GROUP BY oi.order_item_name) lu ON lu.code = p.post_title'
-		. ' WHERE p.post_type = %s AND p.post_status NOT IN (%s, %s)'
-		. ' AND ((CAST(lim.meta_value AS UNSIGNED) > 0 AND CAST(used.meta_value AS UNSIGNED) >= CAST(lim.meta_value AS UNSIGNED)) OR (CAST(expiry.meta_value AS UNSIGNED) > 0 AND CAST(expiry.meta_value AS UNSIGNED) < %d))';
-	$args   = [ $database->posts, $database->postmeta, 'usage_limit', $database->postmeta, 'usage_count', $database->postmeta, 'date_expires', $orders['date'], $orders['items'], $orders['orders'], $orders['id'], 'coupon', 'shop_coupon', 'trash', 'auto-draft', time() ];
+function es_optimizer_coupons_where( wpdb $database, array $filter, array $ids = [], bool $last_use = false ): array {
+	$sql  = ' FROM %i p LEFT JOIN %i lim ON lim.post_id = p.ID AND lim.meta_key = %s LEFT JOIN %i used ON used.post_id = p.ID AND used.meta_key = %s LEFT JOIN %i expiry ON expiry.post_id = p.ID AND expiry.meta_key = %s';
+	$args = [ $database->posts, $database->postmeta, 'usage_limit', $database->postmeta, 'usage_count', $database->postmeta, 'date_expires' ];
 
-	foreach ( es_optimizer_coupons_conditions( $database, $filter, $ceiling ) as [ $condition, $value ] ) {
+	if ( $last_use || $filter['last_used'] > 0 ) {
+		$orders = es_optimizer_coupons_order_source( $database );
+		$sql   .= ( $filter['last_used'] > 0 ? ' INNER JOIN' : ' LEFT JOIN' )
+			. ' (SELECT oi.order_item_name AS code, MAX(o.%i) AS last_used FROM %i oi INNER JOIN %i o ON o.%i = oi.order_id WHERE oi.order_item_type = %s GROUP BY oi.order_item_name) lu ON lu.code = p.post_title';
+		array_push( $args, $orders['date'], $orders['items'], $orders['orders'], $orders['id'], 'coupon' );
+	}
+
+	$sql .= ' WHERE p.post_type = %s AND p.post_status NOT IN (%s, %s)'
+		. ' AND ((CAST(lim.meta_value AS UNSIGNED) > 0 AND CAST(used.meta_value AS UNSIGNED) >= CAST(lim.meta_value AS UNSIGNED)) OR (CAST(expiry.meta_value AS UNSIGNED) > 0 AND CAST(expiry.meta_value AS UNSIGNED) < %d))';
+	array_push( $args, 'shop_coupon', 'trash', 'auto-draft', time() );
+
+	foreach ( es_optimizer_coupons_conditions( $database, $filter ) as [ $condition, $value ] ) {
 		$sql .= $condition;
 
 		if ( null !== $value ) {
 			$args[] = $value;
 		}
+	}
+
+	if ( [] !== $ids ) {
+		$sql .= ' AND p.ID IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')';
+		array_push( $args, ...$ids );
 	}
 
 	return [
@@ -240,10 +268,9 @@ function es_optimizer_coupons_where( wpdb $database, array $filter, int $ceiling
  * @since 2.5.0
  * @param wpdb                                                                                                               $database WordPress database.
  * @param array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool} $filter   Filter.
- * @param int                                                                                                                $ceiling  Highest coupon ID, or 0 for any.
  * @return array<int, array{0: literal-string, 1: int|string|null}> Conditions built from fixed text, and their values (null for none).
  */
-function es_optimizer_coupons_conditions( wpdb $database, array $filter, int $ceiling ): array {
+function es_optimizer_coupons_conditions( wpdb $database, array $filter ): array {
 	$conditions = [
 		[ $filter['one_time'], ' AND CAST(lim.meta_value AS UNSIGNED) = 1', null ],
 		[ '' !== $filter['search'], ' AND p.post_title LIKE %s', '%' . $database->esc_like( $filter['search'] ) . '%' ],
@@ -252,7 +279,6 @@ function es_optimizer_coupons_conditions( wpdb $database, array $filter, int $ce
 		[ $filter['expired'] >= 0, ' AND CAST(expiry.meta_value AS UNSIGNED) > 0 AND CAST(expiry.meta_value AS UNSIGNED) < %d', es_optimizer_coupons_months_ago( max( 0, $filter['expired'] ) ) ],
 		[ $filter['last_used'] > 0, ' AND lu.last_used < %s', gmdate( 'Y-m-d H:i:s', es_optimizer_coupons_months_ago( $filter['last_used'] ) ) ],
 		[ $filter['never_used'], ' AND COALESCE(CAST(used.meta_value AS UNSIGNED), 0) = 0', null ],
-		[ $ceiling > 0, ' AND p.ID <= %d', $ceiling ],
 	];
 
 	return array_values(
@@ -272,42 +298,64 @@ function es_optimizer_coupons_conditions( wpdb $database, array $filter, int $ce
  * @param array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool} $filter  Filter.
  * @param int                                                                                                                $limit   Rows to return.
  * @param int                                                                                                                $offset  Rows to skip.
- * @param int                                                                                                                $ceiling Highest coupon ID, or 0 for any.
  * @return array<int, array{id: int, code: string, status: string, date: string, limit: int, count: int, expires: int, last_used: string}>|null Coupons, or null when the query failed.
  */
-function es_optimizer_coupons_find( array $filter, int $limit, int $offset = 0, int $ceiling = 0 ): ?array {
+function es_optimizer_coupons_find( array $filter, int $limit, int $offset = 0 ): ?array {
 	$database = es_optimizer_autoload_db();
 
 	if ( null === $database ) {
 		return null;
 	}
 
-	$where = es_optimizer_coupons_where( $database, $filter, $ceiling );
+	$where = es_optimizer_coupons_where( $database, $filter, [], true );
 	$query = 'SELECT DISTINCT p.ID AS id, p.post_title AS code, p.post_status AS status, p.post_date AS date, CAST(lim.meta_value AS UNSIGNED) AS usage_limit, CAST(used.meta_value AS UNSIGNED) AS usage_count, CAST(expiry.meta_value AS UNSIGNED) AS expires, lu.last_used AS last_used'
 		. $where['sql'] . ' ORDER BY p.ID DESC LIMIT %d OFFSET %d';
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- The query is prepared here; the list must show the current state.
 	$rows = $database->get_results( (string) $database->prepare( $query, array_merge( $where['args'], [ max( 1, $limit ), max( 0, $offset ) ] ) ), 'ARRAY_A' );
 
-	return is_array( $rows ) ? array_values( array_filter( array_map( es_optimizer_coupons_read_row( ... ), $rows ) ) ) : null;
+	// A failed query also returns no rows, so the error tells it apart from an empty list.
+	return is_array( $rows ) && '' === $database->last_error ? array_values( array_filter( array_map( es_optimizer_coupons_read_row( ... ), $rows ) ) ) : null;
 }
 
 /**
- * Count coupons that can no longer be used.
+ * Find the IDs of coupons that can no longer be used, newest first, for the "delete all" job.
  *
- * @since 2.5.0
- * @param array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool} $filter  Filter.
- * @param int                                                                                                                $ceiling Highest coupon ID, or 0 for any.
- * @return int|null Number of coupons, or null when the query failed.
+ * @since 2.7.0
+ * @param array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool} $filter Filter.
+ * @param array<int, int>                                                                                                    $ids    Coupon IDs to look at; none for every coupon.
+ * @return array<int, int>|null Coupon IDs, or null when the query failed.
  */
-function es_optimizer_coupons_count( array $filter, int $ceiling = 0 ): ?int {
+function es_optimizer_coupons_find_ids( array $filter, array $ids = [] ): ?array {
 	$database = es_optimizer_autoload_db();
 
 	if ( null === $database ) {
 		return null;
 	}
 
-	$where = es_optimizer_coupons_where( $database, $filter, $ceiling );
+	$where = es_optimizer_coupons_where( $database, $filter, $ids );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- The query is prepared here from fixed text with placeholders; a batch must see the current state.
+	$found = $database->get_col( (string) $database->prepare( 'SELECT DISTINCT p.ID' . $where['sql'] . ' ORDER BY p.ID DESC', $where['args'] ) );
+
+	return '' === $database->last_error ? array_values( array_filter( array_map( es_optimizer_autoload_to_int( ... ), $found ) ) ) : null;
+}
+
+/**
+ * Count coupons that can no longer be used.
+ *
+ * @since 2.5.0
+ * @param array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool} $filter Filter.
+ * @return int|null Number of coupons, or null when the query failed.
+ */
+function es_optimizer_coupons_count( array $filter ): ?int {
+	$database = es_optimizer_autoload_db();
+
+	if ( null === $database ) {
+		return null;
+	}
+
+	$where = es_optimizer_coupons_where( $database, $filter );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- The query is prepared here from fixed text with placeholders; the count must be current.
 	$count = $database->get_var( (string) $database->prepare( 'SELECT COUNT(DISTINCT p.ID)' . $where['sql'], $where['args'] ) );
@@ -517,7 +565,7 @@ function es_optimizer_coupons_remove_one( int $coupon_id, bool $force ): bool {
  * Get the state of the "delete all" job.
  *
  * @since 2.5.0
- * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int}|null The job, or null when there is none.
+ * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int}|null The job, or null when there is none.
  */
 function es_optimizer_coupons_get_job(): ?array {
 	$job = get_option( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION, null );
@@ -527,24 +575,86 @@ function es_optimizer_coupons_get_job(): ?array {
 	}
 
 	return [
-		'mode'    => 'delete' === $job['mode'] ? 'delete' : 'trash',
-		'filter'  => es_optimizer_coupons_read_filter( is_array( $job['filter'] ?? null ) ? $job['filter'] : [] ),
-		'ceiling' => es_optimizer_autoload_to_int( $job['ceiling'] ?? 0 ),
-		'user'    => es_optimizer_autoload_to_int( $job['user'] ?? 0 ),
-		'total'   => es_optimizer_autoload_to_int( $job['total'] ?? 0 ),
-		'done'    => es_optimizer_autoload_to_int( $job['done'] ?? 0 ),
-		'skipped' => es_optimizer_autoload_to_int( $job['skipped'] ?? 0 ),
-		'state'   => in_array( $job['state'] ?? '', [ 'running', 'cancelled', 'finished' ], true ) ? es_optimizer_autoload_to_string( $job['state'] ) : 'finished',
-		'started' => es_optimizer_autoload_to_int( $job['started'] ?? 0 ),
-		'updated' => es_optimizer_autoload_to_int( $job['updated'] ?? 0 ),
+		'mode'     => 'delete' === $job['mode'] ? 'delete' : 'trash',
+		'filter'   => es_optimizer_coupons_read_filter( is_array( $job['filter'] ?? null ) ? $job['filter'] : [] ),
+		'ceiling'  => es_optimizer_autoload_to_int( $job['ceiling'] ?? 0 ),
+		'user'     => es_optimizer_autoload_to_int( $job['user'] ?? 0 ),
+		'total'    => es_optimizer_autoload_to_int( $job['total'] ?? 0 ),
+		'done'     => es_optimizer_autoload_to_int( $job['done'] ?? 0 ),
+		'skipped'  => es_optimizer_autoload_to_int( $job['skipped'] ?? 0 ),
+		'state'    => in_array( $job['state'] ?? '', [ 'running', 'cancelled', 'finished' ], true ) ? es_optimizer_autoload_to_string( $job['state'] ) : 'finished',
+		'started'  => es_optimizer_autoload_to_int( $job['started'] ?? 0 ),
+		'updated'  => es_optimizer_autoload_to_int( $job['updated'] ?? 0 ),
+		'failures' => es_optimizer_autoload_to_int( $job['failures'] ?? 0 ),
 	];
+}
+
+/**
+ * Get the state of the "delete all" job as another request may have changed it meanwhile.
+ *
+ * @since 2.7.0
+ * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int}|null The job, or null when there is none.
+ */
+function es_optimizer_coupons_reread_job(): ?array {
+	es_optimizer_coupons_forget_cached( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION );
+
+	return es_optimizer_coupons_get_job();
+}
+
+/**
+ * Make the next read of an option see what another request stored since this one began.
+ *
+ * @since 2.7.0
+ * @param string $name Option name.
+ */
+function es_optimizer_coupons_forget_cached( string $name ): void {
+	wp_cache_delete( $name, 'options' );
+	// WordPress also remembers which options do not exist.
+	wp_cache_delete( 'notoptions', 'options' );
+}
+
+/**
+ * Store the coupons of a new "delete all" job.
+ *
+ * @since 2.7.0
+ * @param array<int, int> $ids     Coupon IDs, highest first.
+ * @param int             $started Start time of the job they belong to.
+ * @return bool Whether they are stored.
+ */
+function es_optimizer_coupons_save_job_ids( array $ids, int $started ): bool {
+	$stored = [
+		'started' => $started,
+		'ids'     => implode( ',', $ids ),
+	];
+
+	return update_option( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION, $stored, false ) || get_option( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION ) === $stored;
+}
+
+/**
+ * Get the coupons a job has not handled yet, highest ID first.
+ *
+ * @since 2.7.0
+ * @param array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int} $job Job.
+ * @return array<int, int>|null Coupon IDs, or null when the list of this job is not stored.
+ */
+function es_optimizer_coupons_get_job_ids( array $job ): ?array {
+	es_optimizer_coupons_forget_cached( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION );
+	$stored = get_option( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION, null );
+
+	if ( ! is_array( $stored ) || es_optimizer_autoload_to_int( $stored['started'] ?? 0 ) !== $job['started'] ) {
+		return null;
+	}
+
+	$ids = array_map( es_optimizer_autoload_to_int( ... ), explode( ',', es_optimizer_autoload_to_string( $stored['ids'] ?? '' ) ) );
+
+	return array_values( array_filter( $ids, static fn ( int $coupon_id ): bool => $coupon_id > 0 && $coupon_id <= $job['ceiling'] ) );
 }
 
 /**
  * Save the state of the "delete all" job.
  *
  * @since 2.5.0
- * @param array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int} $job Job.
+ * @param array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int} $job Job.
  * @return bool Whether the state is stored.
  */
 function es_optimizer_coupons_save_job( array $job ): bool {
@@ -554,14 +664,18 @@ function es_optimizer_coupons_save_job( array $job ): bool {
 		'updated' => time(),
 	] + $job;
 
+	if ( 'running' !== $job['state'] ) {
+		delete_option( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION );
+	}
+
 	return update_option( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION, $stored, false ) || get_option( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ) === $stored;
 }
 
 /**
  * Start a job that moves every matching coupon to the Trash, or deletes it.
  *
- * Only coupons that match now are included: the job never goes above the highest matching ID
- * at this moment, so a coupon that is used up or expires later is not swept in.
+ * Only coupons that match now are included: their IDs are stored, so a coupon that is used up
+ * or expires later is not swept in.
  *
  * @since 2.5.0
  * @param string                                                                                                             $mode    'trash' or 'delete'.
@@ -576,46 +690,58 @@ function es_optimizer_coupons_start_job( string $mode, array $filter, int $user_
 		return 'job_running';
 	}
 
-	$first = es_optimizer_coupons_find( $filter, 1 );
-	$total = es_optimizer_coupons_count( $filter );
+	$ids = es_optimizer_coupons_find_ids( $filter );
 
-	if ( null === $first || null === $total ) {
+	if ( null === $ids ) {
 		return 'job_failed';
 	}
 
-	if ( [] === $first ) {
+	if ( [] === $ids ) {
 		return 'nothing_matches';
 	}
 
-	$job = [
-		'mode'    => 'delete' === $mode ? 'delete' : 'trash',
-		'filter'  => $filter,
-		'ceiling' => $first[0]['id'],
-		'user'    => $user_id,
-		'total'   => $total,
-		'done'    => 0,
-		'skipped' => 0,
-		'state'   => 'running',
-		'started' => time(),
-		'updated' => time(),
+	$started = time();
+	$job     = [
+		'mode'     => 'delete' === $mode ? 'delete' : 'trash',
+		'filter'   => $filter,
+		'ceiling'  => $ids[0],
+		'user'     => $user_id,
+		'total'    => count( $ids ),
+		'done'     => 0,
+		'skipped'  => 0,
+		'state'    => 'running',
+		'started'  => $started,
+		'updated'  => $started,
+		'failures' => 0,
 	];
 
-	return es_optimizer_coupons_save_job( $job ) && es_optimizer_coupons_schedule() ? 'job_started' : 'job_failed';
+	return es_optimizer_coupons_save_job_ids( $ids, $started ) && es_optimizer_coupons_save_job( $job ) && es_optimizer_coupons_schedule() ? 'job_started' : 'job_failed';
 }
 
 /**
  * Schedule the next batch: through Action Scheduler, which WooCommerce ships, or else WP-Cron.
  *
- * Action Scheduler keeps at most one pending batch. One that is already pending, such as one
- * left from a removal that the "Run the next batch now" button finished, runs the job as well.
+ * A batch that is already pending, such as one left from a removal that the "Run the next batch
+ * now" button finished, runs the job as well. Only a pending one counts: a batch schedules the
+ * next one while it runs itself, and Action Scheduler's "unique" option and
+ * as_next_scheduled_action() both take the running one for the next. Should two requests each
+ * add a batch at the same moment, the lock keeps them apart, and only one adds the next.
  *
  * @since 2.5.0
  * @return bool Whether a batch is scheduled.
  */
 function es_optimizer_coupons_schedule(): bool {
 	if ( function_exists( 'as_enqueue_async_action' ) ) {
-		return as_enqueue_async_action( ES_SITE_OPTIMIZER_COUPONS_HOOK, [], 'enginescript-site-optimizer', true ) > 0
-			|| false !== as_next_scheduled_action( ES_SITE_OPTIMIZER_COUPONS_HOOK );
+		$pending = as_get_scheduled_actions(
+			[
+				'hook'     => ES_SITE_OPTIMIZER_COUPONS_HOOK,
+				'status'   => 'pending',
+				'per_page' => 1,
+			],
+			'ids'
+		);
+
+		return [] !== $pending || as_enqueue_async_action( ES_SITE_OPTIMIZER_COUPONS_HOOK, [], 'enginescript-site-optimizer' ) > 0;
 	}
 
 	return true === wp_schedule_single_event( time(), ES_SITE_OPTIMIZER_COUPONS_HOOK );
@@ -635,23 +761,38 @@ function es_optimizer_coupons_unschedule(): void {
 }
 
 /**
- * Run one batch of the job, from Action Scheduler or WP-Cron, and schedule the next if more remain.
+ * Run one batch of the job, from Action Scheduler or WP-Cron.
  *
  * @since 2.5.0
  */
 function es_optimizer_coupons_run_batch(): void {
+	es_optimizer_coupons_continue_job();
+}
+
+/**
+ * Run one batch of the job, and schedule the next if more remain.
+ *
+ * After several batches in a row that could not read the coupons, none is scheduled, so that a
+ * query that always fails is not repeated forever. The tab then offers to run a batch.
+ *
+ * @since 2.7.0
+ * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int}|null The job afterwards, or null when there is no running job or another batch holds the lock.
+ */
+function es_optimizer_coupons_continue_job(): ?array {
 	$job = es_optimizer_coupons_process_batch();
 
-	if ( null !== $job && 'running' === $job['state'] ) {
+	if ( null !== $job && 'running' === $job['state'] && $job['failures'] < ES_SITE_OPTIMIZER_COUPONS_MAX_FAILURES ) {
 		es_optimizer_coupons_schedule();
 	}
+
+	return $job;
 }
 
 /**
  * Process one batch of the job, unless another batch is running.
  *
  * @since 2.5.0
- * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int}|null The job afterwards, or null when there is no running job or another batch holds the lock.
+ * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int}|null The job afterwards, or null when there is no running job or another batch holds the lock.
  */
 function es_optimizer_coupons_process_batch(): ?array {
 	$job = es_optimizer_coupons_get_job();
@@ -661,11 +802,34 @@ function es_optimizer_coupons_process_batch(): ?array {
 	}
 
 	try {
-		$job = es_optimizer_coupons_advance( $job );
-		es_optimizer_coupons_save_job( $job );
+		// Another batch may have moved the job on just before this one took the lock.
+		$job = es_optimizer_coupons_reread_job();
+
+		return null !== $job && 'running' === $job['state'] ? es_optimizer_coupons_store_progress( es_optimizer_coupons_advance( $job ) ) : null;
 	} finally {
 		delete_option( ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION );
 	}
+}
+
+/**
+ * Save the job after a batch, unless the administrator stopped or replaced it while the batch ran.
+ *
+ * @since 2.7.0
+ * @param array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int} $job Job after the batch.
+ * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int}|null The job as stored, or null when it is no longer the current one.
+ */
+function es_optimizer_coupons_store_progress( array $job ): ?array {
+	$current = es_optimizer_coupons_reread_job();
+
+	if ( null === $current || $current['started'] !== $job['started'] ) {
+		return null;
+	}
+
+	if ( 'cancelled' === $current['state'] && 'running' === $job['state'] ) {
+		$job['state'] = 'cancelled';
+	}
+
+	es_optimizer_coupons_save_job( $job );
 
 	return $job;
 }
@@ -695,28 +859,40 @@ function es_optimizer_coupons_lock(): bool {
 /**
  * Remove the next coupons of the job.
  *
- * The coupons are taken newest first, below the job's ceiling, which then moves below the
- * lowest ID handled; a coupon that is skipped is therefore never read again.
+ * The coupons are taken from the list stored at the start, newest first, up to the job's ceiling,
+ * which then moves below the lowest ID handled; a coupon that is skipped is therefore never read
+ * again. Those that no longer match the filter are skipped. Without its list, a job stops.
  *
  * @since 2.5.0
- * @param array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int} $job Running job.
- * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int} The job afterwards.
+ * @param array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int} $job Running job.
+ * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int} The job afterwards.
  */
 function es_optimizer_coupons_advance( array $job ): array {
-	$rows = es_optimizer_coupons_find( $job['filter'], ES_SITE_OPTIMIZER_COUPONS_BATCH, 0, $job['ceiling'] );
+	$left = es_optimizer_coupons_get_job_ids( $job );
 
-	if ( null === $rows ) {
+	if ( null === $left ) {
+		$job['state'] = 'cancelled';
+
 		return $job;
 	}
 
-	$ids    = array_column( $rows, 'id' );
+	$batch = array_slice( $left, 0, ES_SITE_OPTIMIZER_COUPONS_BATCH );
+	$ids   = [] === $batch ? [] : es_optimizer_coupons_find_ids( $job['filter'], $batch );
+
+	if ( null === $ids ) {
+		++$job['failures'];
+
+		return $job;
+	}
+
 	$result = es_optimizer_coupons_remove( $ids, 'delete' === $job['mode'], $job['user'] );
 
+	$job['failures'] = 0;
 	$job['done']    += count( $result['changed'] );
-	$job['skipped'] += array_sum( $result['skipped'] );
-	$job['ceiling']  = [] === $ids ? 0 : min( $ids ) - 1;
+	$job['skipped'] += array_sum( $result['skipped'] ) + count( $batch ) - count( $ids );
+	$job['ceiling']  = [] === $batch ? 0 : min( $batch ) - 1;
 
-	if ( count( $ids ) < ES_SITE_OPTIMIZER_COUPONS_BATCH || $job['ceiling'] < 1 ) {
+	if ( count( $left ) === count( $batch ) ) {
 		$job['state'] = 'finished';
 	}
 
@@ -756,6 +932,7 @@ function es_optimizer_coupons_dismiss_job(): bool {
 	}
 
 	delete_option( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION );
+	delete_option( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION );
 
 	return null === es_optimizer_coupons_get_job();
 }

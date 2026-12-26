@@ -69,8 +69,17 @@ def read_providers(source: str) -> set[str]:
     return providers
 
 
+def covered(providers: set[str]) -> set[str]:
+    """Name each provider and every domain it belongs to, since the plugin also matches parent domains."""
+    names: set[str] = set()
+    for provider in providers:
+        labels = provider.split(".")
+        names.update(".".join(labels[start:]) for start in range(len(labels)))
+    return names
+
+
 def check(candidate: list[str], current: list[str], providers: set[str]) -> None:
-    """Refuse a list that is too short, shrank too much, or names a common provider.
+    """Refuse a list that is too short, shrank too much, or names a common provider or a domain it belongs to.
 
     Raises:
         ListError: When the list must not be shipped.
@@ -82,9 +91,9 @@ def check(candidate: list[str], current: list[str], providers: set[str]) -> None
     if current and len(candidate) < len(current) * MINIMUM_KEPT_SHARE:
         msg = f"the list shrank from {len(current)} to {len(candidate)} domains"
         raise ListError(msg)
-    listed = sorted(set(candidate) & providers)
+    listed = sorted(set(candidate) & covered(providers))
     if listed:
-        msg = "the list names common mail providers: " + ", ".join(listed)
+        msg = "the list names common mail providers, or domains they belong to: " + ", ".join(listed)
         raise ListError(msg)
 
 
@@ -95,7 +104,7 @@ def summary(candidate: list[str], current: list[str]) -> str:
     refused = (
         f"The check refused any line that is not a domain name, a list under {MINIMUM_DOMAINS} domains "
         f"or more than {round((1 - MINIMUM_KEPT_SHARE) * 100)}% shorter than the shipped one, and any "
-        "common mail provider from `es_optimizer_users_common_providers()`."
+        "common mail provider from `es_optimizer_users_common_providers()` or domain one belongs to, such as `co.uk`."
     )
     lines = [
         f"The list now has {len(candidate)} domains: {len(added)} added and {len(removed)} removed.",

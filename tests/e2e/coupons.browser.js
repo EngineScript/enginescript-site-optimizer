@@ -21,7 +21,9 @@ function reset() {
 		foreach ($wpdb->get_col("SELECT ID FROM {$wpdb->posts} WHERE post_type = 'shop_coupon' AND post_title LIKE 'e2e-%'") as $id) { wp_delete_post((int) $id, true); }
 		if (function_exists('es_optimizer_coupons_unschedule')) { es_optimizer_coupons_unschedule(); }
 		delete_option('es_optimizer_coupons_job');
+		delete_option('es_optimizer_coupons_job_ids');
 		delete_option('es_optimizer_coupons_lock');
+		delete_option('es_test_hold_queue');
 		echo wp_json_encode(true);
 	` );
 }
@@ -235,9 +237,10 @@ async function trashAll( { e, page } ) {
 async function stopBetweenBatches( { e, page } ) {
 	seed( Array.from( { length: 150 }, ( _, i ) => [ `e2e-bulk-${ i }`, 1, 1, 'publish' ] ) );
 	const start = php( `
+		update_option('es_test_hold_queue', 1); // Only the button advances the job in this step.
 		$admin = (int) get_users(['role' => 'administrator', 'number' => 1, 'fields' => 'ID'])[0];
 		$r = es_optimizer_coupons_start_job('delete', ['one_time' => true, 'search' => 'e2e-bulk-'] + es_optimizer_coupons_no_filter(), $admin);
-		es_optimizer_coupons_unschedule(); // Only the button advances the job in this step.
+		es_optimizer_coupons_unschedule();
 		echo wp_json_encode($r);
 	` );
 	check( e, 'a 150-coupon removal starts', start === 'job_started', start );
@@ -245,12 +248,14 @@ async function stopBetweenBatches( { e, page } ) {
 	await submitForm( page, page.locator( 'input[type="submit"][value="Run the next batch now"]' ) );
 	const panel = await page.locator( '.es-optimizer-coupons-job' ).innerText();
 	check( e, 'one batch handles 100 coupons', panel.includes( '100 of 150 deleted permanently so far' ), panel );
+	check( e, 'the button also schedules the next batch', php( `echo wp_json_encode(count(as_get_scheduled_actions(['hook' => 'es_optimizer_coupons_batch', 'status' => 'pending'], 'ids')));` ) === 1 );
 	await submitForm( page, page.locator( 'input[type="submit"][value="Stop the removal"]' ) );
 	const text = await notices( page );
 	check( e, 'Stop ends the removal', text.includes( 'The removal was stopped.' ), text );
 	const left = Object.keys( statuses() ).filter( ( code ) => code.startsWith( 'e2e-bulk-' ) ).length;
 	check( e, 'the 50 coupons of the next batch are kept', left === 50, left );
 	check( e, 'nothing is scheduled after Stop', php( `echo wp_json_encode(as_next_scheduled_action('es_optimizer_coupons_batch'));` ) === false );
+	php( `delete_option('es_test_hold_queue'); echo wp_json_encode(true);` );
 }
 
 // 8. Expired coupons are listed too; the month filters, "Never used", and "starts with" narrow the list.
@@ -300,7 +305,7 @@ async function monthFilters( { e, page } ) {
 	}
 	const s = statuses();
 	check( e, 'removing all with the month filter deletes only the old one', ! ( 'e2e-ord-old' in s ) && s[ 'e2e-ord-new' ] === 'publish' && s[ 'e2e-future' ] === 'publish', s );
-	php( `delete_option('es_optimizer_coupons_job'); es_optimizer_coupons_unschedule(); echo wp_json_encode(true);` );
+	php( `delete_option('es_optimizer_coupons_job'); delete_option('es_optimizer_coupons_job_ids'); es_optimizer_coupons_unschedule(); echo wp_json_encode(true);` );
 }
 
 // 9. Without WooCommerce there is no tab, and its address shows the settings.
@@ -313,6 +318,9 @@ async function hiddenWithoutWooCommerce( { e, page } ) {
 		check( e, 'the tab address falls back to the settings', await page.locator( 'form[action="options.php"]' ).count() === 1 );
 	} finally {
 		wp( 'plugin', 'activate', 'woocommerce' );
+		// Switching WooCommerce off also resets its Action Scheduler to the transitional mode of a new site;
+		// finish the migration again, as docker-site.sh does, for the checks that use this site next.
+		wp( 'option', 'update', 'action_scheduler_migration_status', 'complete' );
 	}
 }
 

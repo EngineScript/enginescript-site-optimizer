@@ -333,6 +333,10 @@ final class UsersPageTest extends EsOptimizerTestCase {
 	public function test_the_settings_page_offers_the_tab_on_single_sites_only(): void {
 		$_GET = array( 'tab' => 'users' );
 		$this->assertSame( 'users', es_optimizer_get_settings_tab() );
+		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options' );
+		$this->assertSame( 'settings', es_optimizer_get_settings_tab(), 'Without list_users, names and addresses stay hidden, as on the Users screen.' );
+		$this->assertStringNotContainsString( 'tab=users', $this->capture( static fn () => es_optimizer_render_settings_tabs( 'settings' ) ) );
+		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options', 'list_users' );
 		$this->assertStringContainsString( 'tab=users" class="nav-tab nav-tab-active" aria-current="page">Users</a>', $this->capture( static fn () => es_optimizer_render_settings_tabs( 'users' ) ) );
 
 		$GLOBALS['es_optimizer_test']['multisite'] = true;

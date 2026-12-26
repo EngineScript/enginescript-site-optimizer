@@ -68,10 +68,25 @@ function es_optimizer_coupons_process_request(): ?string {
 	return match ( $submission['action'] ) {
 		'trash', 'delete' => es_optimizer_coupons_remove_selected( $submission, $user_id ),
 		'start_trash', 'start_delete' => es_optimizer_coupons_notice_url( $filter, es_optimizer_coupons_start_job( substr( $submission['action'], 6 ), $filter, $user_id ) ),
-		'continue' => es_optimizer_coupons_notice_url( $filter, is_array( es_optimizer_coupons_process_batch() ) ? 'job_advanced' : 'job_busy' ),
+		'continue' => es_optimizer_coupons_notice_url( $filter, es_optimizer_coupons_batch_notice( es_optimizer_coupons_continue_job() ) ),
 		'cancel' => es_optimizer_coupons_notice_url( $filter, es_optimizer_coupons_cancel_job() ? 'job_cancelled' : 'job_not_running' ),
 		'dismiss' => es_optimizer_coupons_notice_url( $filter, es_optimizer_coupons_dismiss_job() ? 'job_dismissed' : 'job_running' ),
 		default => es_optimizer_autoload_unknown_action(),
+	};
+}
+
+/**
+ * Get the notice for a batch that the administrator ran.
+ *
+ * @since 2.7.0
+ * @param array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int}|null $job The job after the batch, or null when no batch ran.
+ * @return string Notice code.
+ */
+function es_optimizer_coupons_batch_notice( ?array $job ): string {
+	return match ( true ) {
+		null === $job => 'job_busy',
+		$job['failures'] > 0 => 'job_unread',
+		default => 'job_advanced',
 	};
 }
 
@@ -228,6 +243,7 @@ function es_optimizer_coupons_get_notice_message( string $notice ): string {
 	return match ( $notice ) {
 		'job_started' => __( 'Removal of all matching coupons started. It runs in the background in batches of 100; reload this page to see its progress.', 'enginescript-site-optimizer' ),
 		'job_advanced' => __( 'One more batch of coupons was handled.', 'enginescript-site-optimizer' ),
+		'job_unread' => __( 'The coupons could not be read from the database, so this batch removed nothing. Try again in a moment.', 'enginescript-site-optimizer' ),
 		'job_busy' => __( 'A batch is running at this moment, or the removal has ended. Reload the page to see its progress.', 'enginescript-site-optimizer' ),
 		'job_cancelled' => __( 'The removal was stopped. Coupons already removed stay removed; those in the Trash can be restored from it.', 'enginescript-site-optimizer' ),
 		'job_not_running' => __( 'No removal is running.', 'enginescript-site-optimizer' ),
@@ -276,7 +292,7 @@ function es_optimizer_coupons_get_result_lines( array $result ): array {
 			'lines' => [ es_optimizer_coupons_get_notice_message( $result['notice'] ) ],
 			'type'  => match ( $result['notice'] ) {
 				'job_started', 'job_advanced', 'job_cancelled', 'job_dismissed' => 'success',
-				'job_failed' => 'error',
+				'job_failed', 'job_unread' => 'error',
 				default => 'warning',
 			},
 		];
@@ -431,8 +447,8 @@ function es_optimizer_coupons_render_help(): void {
  * Print the state of the "delete all" job, with its buttons.
  *
  * @since 2.5.0
- * @param array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int} $job  Job.
- * @param array{filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, paged: int, per_page: int, confirm: string}                                                                            $view View parameters.
+ * @param array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int} $job  Job.
+ * @param array{filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, paged: int, per_page: int, confirm: string}                                                                                           $view View parameters.
  */
 function es_optimizer_coupons_render_job( array $job, array $view ): void {
 	$verb = 'delete' === $job['mode'] ? __( 'deleted permanently', 'enginescript-site-optimizer' ) : __( 'moved to the Trash', 'enginescript-site-optimizer' );
@@ -447,6 +463,11 @@ function es_optimizer_coupons_render_job( array $job, array $view ): void {
 
 	echo '<div class="notice notice-info inline es-optimizer-coupons-job"><p>';
 	echo esc_html( sprintf( $text, $job['done'], $job['total'], $verb, $job['skipped'], es_optimizer_autoload_format_time( $job['updated'] ) ) );
+
+	if ( 'running' === $job['state'] && $job['failures'] >= ES_SITE_OPTIMIZER_COUPONS_MAX_FAILURES ) {
+		echo '</p><p>' . esc_html__( 'The coupons could not be read from the database several times, so no further batch is scheduled. Run the next batch to continue.', 'enginescript-site-optimizer' );
+	}
+
 	echo '</p><p>';
 	es_optimizer_coupons_render_job_buttons( 'running' === $job['state'], $view );
 	echo '</p></div>';

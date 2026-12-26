@@ -149,6 +149,7 @@ No. The option removes WordPress's generator output from the page head and from 
 * On the settings page, only the checkbox now turns a setting on or off. A click on the setting's title or its description, or a drag across it to select the text, no longer changes the setting.
 * Explain every setting below its control: what it does, its effect on the site, and its performance gain or cost. The explanations replace the one-line descriptions.
 * Name each checkbox for screen readers by its title alone, with the explanation read as its description.
+* Load the code of the settings page and the Plugins screen only in the admin area, not on every request.
 * Add a Users tab to the Site Optimizer settings page, on single sites:
   * it scans Subscribers and Customers who have no posts, comments, WooCommerce orders, or Sensei LMS course data, and lists the ones that look like bots, with the signals each hit and a score: disposable or uncommon mail domains, domain endings often used for spam, the same mailbox behind several accounts, many sign-ups in one minute or from one domain in one hour, links in the profile, and random-looking addresses or names;
   * an optional second step checks whether the uncommon mail domains the scan found can receive mail;

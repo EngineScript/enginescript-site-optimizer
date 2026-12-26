@@ -53,6 +53,16 @@ const ES_SITE_OPTIMIZER_USERS_REAL_META = 'es_optimizer_real';
 const ES_SITE_OPTIMIZER_USERS_MAX_IDS = 200;
 
 /**
+ * Users whose content is looked up together, just before they are changed.
+ *
+ * Comments have no index on the user, so each look-up reads that whole table. Larger groups
+ * need fewer look-ups; smaller ones leave less time between the look-up and the change.
+ *
+ * @since 2.7.0
+ */
+const ES_SITE_OPTIMIZER_USERS_CHECK_SIZE = 50;
+
+/**
  * Most flagged users a scan keeps, highest scores first.
  *
  * @since 2.6.0
@@ -123,11 +133,14 @@ function es_optimizer_users_filter_authenticate( mixed $user ): mixed {
  * @return mixed False for a blocked user, else the incoming value.
  */
 function es_optimizer_users_filter_current_user( mixed $user_id ): mixed {
-	if ( ! is_int( $user_id ) || ! es_optimizer_users_is_blocked( $user_id ) ) {
+	// Another plugin's filter may give the ID as text, as the database returns it.
+	$found = es_optimizer_autoload_to_int( $user_id );
+
+	if ( ! es_optimizer_users_is_blocked( $found ) ) {
 		return $user_id;
 	}
 
-	WP_Session_Tokens::get_instance( $user_id )->destroy_all();
+	WP_Session_Tokens::get_instance( $found )->destroy_all();
 
 	return false;
 }
@@ -452,8 +465,8 @@ function es_optimizer_users_signals( array $user, array $context ): array {
 	$common  = es_optimizer_users_domain_in( $domain, $context['providers'] );
 	$abused  = ! $common && in_array( $tld, es_optimizer_users_abused_tlds(), true );
 	$signals = [
-		'disposable'         => es_optimizer_users_domain_in( $domain, $context['disposable'] ),
-		'no_mail'            => false === ( $context['mail'][ $domain ] ?? true ),
+		'disposable'         => ! $common && es_optimizer_users_domain_in( $domain, $context['disposable'] ),
+		'no_mail'            => ! $common && false === ( $context['mail'][ $domain ] ?? true ),
 		'abused_tld'         => $abused,
 		'uncommon_tld'       => ! $common && ! $abused && 2 !== strlen( $tld ) && ! in_array( $tld, es_optimizer_users_common_tlds(), true ),
 		'uncommon_provider'  => ! $common,
@@ -502,14 +515,18 @@ function es_optimizer_users_has_listable_role( mixed $capabilities ): bool {
 /**
  * Check whether a table exists.
  *
+ * Some database servers store table names in lower case, whatever the case of the prefix.
+ *
  * @since 2.6.0
  * @param wpdb   $database WordPress database.
  * @param string $table    Table name.
- * @return bool Whether it exists.
+ * @return bool|null Whether it exists, or null when the query failed.
  */
-function es_optimizer_users_table_exists( wpdb $database, string $table ): bool {
+function es_optimizer_users_table_exists( wpdb $database, string $table ): ?bool {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A schema check.
-	return $table === $database->get_var( (string) $database->prepare( 'SHOW TABLES LIKE %s', $database->esc_like( $table ) ) );
+	$found = $database->get_var( (string) $database->prepare( 'SHOW TABLES LIKE %s', $database->esc_like( $table ) ) );
+
+	return '' === $database->last_error ? 0 === strcasecmp( $table, es_optimizer_autoload_to_string( $found ) ) : null;
 }
 
 /**
@@ -520,49 +537,65 @@ function es_optimizer_users_table_exists( wpdb $database, string $table ): bool 
  *
  * @since 2.6.0
  * @param wpdb $database WordPress database.
- * Each query selects a user_id column; its condition, with one %d for a user ID, narrows it to
- * one user for the check before a change.
+ * Each query selects a user_id column; the expression behind that column narrows it to some
+ * users for the check before a change.
  *
- * @return array<int, array{0: literal-string, 1: array<int, string>, 2: literal-string}> Queries built from fixed text, their values, and the condition for one user.
+ * @return array<int, array{0: literal-string, 1: array<int, string>, 2: literal-string}>|null Queries built from fixed text, their values, and the expression that gives the user ID; null when a table could not be looked up.
  */
-function es_optimizer_users_content_queries( wpdb $database ): array {
+function es_optimizer_users_content_queries( wpdb $database ): ?array {
 	$queries = [
-		[ 'SELECT DISTINCT post_author AS user_id FROM %i WHERE post_author > 0', [ $database->posts ], ' AND post_author = %d' ],
-		[ 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0', [ $database->comments ], ' AND user_id = %d' ],
-		[ 'SELECT DISTINCT CAST(meta_value AS UNSIGNED) AS user_id FROM %i WHERE meta_key = %s AND CAST(meta_value AS UNSIGNED) > 0', [ $database->postmeta, '_customer_user' ], ' AND CAST(meta_value AS UNSIGNED) = %d' ],
-		[ 'SELECT DISTINCT user_id FROM %i WHERE meta_key LIKE %s', [ $database->usermeta, $database->esc_like( 'sensei_course_enrolment_' ) . '%' ], ' AND user_id = %d' ],
-		[ 'SELECT DISTINCT CAST(SUBSTRING(t.slug, 6) AS UNSIGNED) AS user_id FROM %i t INNER JOIN %i tt ON tt.term_id = t.term_id INNER JOIN %i tr ON tr.term_taxonomy_id = tt.term_taxonomy_id WHERE tt.taxonomy = %s AND t.slug LIKE %s', [ $database->terms, $database->term_taxonomy, $database->term_relationships, 'sensei_learner', 'user-%' ], " AND t.slug = CONCAT('user-', %d)" ],
+		[ 'SELECT DISTINCT post_author AS user_id FROM %i WHERE post_author > 0', [ $database->posts ], 'post_author' ],
+		[ 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0', [ $database->comments ], 'user_id' ],
+		[ 'SELECT DISTINCT CAST(meta_value AS UNSIGNED) AS user_id FROM %i WHERE meta_key = %s AND CAST(meta_value AS UNSIGNED) > 0', [ $database->postmeta, '_customer_user' ], 'CAST(meta_value AS UNSIGNED)' ],
+		[ 'SELECT DISTINCT user_id FROM %i WHERE meta_key LIKE %s', [ $database->usermeta, $database->esc_like( 'sensei_course_enrolment_' ) . '%' ], 'user_id' ],
+		[ 'SELECT DISTINCT CAST(SUBSTRING(t.slug, 6) AS UNSIGNED) AS user_id FROM %i t INNER JOIN %i tt ON tt.term_id = t.term_id INNER JOIN %i tr ON tr.term_taxonomy_id = tt.term_taxonomy_id WHERE tt.taxonomy = %s AND t.slug LIKE %s', [ $database->terms, $database->term_taxonomy, $database->term_relationships, 'sensei_learner', 'user-%' ], 'CAST(SUBSTRING(t.slug, 6) AS UNSIGNED)' ],
 	];
 	$orders  = $database->prefix . 'wc_orders';
 	$sensei  = $database->prefix . 'sensei_lms_progress';
+	$tables  = [
+		[ 'SELECT DISTINCT customer_id AS user_id FROM %i WHERE customer_id > 0', [ $orders ], 'customer_id' ],
+		[ 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0', [ $sensei ], 'user_id' ],
+	];
 
-	if ( es_optimizer_users_table_exists( $database, $orders ) ) {
-		$queries[] = [ 'SELECT DISTINCT customer_id AS user_id FROM %i WHERE customer_id > 0', [ $orders ], ' AND customer_id = %d' ];
-	}
+	foreach ( $tables as $query ) {
+		$exists = es_optimizer_users_table_exists( $database, $query[1][0] );
 
-	if ( es_optimizer_users_table_exists( $database, $sensei ) ) {
-		$queries[] = [ 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0', [ $sensei ], ' AND user_id = %d' ];
+		if ( null === $exists ) {
+			return null;
+		}
+
+		if ( $exists ) {
+			$queries[] = $query;
+		}
 	}
 
 	return $queries;
 }
 
 /**
- * Find every user with content.
+ * Find every user with content, or those with content among some users.
  *
  * @since 2.6.0
+ * @param array<int, int> $ids User IDs to look at; none for every user.
  * @return array<int, true>|null User IDs as keys, or null when a query failed.
  */
-function es_optimizer_users_with_content(): ?array {
+function es_optimizer_users_with_content( array $ids = [] ): ?array {
 	$database = es_optimizer_autoload_db();
 
-	if ( null === $database ) {
+	$queries = null === $database ? null : es_optimizer_users_content_queries( $database );
+
+	if ( null === $database || null === $queries ) {
 		return null;
 	}
 
 	$users = [];
 
-	foreach ( es_optimizer_users_content_queries( $database ) as [ $query, $args ] ) {
+	foreach ( $queries as [ $query, $args, $column ] ) {
+		if ( [] !== $ids ) {
+			$query .= ' AND ' . $column . ' IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')';
+			$args   = array_merge( $args, $ids );
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Prepared here from fixed text; the scan must see the current state.
 		$found = $database->get_col( (string) $database->prepare( $query, $args ) );
 
@@ -578,32 +611,6 @@ function es_optimizer_users_with_content(): ?array {
 	unset( $users[0] );
 
 	return $users;
-}
-
-/**
- * Check whether one user has content, just before the user is blocked or deleted.
- *
- * @since 2.6.0
- * @param int $user_id User ID.
- * @return bool Whether the user has content, or the check failed (which counts as content).
- */
-function es_optimizer_users_has_content( int $user_id ): bool {
-	$database = es_optimizer_autoload_db();
-
-	if ( null === $database ) {
-		return true;
-	}
-
-	foreach ( es_optimizer_users_content_queries( $database ) as [ $query, $args, $condition ] ) {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Prepared here from fixed text; the check must see the current state.
-		$found = $database->get_col( (string) $database->prepare( $query . $condition . ' LIMIT 1', array_merge( $args, [ $user_id ] ) ) );
-
-		if ( '' !== $database->last_error || [] !== $found ) {
-			return true;
-		}
-	}
-
-	return false;
 }
 
 /**
@@ -669,7 +676,8 @@ function es_optimizer_users_read_page( int $after, int $limit ): ?array {
 		'ARRAY_A'
 	);
 
-	return is_array( $rows ) ? $rows : null;
+	// A failed query also returns no rows, so the error tells it apart from the end of the list.
+	return is_array( $rows ) && '' === $database->last_error ? $rows : null;
 }
 
 /**
@@ -971,11 +979,12 @@ function es_optimizer_users_unchecked_domains( array $flagged ): array {
  * Check, just before it is changed, that a user may still be blocked, marked, or deleted.
  *
  * @since 2.6.0
- * @param int    $user_id User ID.
- * @param string $action  'block', 'unblock', 'real', 'unreal', or 'delete'.
+ * @param int                   $user_id User ID.
+ * @param string                $action  'block', 'unblock', 'real', 'unreal', or 'delete'.
+ * @param array<int, true>|null $content IDs of users with content as keys, or null when the look-up failed (which counts as content).
  * @return string Empty when the change may go ahead, else the reason: 'not_user', 'current_user', 'role', 'content', 'no_permission', 'not_blocked', or 'blocked'.
  */
-function es_optimizer_users_check( int $user_id, string $action ): string {
+function es_optimizer_users_check( int $user_id, string $action, ?array $content ): string {
 	$user = get_userdata( $user_id );
 
 	return match ( true ) {
@@ -987,7 +996,7 @@ function es_optimizer_users_check( int $user_id, string $action ): string {
 		'delete' !== $action && ! current_user_can( 'edit_user', $user_id ) => 'no_permission',
 		'delete' === $action && ! es_optimizer_users_is_blocked( $user_id ) => 'not_blocked',
 		'real' === $action && es_optimizer_users_is_blocked( $user_id ) => 'blocked',
-		es_optimizer_users_has_content( $user_id ) => 'content',
+		null === $content || isset( $content[ $user_id ] ) => 'content',
 		default => '',
 	};
 }
@@ -1009,19 +1018,24 @@ function es_optimizer_users_apply( string $action, mixed $ids ): array {
 		'skipped' => [],
 	];
 
-	foreach ( es_optimizer_users_normalize_ids( $ids, $result ) as $user_id ) {
-		$reason = es_optimizer_users_check( $user_id, $action );
+	foreach ( array_chunk( es_optimizer_users_normalize_ids( $ids, $result ), ES_SITE_OPTIMIZER_USERS_CHECK_SIZE ) as $group ) {
+		// Lifting a mark needs no look-up: it is allowed whatever the user has done since.
+		$content = in_array( $action, [ 'unblock', 'unreal' ], true ) ? [] : es_optimizer_users_with_content( $group );
 
-		if ( '' === $reason && ! es_optimizer_users_apply_one( $action, $user_id ) ) {
-			$reason = 'failed';
+		foreach ( $group as $user_id ) {
+			$reason = es_optimizer_users_check( $user_id, $action, $content );
+
+			if ( '' === $reason && ! es_optimizer_users_apply_one( $action, $user_id ) ) {
+				$reason = 'failed';
+			}
+
+			if ( '' !== $reason ) {
+				es_optimizer_coupons_count_skipped( $result, $reason, 1 );
+				continue;
+			}
+
+			$result['changed'][] = $user_id;
 		}
-
-		if ( '' !== $reason ) {
-			es_optimizer_coupons_count_skipped( $result, $reason, 1 );
-			continue;
-		}
-
-		$result['changed'][] = $user_id;
 	}
 
 	if ( in_array( $action, [ 'delete', 'real' ], true ) ) {

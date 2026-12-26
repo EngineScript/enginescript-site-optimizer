@@ -414,7 +414,7 @@ function es_optimizer_autoload_get_flags( array $names ): ?array {
 	);
 	// phpcs:enable
 
-	if ( ! is_array( $found ) ) {
+	if ( ! is_array( $found ) || '' !== $database->last_error ) {
 		return null;
 	}
 
@@ -541,11 +541,28 @@ function es_optimizer_autoload_mark_site( bool $has_changes ): void {
 /**
  * Get the network's list of sites with logged changes.
  *
+ * Nothing takes a site off the list when it is deleted, which can happen while the plugin is
+ * not loaded, so sites that no longer exist are left out here.
+ *
  * @since 2.5.0
  * @return array<int, int> Site IDs.
  */
 function es_optimizer_autoload_get_listed_sites(): array {
-	return es_optimizer_autoload_to_int_list( get_site_option( ES_SITE_OPTIMIZER_AUTOLOAD_SITES_OPTION, [] ) );
+	$listed = es_optimizer_autoload_to_int_list( get_site_option( ES_SITE_OPTIMIZER_AUTOLOAD_SITES_OPTION, [] ) );
+
+	if ( [] === $listed ) {
+		return [];
+	}
+
+	$existing = get_sites(
+		[
+			'site__in' => $listed,
+			'number'   => count( $listed ),
+			'fields'   => 'ids',
+		]
+	);
+
+	return array_values( array_intersect( $listed, $existing ) );
 }
 
 /**
@@ -649,7 +666,8 @@ function es_optimizer_autoload_switch_off( mixed $names ): array {
 
 	foreach ( array_keys( $candidates ) as $name ) {
 		if ( true === ( $changes[ $name ] ?? false ) ) {
-			$result['changed'][] = $name;
+			// PHP turns a numeric name into an integer when it is an array key.
+			$result['changed'][] = (string) $name;
 			continue;
 		}
 
@@ -674,7 +692,7 @@ function es_optimizer_autoload_switch_off( mixed $names ): array {
  * @param array<int, string>                                              $names  Requested names.
  * @param array<array-key, array{autoload: string, bytes: int}>           $stored Stored flags by name.
  * @param array{changed: array<int, string>, skipped: array<string, int>} $result Result, updated with the reasons for skipping.
- * @return array<string, string> Current flag by name.
+ * @return array<array-key, string> Current flag by name.
  */
 function es_optimizer_autoload_get_switch_off_candidates( array $names, array $stored, array &$result ): array {
 	$loading    = es_optimizer_autoload_get_loading_flags();

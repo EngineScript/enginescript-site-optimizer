@@ -70,8 +70,10 @@ final class UsersTest extends EsOptimizerTestCase {
 				return $buckets;
 			}
 
-			if ( preg_match( '/= (\d+) LIMIT 1$/', $sql, $one ) || preg_match( "/CONCAT\('user-', (\d+)\) LIMIT 1$/", $sql, $one ) ) {
-				return in_array( (int) $one[1], $content, true ) ? array( $one[1] ) : array();
+			if ( preg_match( '/ IN \(([\d,]+)\)$/', $sql, $some ) ) {
+				$GLOBALS['es_optimizer_test']['look_ups'][] = $sql;
+
+				return array_values( array_intersect( explode( ',', $some[1] ), array_map( strval( ... ), $content ) ) );
 			}
 
 			return str_contains( $sql, 'DISTINCT' ) ? array_map( strval( ... ), $content ) : array();
@@ -205,7 +207,9 @@ final class UsersTest extends EsOptimizerTestCase {
 				'burst_domains' => array( 'swarm.example|2026-05-01 10' => true ),
 			)
 		);
-		$signals = fn ( string $email ): array => es_optimizer_users_signals( $this->user( $email ), $context );
+		$signals = function ( string $email ) use ( &$context ): array {
+			return es_optimizer_users_signals( $this->user( $email ), $context );
+		};
 
 		$this->assertSame( array(), $signals( 'jane@gmail.com' ), 'A common provider shows nothing.' );
 		$this->assertSame( array(), $signals( 'jane@site.example' ), 'Nor does the site\'s own domain.' );
@@ -217,6 +221,16 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'no_mail', 'uncommon_tld', 'uncommon_provider' ), $signals( 'jane@dead.example' ), 'A cached failed check.' );
 		$this->assertSame( array( 'uncommon_tld', 'uncommon_provider', 'domain_burst' ), $signals( 'jane@swarm.example' ) );
 		$this->assertSame( array( 'random_address' ), $signals( 'xk7qpl3928@gmail.com' ) );
+
+		$context = $this->context(
+			array(
+				'disposable' => array_fill_keys( array( 'gmail.com', 'site.example', 'co.uk' ), true ),
+				'mail'       => array( 'site.example' => false ),
+			)
+		);
+		foreach ( array( 'jane@gmail.com', 'jane@site.example', 'jane@yahoo.co.uk' ) as $email ) {
+			$this->assertSame( array(), $signals( $email ), $email . ': a wrong entry in the list flags nobody at a common or normal domain.' );
+		}
 	}
 
 	public function test_a_burst_of_gmail_sign_ups_is_not_a_domain_burst(): void {
@@ -294,7 +308,11 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertSame( 8, es_optimizer_users_filter_current_user( 8 ) );
 		$this->assertFalse( es_optimizer_users_filter_current_user( false ), 'No user found stays no user.' );
 		$this->assertSame( 0, es_optimizer_users_filter_current_user( 0 ) );
+		$this->assertSame( '8', es_optimizer_users_filter_current_user( '8' ), 'An ID given as text passes through unchanged.' );
 		$this->assertSame( array( 7 ), $GLOBALS['es_optimizer_test']['sessions_destroyed'] ?? array(), 'Only the blocked user is signed out.' );
+
+		$this->assertFalse( es_optimizer_users_filter_current_user( '7' ), 'Another plugin may find the user as text, as the database returns it.' );
+		$this->assertSame( array( 7, 7 ), $GLOBALS['es_optimizer_test']['sessions_destroyed'] ?? array() );
 	}
 
 	public function test_init_hooks_the_block_on_single_sites(): void {
@@ -324,6 +342,29 @@ final class UsersTest extends EsOptimizerTestCase {
 
 		$database->var_for = static fn (): string => '';
 		$this->assertCount( 5, es_optimizer_users_content_queries( $database ), 'Tables that do not exist are not read.' );
+
+		$database->prefix  = 'WP_';
+		$database->var_for = static fn ( string $sql ): string => str_contains( $sql, 'orders' ) ? 'wp_wc_orders' : '';
+		$this->assertCount( 6, es_optimizer_users_content_queries( $database ), 'A server may store table names in lower case.' );
+	}
+
+	public function test_a_failed_table_look_up_counts_as_content(): void {
+		$database          = $this->database( array( $this->row( 2, 'bot@mailinator.com' ) ) );
+		$database->var_for = static function () use ( $database ): ?string {
+			$database->last_error = 'Lost connection';
+
+			return null;
+		};
+		// The next query works, and WordPress then forgets the error.
+		$database->col_for = static function () use ( $database ): array {
+			$database->last_error = '';
+
+			return array();
+		};
+
+		$this->assertNull( es_optimizer_users_content_queries( $database ) );
+		$this->assertNull( es_optimizer_users_with_content( array( 2 ) ) );
+		$this->assertFalse( es_optimizer_users_scan() );
 	}
 
 	public function test_the_scan_passes_over_other_roles_content_and_real_users(): void {
@@ -450,19 +491,48 @@ final class UsersTest extends EsOptimizerTestCase {
 			6 => array( 'login' => 'member' ),
 		);
 		$GLOBALS['es_optimizer_test']['user_meta'][6][ ES_SITE_OPTIMIZER_USERS_BLOCKED_META ] = '1';
+		$content = es_optimizer_users_with_content( array( 5, 6 ) );
 
-		$this->assertSame( 'not_user', es_optimizer_users_check( 99, 'block' ) );
-		$this->assertSame( 'current_user', es_optimizer_users_check( 1, 'block' ) );
-		$this->assertSame( 'role', es_optimizer_users_check( 3, 'block' ) );
-		$this->assertSame( 'content', es_optimizer_users_check( 5, 'block' ), 'A post, comment, order, or course written since the scan.' );
-		$this->assertSame( 'blocked', es_optimizer_users_check( 6, 'real' ) );
-		$this->assertSame( '', es_optimizer_users_check( 6, 'delete' ) );
-		$this->assertSame( '', es_optimizer_users_check( 3, 'unblock' ), 'Removing a mark is always allowed.' );
+		$this->assertSame( array( 5 => true ), $content );
+		$this->assertSame( 'not_user', es_optimizer_users_check( 99, 'block', $content ) );
+		$this->assertSame( 'current_user', es_optimizer_users_check( 1, 'block', $content ) );
+		$this->assertSame( 'role', es_optimizer_users_check( 3, 'block', $content ) );
+		$this->assertSame( 'content', es_optimizer_users_check( 5, 'block', $content ), 'A post, comment, order, or course written since the scan.' );
+		$this->assertSame( 'blocked', es_optimizer_users_check( 6, 'real', $content ) );
+		$this->assertSame( '', es_optimizer_users_check( 6, 'delete', $content ) );
+		$this->assertSame( '', es_optimizer_users_check( 3, 'unblock', $content ), 'Removing a mark is always allowed.' );
+		$this->assertSame( 'content', es_optimizer_users_check( 6, 'delete', null ), 'A look-up that failed counts as content.' );
 
 		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options', 'list_users' );
-		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'delete' ) );
-		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'block' ) );
-		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'unblock' ) );
+		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'delete', $content ) );
+		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'block', $content ) );
+		$this->assertSame( 'no_permission', es_optimizer_users_check( 6, 'unblock', $content ) );
+	}
+
+	public function test_content_is_looked_up_for_groups_of_users_not_for_each(): void {
+		$database = $this->database( array(), array( 60, 120 ) );
+		$users    = array();
+		foreach ( range( 2, 121 ) as $id ) {
+			$users[ $id ] = array( 'login' => 'member' . $id );
+		}
+		$GLOBALS['es_optimizer_test']['users'] = $users;
+
+		$result = es_optimizer_users_apply( 'block', range( 2, 121 ) );
+
+		$this->assertCount( 118, $result['changed'] );
+		$this->assertSame( array( 'content' => 2 ), $result['skipped'] );
+		$this->assertFalse( es_optimizer_users_is_blocked( 60 ) );
+		$this->assertFalse( es_optimizer_users_is_blocked( 120 ) );
+		$look_ups = $GLOBALS['es_optimizer_test']['look_ups'];
+		$this->assertCount( 15, $look_ups, 'Five queries for each of three groups of at most 50.' );
+		$this->assertStringContainsString( 'FROM wp_comments WHERE user_id > 0 AND user_id IN (2,3,', $look_ups[1] );
+
+		$GLOBALS['es_optimizer_test']['look_ups'] = array();
+		$this->assertCount( 118, es_optimizer_users_apply( 'unblock', $result['changed'] )['changed'] );
+		$this->assertSame( array(), $GLOBALS['es_optimizer_test']['look_ups'], 'Unblocking needs no look-up.' );
+
+		$database->last_error = 'Table is gone';
+		$this->assertSame( array( 'content' => 2 ), es_optimizer_users_apply( 'block', array( 2, 3 ) )['skipped'], 'Nobody is changed when the look-up fails.' );
 	}
 
 	public function test_only_blocked_users_are_deleted_and_they_leave_the_scan(): void {

@@ -42,6 +42,14 @@ const ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_SECONDS = 20;
 const ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_FILE = 2097152;
 
 /**
+ * Most bytes of names in one search pattern. PCRE refuses a pattern that compiles to more than 64 KB,
+ * and each byte takes two or more of them.
+ *
+ * @since 2.7.0
+ */
+const ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_PATTERN = 16000;
+
+/**
  * Most options a usage recording keeps.
  *
  * @since 2.5.0
@@ -91,7 +99,7 @@ function es_optimizer_autoload_find_in_code( array $names, array $sources, float
 		'checked'  => [],
 	];
 	$patterns = [
-		'names'    => '/[\'"](' . implode( '|', array_map( static fn ( string $name ): string => preg_quote( $name, '/' ), $names ) ) . ')[\'"]/',
+		'names'    => es_optimizer_autoload_alternatives( $names, '[\'"]' ),
 		'prefixes' => es_optimizer_autoload_alternatives( $prefixes, '' ),
 		'parts'    => es_optimizer_autoload_alternatives( $parts, '[\'"]' ),
 	];
@@ -138,15 +146,33 @@ function es_optimizer_autoload_name_prefixes( array $names ): array {
 }
 
 /**
- * Build a pattern that captures any of the given strings after a quote, or an empty string for none.
+ * Build patterns that capture any of the given strings after a quote.
+ *
+ * Long lists are split over several patterns; see ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_PATTERN.
  *
  * @since 2.5.0
  * @param array<int, string> $strings Strings.
  * @param string             $after   Pattern that must follow each string: a closing quote, or nothing.
- * @return string Pattern, or an empty string.
+ * @return array<int, non-empty-string> Patterns, or none for no strings.
  */
-function es_optimizer_autoload_alternatives( array $strings, string $after ): string {
-	return [] === $strings ? '' : '/[\'"](' . implode( '|', array_map( static fn ( string $part ): string => preg_quote( $part, '/' ), $strings ) ) . ')' . $after . '/';
+function es_optimizer_autoload_alternatives( array $strings, string $after ): array {
+	$groups = [];
+	$group  = 0;
+	$bytes  = 0;
+
+	foreach ( $strings as $part ) {
+		$quoted = preg_quote( $part, '/' );
+		$bytes += strlen( $quoted ) + 1;
+
+		if ( $bytes > ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_PATTERN && isset( $groups[ $group ] ) ) {
+			++$group;
+			$bytes = strlen( $quoted ) + 1;
+		}
+
+		$groups[ $group ][] = $quoted;
+	}
+
+	return array_map( static fn ( array $quoted ): string => '/[\'"](' . implode( '|', $quoted ) . ')' . $after . '/', $groups );
 }
 
 /**
@@ -291,7 +317,8 @@ function es_optimizer_autoload_checks_autoload( string $content, string $name ):
 
 	$quoted = '[\'"]' . preg_quote( $name, '/' ) . '[\'"]';
 
-	return 1 === preg_match( '/wp_load_alloptions\s*\([^)]*\)[^;{}]{0,80}?' . $quoted . '|' . $quoted . '[^;{}]{0,80}?wp_load_alloptions\s*\(/', $content );
+	// A match that fails with an error counts as a check: the option then stays locked.
+	return 0 !== preg_match( '/wp_load_alloptions\s*\([^)]*\)[^;{}]{0,80}?' . $quoted . '|' . $quoted . '[^;{}]{0,80}?wp_load_alloptions\s*\(/', $content );
 }
 
 /**
@@ -299,12 +326,14 @@ function es_optimizer_autoload_checks_autoload( string $content, string $name ):
  *
  * @since 2.5.0
  * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}>                                                             $sources  Installed plugins and themes.
- * @param array{names: non-empty-string, prefixes: string, parts: string}                                                                                                               $patterns Pattern that captures a quoted name, and one that captures a quoted prefix (empty for none).
+ * @param array{names: array<int, non-empty-string>, prefixes: array<int, non-empty-string>, parts: array<int, non-empty-string>}                                                       $patterns Patterns that capture a quoted name, a quoted prefix, and a quoted part.
  * @param float                                                                                                                                                                         $deadline Time at which to stop.
  * @param array{names: array<array-key, array<int, string>>, prefixes: array<array-key, array<int, string>>, parts: array<array-key, array<string, bool>>, checked: array<int, string>} $hits Keys per name and per prefix, and names checked against the autoloaded options, updated.
- * @return bool Whether every file was read before the deadline.
+ * @return bool Whether every file was read before the deadline and searched without an error.
  */
 function es_optimizer_autoload_search_sources( array $sources, array $patterns, float $deadline, array &$hits ): bool {
+	$complete = true;
+
 	foreach ( $sources as $source ) {
 		$key = $source['type'] . ':' . $source['slug'];
 
@@ -315,13 +344,13 @@ function es_optimizer_autoload_search_sources( array $sources, array $patterns, 
 
 			$content = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPressVIPMinimum.Performance.FetchingRemoteData.FileGetContentsUnknown -- A local plugin or theme file, read to search for option names.
 
-			if ( false !== $content ) {
-				es_optimizer_autoload_note_hits( $content, $key, $patterns, $hits );
+			if ( false !== $content && ! es_optimizer_autoload_note_hits( $content, $key, $patterns, $hits ) ) {
+				$complete = false;
 			}
 		}
 	}
 
-	return true;
+	return $complete;
 }
 
 /**
@@ -330,11 +359,16 @@ function es_optimizer_autoload_search_sources( array $sources, array $patterns, 
  * @since 2.5.0
  * @param string                                                                                                                                                                        $content  File contents.
  * @param string                                                                                                                                                                        $key      The plugin or theme key, "plugin:slug".
- * @param array{names: non-empty-string, prefixes: string, parts: string}                                                                                                               $patterns Search patterns.
+ * @param array{names: array<int, non-empty-string>, prefixes: array<int, non-empty-string>, parts: array<int, non-empty-string>}                                                       $patterns Search patterns.
  * @param array{names: array<array-key, array<int, string>>, prefixes: array<array-key, array<int, string>>, parts: array<array-key, array<string, bool>>, checked: array<int, string>} $hits     Hits so far, updated.
+ * @return bool Whether every pattern could be searched for.
  */
-function es_optimizer_autoload_note_hits( string $content, string $key, array $patterns, array &$hits ): void {
-	foreach ( es_optimizer_autoload_matches( $patterns['names'], $content ) as $name ) {
+function es_optimizer_autoload_note_hits( string $content, string $key, array $patterns, array &$hits ): bool {
+	$names    = es_optimizer_autoload_matches( $patterns['names'], $content );
+	$prefixes = es_optimizer_autoload_matches( $patterns['prefixes'], $content );
+	$parts    = es_optimizer_autoload_matches( $patterns['parts'], $content );
+
+	foreach ( $names ?? [] as $name ) {
 		$hits['names'][ $name ][] = $key;
 
 		if ( es_optimizer_autoload_checks_autoload( $content, $name ) ) {
@@ -342,29 +376,37 @@ function es_optimizer_autoload_note_hits( string $content, string $key, array $p
 		}
 	}
 
-	foreach ( es_optimizer_autoload_matches( $patterns['prefixes'], $content ) as $prefix ) {
+	foreach ( $prefixes ?? [] as $prefix ) {
 		$hits['prefixes'][ $prefix ][] = $key;
 	}
 
-	foreach ( es_optimizer_autoload_matches( $patterns['parts'], $content ) as $part ) {
+	foreach ( $parts ?? [] as $part ) {
 		$hits['parts'][ $key ][ $part ] = true;
 	}
+
+	return ! in_array( null, [ $names, $prefixes, $parts ], true );
 }
 
 /**
- * List the distinct strings a search pattern captures in one file.
+ * List the distinct strings some search patterns capture in one file.
  *
  * @since 2.5.0
- * @param string $pattern Regular expression with one capture group, or an empty string for none.
- * @param string $content File contents.
- * @return array<int, string> Captured strings, each once.
+ * @param array<int, non-empty-string> $patterns Regular expressions with one capture group each.
+ * @param string                       $content  File contents.
+ * @return array<int, string>|null Captured strings, each once, or null when a pattern failed.
  */
-function es_optimizer_autoload_matches( string $pattern, string $content ): array {
-	if ( '' === $pattern || 0 === (int) preg_match_all( $pattern, $content, $matches ) ) {
-		return [];
+function es_optimizer_autoload_matches( array $patterns, string $content ): ?array {
+	$found = [];
+
+	foreach ( $patterns as $pattern ) {
+		if ( false === preg_match_all( $pattern, $content, $matches ) ) {
+			return null;
+		}
+
+		array_push( $found, ...array_unique( $matches[1] ) );
 	}
 
-	return array_values( array_unique( $matches[1] ) );
+	return array_values( array_unique( $found ) );
 }
 
 /**
@@ -443,8 +485,9 @@ function es_optimizer_autoload_code_entry( mixed $result ): ?array {
  * @return bool Whether the search read every file.
  */
 function es_optimizer_autoload_search_and_keep( array $names, array $sources ): bool {
-	$search  = es_optimizer_autoload_find_in_code( $names, $sources );
-	$results = array_merge( es_optimizer_autoload_get_code_results( $sources ), $search['results'] );
+	$search = es_optimizer_autoload_find_in_code( $names, $sources );
+	// Not array_merge(), which gives numeric names new keys.
+	$results = $search['results'] + es_optimizer_autoload_get_code_results( $sources );
 	$checked = array_merge( array_diff( es_optimizer_autoload_get_checked_names(), $names ), $search['checked'] );
 
 	set_transient(

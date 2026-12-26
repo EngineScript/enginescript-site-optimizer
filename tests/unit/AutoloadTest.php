@@ -298,6 +298,10 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		es_optimizer_autoload_save_log( array( 'b' => array( 'previous' => 'on', 'time' => 1 ) ) );
 		$this->assertSame( array( 3, 5 ), get_site_option( ES_SITE_OPTIMIZER_AUTOLOAD_SITES_OPTION ) );
 
+		$GLOBALS['es_optimizer_test']['deleted_sites'] = array( 3 );
+		$this->assertSame( array( 5 ), es_optimizer_autoload_get_listed_sites(), 'A deleted site has nothing to restore.' );
+		$GLOBALS['es_optimizer_test']['deleted_sites'] = array();
+
 		es_optimizer_autoload_save_log( array() );
 		$GLOBALS['es_optimizer_test']['blog_id'] = 3;
 		es_optimizer_autoload_save_log( array() );
@@ -597,6 +601,8 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertSame( '', $this->capture( 'es_optimizer_autoload_plugin_row_notice' ), 'The network screen reads the network list, which is empty.' );
 		$GLOBALS['es_optimizer_test']['site_options'][ ES_SITE_OPTIMIZER_AUTOLOAD_SITES_OPTION ] = array( 4 );
 		$this->assertStringContainsString( 'colspan="4"', $this->capture( 'es_optimizer_autoload_plugin_row_notice' ) );
+		$GLOBALS['es_optimizer_test']['deleted_sites'] = array( 4 );
+		$this->assertSame( '', $this->capture( 'es_optimizer_autoload_plugin_row_notice' ), 'The only site with changes was deleted.' );
 	}
 
 	/**

@@ -93,14 +93,13 @@ namespace {
 	}
 
 	/**
-	 * Get when the next action of a hook runs.
+	 * Find actions.
 	 *
-	 * @param string                  $hook  Action hook.
-	 * @param array<array-key, mixed>|null $args  Arguments, or null for any.
-	 * @param string                  $group Group.
-	 * @return int|bool Timestamp, true for a running or async action, or false when none is pending.
+	 * @param array<string, mixed> $args          Conditions, such as hook, status, and per_page.
+	 * @param string               $return_format OBJECT, ARRAY_A, or ids.
+	 * @return array<array-key, mixed>
 	 */
-	function as_next_scheduled_action( $hook, $args = null, $group = '' ) {
+	function as_get_scheduled_actions( $args = array(), $return_format = OBJECT ) {
 	}
 
 	/**
