@@ -322,15 +322,17 @@ if ( ! es_optimizer_users_available() ) {
 	wp_set_current_user( $admin );
 	$people  = [];
 	$cleanup = [];
-	// Each test user registers in its own minute, so the ten of them are not a sign-up burst.
-	$person = static function ( string $login, string $email, string $role = 'subscriber', array $extra = [] ) use ( &$people ): int {
+	// Each test user registers in its own minute, so the ten of them are not a sign-up burst. All of them
+	// register in the last hour that is over, so the domain burst does not depend on when the checks run.
+	$registered = intdiv( time(), HOUR_IN_SECONDS ) * HOUR_IN_SECONDS - 10 * MINUTE_IN_SECONDS;
+	$person     = static function ( string $login, string $email, string $role = 'subscriber', array $extra = [] ) use ( &$people, $registered ): int {
 		$id = wp_insert_user(
 			[
 				'user_login'      => $login,
 				'user_email'      => $email,
 				'user_pass'       => 'es-test-pass-' . $login,
 				'role'            => $role,
-				'user_registered' => gmdate( 'Y-m-d H:i:s', time() - 120 * ( count( $people ) + 1 ) ),
+				'user_registered' => gmdate( 'Y-m-d H:i:s', $registered - 120 * count( $people ) ),
 			] + $extra
 		);
 

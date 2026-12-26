@@ -317,6 +317,9 @@ async function hiddenWithoutWooCommerce( { e, page } ) {
 		check( e, 'the tab address falls back to the settings', await page.locator( 'form[action="options.php"]' ).count() === 1 );
 	} finally {
 		wp( 'plugin', 'activate', 'woocommerce' );
+		// Switching WooCommerce off also resets its Action Scheduler to the transitional mode of a new site;
+		// finish the migration again, as docker-site.sh does, for the checks that use this site next.
+		wp( 'option', 'update', 'action_scheduler_migration_status', 'complete' );
 	}
 }
 
