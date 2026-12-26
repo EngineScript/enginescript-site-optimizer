@@ -102,14 +102,38 @@ async function submitForm( page, button ) {
 }
 
 /**
+ * Open the login page and fill in the form.
+ *
+ * WordPress's login page moves the focus to the username 200 ms after it loads. When that happens
+ * while the password is being typed, the text goes into the username field. It happens once per page,
+ * so when a field does not hold its own value, both are filled in again.
+ *
+ * @param {import('@playwright/test').Page} page     Page to use.
+ * @param {string}                          user     Login name.
+ * @param {string}                          password Password.
+ */
+async function fillLogin( page, user, password ) {
+	await page.goto( `${ BASE }/wp-login.php` );
+	const fields = [ [ page.locator( '#user_login' ), user ], [ page.locator( '#user_pass' ), password ] ];
+	for ( let attempt = 0; attempt < 3; attempt++ ) {
+		for ( const [ field, value ] of fields ) {
+			await field.fill( value );
+		}
+		const values = await Promise.all( fields.map( ( [ field ] ) => field.inputValue() ) );
+		if ( values[ 0 ] === user && values[ 1 ] === password ) {
+			return;
+		}
+	}
+	throw new Error( 'The login form did not keep the values that were filled in.' );
+}
+
+/**
  * Log in as the site's administrator.
  *
  * @param {import('@playwright/test').Page} page Page to log in with.
  */
 async function login( page ) {
-	await page.goto( `${ BASE }/wp-login.php` );
-	await page.fill( '#user_login', 'admin' );
-	await page.fill( '#user_pass', PASS );
+	await fillLogin( page, 'admin', PASS );
 	await submitForm( page, page.locator( '#wp-submit' ) );
 }
 
@@ -218,4 +242,4 @@ async function runEngines( name, engines, run, after ) {
 	process.exit( state.failures === 0 ? 0 : 1 );
 }
 
-module.exports = { BASE, check, wp, php, submitForm, axe, rowOf, browse, pluginLogLines, runEngines };
+module.exports = { BASE, check, wp, php, submitForm, fillLogin, axe, rowOf, browse, pluginLogLines, runEngines };
