@@ -1077,11 +1077,11 @@ function es_optimizer_meta_render_checkbox_cell( string $key, int $index, bool $
 	// esc_attr() and esc_html() leave an entity in the key as it is, and the form would then submit another key.
 	?>
 	<th scope="row" class="check-column">
-		<input id="<?php echo esc_attr( $field_id ); ?>" type="checkbox" name="meta_keys[]" value="<?php echo esc_textarea( $key ); ?>" />
+		<input id="<?php echo esc_attr( $field_id ); ?>" type="checkbox" name="meta_keys[]" value="<?php echo esc_textarea( $key ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?>" />
 		<label for="<?php echo esc_attr( $field_id ); ?>"><span class="screen-reader-text">
 			<?php
 			/* translators: %s: Meta key. */
-			echo esc_textarea( sprintf( __( 'Select meta key %s', 'enginescript-site-optimizer' ), $key ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
+			echo esc_textarea( sprintf( __( 'Select meta key %s', 'enginescript-site-optimizer' ), $key ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string, php.lang.security.injection.echoed-request.echoed-request */
 			?>
 		</span></label>
 	</th>

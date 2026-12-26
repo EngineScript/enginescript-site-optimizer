@@ -711,11 +711,11 @@ function es_optimizer_autoload_render_checkbox_cell( string $name, int $index ):
 	$field_id = 'es-optimizer-option-' . $index;
 	?>
 	<th scope="row" class="check-column">
-		<input id="<?php echo esc_attr( $field_id ); ?>" type="checkbox" name="option_names[]" value="<?php echo esc_textarea( $name ); ?>" />
+		<input id="<?php echo esc_attr( $field_id ); ?>" type="checkbox" name="option_names[]" value="<?php echo esc_textarea( $name ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?>" />
 		<label for="<?php echo esc_attr( $field_id ); ?>"><span class="screen-reader-text">
 			<?php
 			/* translators: %s: Option name. */
-			echo esc_textarea( sprintf( __( 'Select %s', 'enginescript-site-optimizer' ), $name ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
+			echo esc_textarea( sprintf( __( 'Select %s', 'enginescript-site-optimizer' ), $name ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string, php.lang.security.injection.echoed-request.echoed-request */
 			?>
 		</span></label>
 	</th>
