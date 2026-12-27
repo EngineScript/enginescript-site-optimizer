@@ -3,8 +3,8 @@
 #   uv pip compile --universal --python-version 3.12 --generate-hashes lint-requirements.in -o lint-requirements.txt
 actionlint-py==1.7.12.25
 bandit==1.9.4
-mypy==2.4.1
+mypy==2.5.0
 pylint==4.2.0
-ruff==0.17.7
+ruff==0.17.8
 yamllint==1.38.0
 zizmor==1.33.1
