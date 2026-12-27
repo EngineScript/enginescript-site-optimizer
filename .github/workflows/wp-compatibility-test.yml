@@ -1192,16 +1192,16 @@ jobs:
       - name: Install Python linters
         id: install_python_linters
         run: |
-          # A virtual environment holds the versions that .github/lint-requirements.txt pins, and pip
+          # A virtual environment holds the versions that tools/lint-requirements.txt pins, and pip
           # refuses a file whose checksum is not listed. actionlint-py is published only as source;
           # its build tools are installed first, because pip would otherwise fetch them unpinned.
           python3 -m venv "$RUNNER_TEMP/lint-venv"
           "$RUNNER_TEMP/lint-venv/bin/pip" install --disable-pip-version-check --quiet \
             --require-hashes --only-binary :all: \
-            --requirement .github/lint-build-requirements.txt
+            --requirement tools/lint-build-requirements.txt
           "$RUNNER_TEMP/lint-venv/bin/pip" install --disable-pip-version-check --quiet \
             --require-hashes --only-binary :all: --no-binary actionlint-py --no-build-isolation \
-            --requirement .github/lint-requirements.txt
+            --requirement tools/lint-requirements.txt
           echo "$RUNNER_TEMP/lint-venv/bin" >> "$GITHUB_PATH"
 
       - name: Run yamllint

@@ -20,7 +20,7 @@ The lint job failed. A setup or installation failure does not mean a file breaks
 
 ### What the job runs
 
-The Python tools are installed from `.github/lint-requirements.txt`, which pins their versions and checksums.
+The Python tools are installed from `tools/lint-requirements.txt`, which pins their versions and checksums.
 
 - **yamllint** on every tracked YAML file, with the rules in `.yamllint.yml`. A warning fails the job.
 - **actionlint** on the workflows, without its ShellCheck and pyflakes passes.

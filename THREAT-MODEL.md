@@ -93,8 +93,9 @@ process (assumed: trusted code).
   file and line.
 - V2 A finding against a tab names the capability or nonce check (S3) that
   is missing or bypassed on that path.
-- V3 Local checks: `composer test`, `tests/integration/`, and the browser
-  tests in `tests/e2e/` (`tests/e2e/README.md`).
+- V3 Local checks: `composer test` and the browser tests in `tests/e2e/`
+  (`tests/e2e/README.md`). The compatibility workflow generates the
+  integration tests; `tests/integration/` is only a placeholder.
 
 ## Surfaces
 
@@ -265,7 +266,7 @@ process (assumed: trusted code).
     `.github/workflows/disposable-domains.yml`.
   - I25 A CI job that may write installs PHP and Python packages only at the
     versions in `composer.lock` and, with checksums, in
-    `.github/lint-requirements.txt` and `.github/lint-build-requirements.txt`.
+    `tools/lint-requirements.txt` and `tools/lint-build-requirements.txt`.
     The job that tests other package versions has only read access. Enforced:
     `.github/workflows/wp-compatibility-test.yml`.
 - sinks: the shipped domain list, release archives
