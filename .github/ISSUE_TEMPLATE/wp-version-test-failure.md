@@ -1,27 +1,26 @@
 ---
 name: "WordPress Version Compatibility Test Failure"
 about: "Automated issue created when WordPress version compatibility tests fail"
-title: "WordPress Compatibility Failure - WP {{ env.WP_VERSION }} / PHP {{ env.PHP_VERSION }} / {{ env.DEPENDENCY_VERSIONS }} / {{ env.FAILURE_STAGE }}"
+title: "WordPress Compatibility Failure - {{ env.FAILED_SUMMARY }}"
 labels: ["bug", "compatibility", "wordpress-version"]
 assignees: []
 ---
 
 ## WordPress Version Compatibility Test Failed
 
-The compatibility job failed. An installation or bootstrap failure is not proof of plugin incompatibility.
+At least one compatibility job failed. An installation or bootstrap failure is not proof of plugin incompatibility.
 
-**Failure stage:** `{{ env.FAILURE_STAGE }}`
+**Failed jobs, each with its first failed step:**
+
+{{ env.FAILED_LIST }}
 
 **Failure Details:**
 
-- **PHP Version:** {{ env.PHP_VERSION }}
-- **WordPress Version:** {{ env.WP_VERSION }}
-- **Dependency Versions:** {{ env.DEPENDENCY_VERSIONS }}
 - **Workflow Run:** [View Details]({{ env.WORKFLOW_URL }})
 - **Run ID:** {{ env.RUN_ID }}
 
 **What happened:**
-Inspect the failed stage and its logs for WordPress {{ env.WP_VERSION }}, PHP {{ env.PHP_VERSION }}, and {{ env.DEPENDENCY_VERSIONS }} dependencies. Diagnose infrastructure separately from failed test assertions.
+Inspect the failed step of each job above and its log. Diagnose infrastructure separately from failed test assertions.
 
 **What needs to be done:**
 

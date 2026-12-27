@@ -77,5 +77,5 @@ testing:
       - any-glob-to-any-file: .markdownlint-cli2.jsonc
       - any-glob-to-any-file: .mypy.ini
       - any-glob-to-any-file: .ruff.toml
-      - any-glob-to-any-file: .github/lint-requirements.txt
+      - any-glob-to-any-file: .github/lint-*requirements.*
       - any-glob-to-any-file: .yamllint.yml

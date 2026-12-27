@@ -552,7 +552,7 @@ function es_optimizer_users_render_scan_panel( array $view, ?array $scan ): void
 
 	if ( $unchecked > 0 ) {
 		/* translators: %d: Number of uncommon mail domains not checked yet. */
-		echo '<p>' . esc_html( sprintf( _n( 'Optional second step: the scan found %d uncommon mail domain that has not been checked. Checking asks DNS whether it can receive mail, up to 50 domains per click, and flags accounts whose domain cannot.', 'Optional second step: the scan found %d uncommon mail domains that have not been checked. Checking asks DNS whether they can receive mail, up to 50 domains per click, and flags accounts whose domain cannot.', $unchecked, 'enginescript-site-optimizer' ), $unchecked ) ) . '</p>';
+		echo '<p>' . esc_html( sprintf( _n( 'Optional second step: the scan found %d uncommon mail domain that has not been checked. Checking asks DNS whether it can receive mail, up to 50 domains or about 15 seconds per click, and flags accounts whose domain cannot.', 'Optional second step: the scan found %d uncommon mail domains that have not been checked. Checking asks DNS whether they can receive mail, up to 50 domains or about 15 seconds per click, and flags accounts whose domain cannot.', $unchecked, 'enginescript-site-optimizer' ), $unchecked ) ) . '</p>';
 		es_optimizer_users_render_action_button( 'check_mail', __( 'Check the next uncommon mail domains', 'enginescript-site-optimizer' ), $view );
 	}
 

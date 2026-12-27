@@ -87,7 +87,7 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 		$this->assertTrue( $requests[1][1]['sslverify'], 'The login cookies go only to a server with this site\'s certificate.' );
 		$this->assertSame( 0, $requests[1][1]['redirection'], 'And they follow no redirect to another one.' );
 		$this->assertFalse( $requests[0][1]['sslverify'], 'The home page is requested without cookies, as WordPress requests its own site.' );
-		$this->assertSame( 3, $requests[0][1]['redirection'] );
+		$this->assertSame( 0, $requests[0][1]['redirection'] );
 	}
 
 	/**
@@ -227,8 +227,10 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 			),
 			false
 		);
+		$GLOBALS['es_optimizer_test']['alloptions'] = array( 'seen' => 1, 'attributed' => 1, 'new_option' => 1 );
 		es_optimizer_autoload_record_read( false, 'seen' );
 		es_optimizer_autoload_record_read( false, 'seen' );
+		es_optimizer_autoload_record_read( false, 'made_up_by_a_visitor' );
 		es_optimizer_autoload_record_read( false, 'attributed' );
 		$this->assertSame( 'kept', es_optimizer_autoload_record_read( 'kept', 'new_option' ), 'The filter passes the value on.' );
 
@@ -239,7 +241,114 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 		$this->assertSame( 3, $usage['options']['seen']['pages'], 'Two reads on one page count once.' );
 		$this->assertSame( 'plugin:first', $usage['options']['attributed']['reader'], 'The first known reader stays.' );
 		$this->assertSame( 1, $usage['options']['new_option']['pages'] );
+		$this->assertArrayNotHasKey( 'made_up_by_a_visitor', $usage['options'], 'Only options loaded on every page are kept.' );
 		$this->assertFalse( $GLOBALS['es_optimizer_test']['option_autoload'][ ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION ], 'The results are never autoloaded.' );
+	}
+
+	/**
+	 * Other people's page loads are kept once per wait, an administrator's always.
+	 *
+	 * @return void
+	 */
+	public function test_visitors_cannot_make_every_request_save(): void {
+		$GLOBALS['es_optimizer_test']['alloptions']   = array( 'seen' => 1 );
+		$GLOBALS['es_optimizer_test']['capabilities'] = array();
+		es_optimizer_autoload_record_read( false, 'seen' );
+
+		es_optimizer_autoload_save_reads();
+		es_optimizer_autoload_save_reads();
+		$this->assertSame( 1, es_optimizer_autoload_get_usage()['pages'] );
+
+		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options' );
+		es_optimizer_autoload_save_reads();
+		$this->assertSame( 2, es_optimizer_autoload_get_usage()['pages'] );
+
+		$GLOBALS['es_optimizer_test']['capabilities'] = array();
+		delete_transient( ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_WAIT_TRANSIENT );
+		es_optimizer_autoload_save_reads();
+		$this->assertSame( 3, es_optimizer_autoload_get_usage()['pages'], 'After the wait a visitor counts again.' );
+	}
+
+	/**
+	 * One code search runs at a time; a database without locks does not stop the search.
+	 *
+	 * @return void
+	 */
+	public function test_one_code_search_at_a_time(): void {
+		$asked             = array();
+		$answer            = '0';
+		$database          = new wpdb();
+		$database->var_for = static function ( string $sql ) use ( &$asked, &$answer ): ?string {
+			$asked[] = $sql;
+
+			return $answer;
+		};
+		$GLOBALS['wpdb']   = $database;
+		$search            = fn (): string => $this->capture( static fn () => es_optimizer_autoload_render_code_search( array( 'wpseo_titles' ), array() ) );
+
+		$this->assertStringContainsString( 'Another code search is running.', $search() );
+		$this->assertCount( 1, $asked );
+		$this->assertMatchesRegularExpression( '/^SELECT GET_LOCK\(es_optimizer_search_[0-9a-f]{40}, 0\)$/', $asked[0] );
+		$this->assertSame( array(), $GLOBALS['es_optimizer_test']['transients'] ?? array(), 'Nothing was searched.' );
+
+		foreach ( array( '1', null ) as $answer ) {
+			$asked = array();
+			$this->assertStringContainsString( 'were searched', $search() );
+			$this->assertSame( str_replace( array( 'GET_LOCK', ', 0)' ), array( 'RELEASE_LOCK', ')' ), $asked[0] ), $asked[1] ?? '', 'The same lock is released.' );
+		}
+
+		$name                  = es_optimizer_autoload_search_lock_name( $database );
+		$database->prefix      = 'wp_5_';
+		$this->assertSame( $name, es_optimizer_autoload_search_lock_name( $database ), 'Every site of a network shares the lock.' );
+		$database->base_prefix = 'other_';
+		$this->assertNotSame( $name, es_optimizer_autoload_search_lock_name( $database ) );
+	}
+
+	/**
+	 * Only addresses on the site's own host and port are its own.
+	 *
+	 * @return void
+	 */
+	public function test_own_addresses(): void {
+		foreach ( array( 'https://site.example/a', 'http://SITE.example/?p=1' ) as $url ) {
+			$this->assertTrue( es_optimizer_autoload_is_own_url( $url ), $url );
+		}
+
+		foreach ( array( '', '/a', '//site.example/a', 'ftp://site.example/', 'https://site.example:8443/', 'https://site.example.evil.test/', 'https://site.example@evil.test/', 'https://user@site.example/', 'http://127.0.0.1/', 'https:///x' ) as $url ) {
+			$this->assertFalse( es_optimizer_autoload_is_own_url( $url ), $url );
+		}
+
+		$GLOBALS['es_optimizer_test']['home'] = 'http://localhost:8080';
+		$this->assertTrue( es_optimizer_autoload_is_own_url( 'http://localhost:8080/x' ) );
+		$this->assertFalse( es_optimizer_autoload_is_own_url( 'http://localhost:3306/' ) );
+	}
+
+	/**
+	 * The site check follows redirects of front-end pages on the site itself, at most three, and none elsewhere.
+	 *
+	 * @return void
+	 */
+	public function test_the_site_check_stays_on_the_site(): void {
+		$front   = static function ( callable $http ): array {
+			$GLOBALS['es_optimizer_test']['http']     = $http;
+			$GLOBALS['es_optimizer_test']['requests'] = array();
+			$status                                   = es_optimizer_autoload_check_pages( array( 'https://site.example/' ), array() );
+
+			return array( $status, array_slice( array_column( $GLOBALS['es_optimizer_test']['requests'], 0 ), 1 ) );
+		};
+		$is_home = static fn ( string $url ): bool => str_contains( $url, 'es-optimizer-check' );
+
+		$this->assertSame( array( 'failed', array( 'https://site.example/en/' ) ), $front( static fn ( string $url ): string|int => $is_home( $url ) ? '/en/' : 500 ) );
+		$this->assertSame( array( 'ok', array() ), $front( static fn (): string => 'http://169.254.169.254/latest/' ), 'A redirect to another address is not followed.' );
+		$this->assertSame( array( 'ok', array_fill( 0, 3, 'https://site.example/loop' ) ), $front( static fn (): string => '/loop' ) );
+
+		foreach ( $GLOBALS['es_optimizer_test']['requests'] as $request ) {
+			$this->assertSame( 0, $request[1]['redirection'], 'WordPress itself follows nothing.' );
+		}
+
+		$GLOBALS['es_optimizer_test']['requests'] = array();
+		es_optimizer_autoload_check_pages( array(), array( 'https://site.example/wp-admin/' ) );
+		$this->assertCount( 1, $GLOBALS['es_optimizer_test']['requests'], 'A request with login cookies follows no redirect at all.' );
 	}
 
 	/**

@@ -119,8 +119,9 @@ updates:
         update-types:
           - "version-update:semver-major"
 
-  # Updates for the Python linters that the lint job installs
-  - package-ecosystem: "pip"
+  # Updates for the Python linters that the lint job installs. The "uv" updater rewrites the
+  # .in files and the .txt files that "uv pip compile" makes from them, checksums included.
+  - package-ecosystem: "uv"
     directory: "/.github"
     schedule:
       interval: "weekly"

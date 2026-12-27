@@ -1,0 +1,7 @@
+# What actionlint-py, which is published only as source, needs to be built. The lint job installs
+# these first, so that the build downloads nothing unpinned. After a change here, run in this folder:
+#   uv pip compile --universal --python-version 3.12 --generate-hashes lint-build-requirements.in -o lint-build-requirements.txt
+requests==2.34.2
+semver==3.2.2
+setuptools==84.2.1
+wheel==0.48.0

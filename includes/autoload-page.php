@@ -142,11 +142,73 @@ function es_optimizer_autoload_check_site(): string {
 }
 
 /**
+ * Check whether an address is on this site: the same host and port as the home page, over HTTP or HTTPS.
+ *
+ * @since 2.7.1
+ * @param string $url Address.
+ * @return bool Whether it is.
+ */
+function es_optimizer_autoload_is_own_url( string $url ): bool {
+	$home  = wp_parse_url( home_url( '/' ) );
+	$parts = wp_parse_url( $url );
+
+	if ( ! is_array( $home ) || ! is_array( $parts ) || ! isset( $home['host'], $parts['host'], $parts['scheme'] ) || isset( $parts['user'] ) ) {
+		return false;
+	}
+
+	return in_array( strtolower( $parts['scheme'] ), [ 'http', 'https' ], true )
+		&& strtolower( $home['host'] ) === strtolower( $parts['host'] )
+		&& ( $home['port'] ?? 0 ) === ( $parts['port'] ?? 0 );
+}
+
+/**
+ * Get the address on this site that a response redirects to.
+ *
+ * @since 2.7.1
+ * @SuppressWarnings("PHPMD.StaticAccess") WordPress offers this helper only as a static method.
+ * @param array<array-key, mixed>|WP_Error $response Response of wp_remote_get().
+ * @param string                           $url      Address it answers.
+ * @return string Address, or an empty string when the response is no redirect or leads to another site.
+ */
+function es_optimizer_autoload_own_redirect( array|WP_Error $response, string $url ): string {
+	if ( is_wp_error( $response ) || ! in_array( (int) wp_remote_retrieve_response_code( $response ), [ 301, 302, 303, 307, 308 ], true ) ) {
+		return '';
+	}
+
+	$location = wp_remote_retrieve_header( $response, 'location' );
+	$target   = is_string( $location ) && '' !== $location ? WP_Http::make_absolute_url( $location, $url ) : '';
+
+	return es_optimizer_autoload_is_own_url( $target ) ? $target : '';
+}
+
+/**
+ * Request a page of this site, and follow a few redirects that stay on it.
+ *
+ * WordPress's own redirects would go wherever a page points, also to an internal address.
+ *
+ * @since 2.7.1
+ * @param string                                                                                                                    $url       Address.
+ * @param array{timeout: float, redirection: int, sslverify: bool, headers: array<string, string>, cookies?: array<string, string>} $args      Arguments of wp_remote_get().
+ * @param int                                                                                                                       $redirects Redirects to follow at most.
+ * @return array<array-key, mixed>|WP_Error The last response.
+ */
+function es_optimizer_autoload_request_page( string $url, array $args, int $redirects ): array|WP_Error {
+	do {
+		// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- A request to this site itself, as Site Health makes, not to a remote service.
+		$response = wp_remote_get( $url, $args );
+		$url      = es_optimizer_autoload_own_redirect( $response, $url );
+	} while ( '' !== $url && $redirects-- > 0 );
+
+	return $response;
+}
+
+/**
  * Request pages of this site, as a visitor and as the current administrator, and report whether any fails.
  *
  * The login cookies must reach only this site. A request that carries them therefore verifies the
  * site's certificate, unless the https_local_ssl_verify filter turns that off, and follows no
  * redirect: WordPress would send them on to wherever it points. A dashboard that redirects has loaded.
+ * Front-end requests follow only redirects that stay on this site.
  *
  * @since 2.5.0
  * @param array<int, string> $front  Front-end addresses, requested without cookies and past the page cache.
@@ -156,8 +218,8 @@ function es_optimizer_autoload_check_site(): string {
 function es_optimizer_autoload_check_pages( array $front, array $admin ): string {
 	$base     = [
 		// A loaded dashboard can take more than VIP's 3 seconds; this runs once, for an administrator.
-		'timeout'     => 15, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout
-		'redirection' => 3,
+		'timeout'     => 15.0, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout
+		'redirection' => 0,
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's filter for requests to the site itself.
 		'sslverify'   => (bool) apply_filters( 'https_local_ssl_verify', false ),
 		'headers'     => [ 'Cache-Control' => 'no-cache' ],
@@ -165,25 +227,23 @@ function es_optimizer_autoload_check_pages( array $front, array $admin ): string
 	$requests = [];
 
 	foreach ( $front as $url ) {
-		$requests[] = [ add_query_arg( 'es-optimizer-check', (string) time(), $url ), $base ];
+		$requests[] = [ add_query_arg( 'es-optimizer-check', (string) time(), $url ), $base, 3 ];
 	}
 
 	$signed_in = [
-		'redirection' => 0,
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's filter for requests to the site itself.
-		'sslverify'   => (bool) apply_filters( 'https_local_ssl_verify', true ),
-		'cookies'     => es_optimizer_autoload_auth_cookies(),
+		'sslverify' => (bool) apply_filters( 'https_local_ssl_verify', true ),
+		'cookies'   => es_optimizer_autoload_auth_cookies(),
 	];
 
 	foreach ( $admin as $url ) {
-		$requests[] = [ $url, $signed_in + $base ];
+		$requests[] = [ $url, $signed_in + $base, 0 ];
 	}
 
 	$status = 'ok';
 
-	foreach ( $requests as [ $url, $args ] ) {
-		// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- A request to this site itself, as Site Health makes, not to a remote service.
-		$response = wp_remote_get( $url, $args );
+	foreach ( $requests as [ $url, $args, $redirects ] ) {
+		$response = es_optimizer_autoload_request_page( $url, $args, $redirects );
 
 		if ( is_wp_error( $response ) ) {
 			$status = 'unchecked';
@@ -922,9 +982,16 @@ function es_optimizer_autoload_render_find_form( int $paged, string $search ): v
  * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}> $sources Installed plugins and themes.
  */
 function es_optimizer_autoload_render_code_search( array $names, array $sources ): void {
+	if ( ! es_optimizer_autoload_lock_search() ) {
+		echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Another code search is running. Search again when it has finished; it takes at most 20 seconds.', 'enginescript-site-optimizer' ) . '</p></div>';
+
+		return;
+	}
+
 	$names    = array_values( array_filter( $names, static fn ( string $name ): bool => null === es_optimizer_autoload_get_fixed_source( $name ) ) );
 	$complete = es_optimizer_autoload_search_and_keep( $names, $sources );
-	$message  = $complete
+	es_optimizer_autoload_unlock_search();
+	$message = $complete
 		? __( 'The installed plugins and themes were searched for the options on this page.', 'enginescript-site-optimizer' )
 		: __( 'The search stopped after 20 seconds; the options it found are marked. Search again to continue with the rest.', 'enginescript-site-optimizer' );
 
@@ -960,7 +1027,7 @@ function es_optimizer_autoload_render_recording_panel( array $usage ): void {
 		return;
 	}
 
-	echo '<p>' . esc_html__( 'Record which options pages read, and which plugin or theme reads each one: while recording, every page loaded on the front end or in the dashboard is noted, at a small cost per page.', 'enginescript-site-optimizer' ) . '</p>';
+	echo '<p>' . esc_html__( 'Record which options pages read, and which plugin or theme reads each one: while recording, every page you load on the front end or in the dashboard is noted, and a page someone else loads at most once every 5 seconds, at a small cost per page.', 'enginescript-site-optimizer' ) . '</p>';
 	es_optimizer_autoload_render_action_button( 'record_start', __( 'Record for 10 minutes', 'enginescript-site-optimizer' ), [ 'minutes' => '10' ] );
 	es_optimizer_autoload_render_action_button( 'record_start', __( 'Record for 1 hour', 'enginescript-site-optimizer' ), [ 'minutes' => '60' ] );
 

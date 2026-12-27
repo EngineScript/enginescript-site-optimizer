@@ -226,6 +226,7 @@ function es_optimizer_uninstall_current_site_options(): void {
 	delete_option( ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION );
 	delete_option( ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION );
 	delete_transient( 'es_optimizer_autoload_code' );
+	delete_transient( 'es_optimizer_autoload_usage_wait' );
 	// Blocking a meta key never changed a stored value, so deleting the block list is all there is to undo.
 	delete_option( 'es_optimizer_meta_blocked' );
 	delete_option( 'es_optimizer_meta_recording' );

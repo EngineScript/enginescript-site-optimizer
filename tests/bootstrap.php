@@ -1072,6 +1072,13 @@ if ( ! class_exists( 'wpdb' ) ) {
 		 */
 		public $prefix = 'wp_';
 
+		/**
+		 * Table prefix of the network.
+		 *
+		 * @var string
+		 */
+		public $base_prefix = 'wp_';
+
 		public $posts = 'wp_posts';
 
 		public $postmeta = 'wp_postmeta';

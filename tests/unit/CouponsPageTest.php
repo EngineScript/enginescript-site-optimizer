@@ -536,6 +536,10 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( '–', es_optimizer_coupons_used_by_label( 'not a list' ) );
 		$this->assertSame( 'sam, 99', es_optimizer_coupons_used_by_label( array( '3', '3', '99', '' ) ), 'A deleted user shows its ID; repeats count once.' );
 		$this->assertSame( 'a@x.test, b@x.test, c@x.test and 2 others', es_optimizer_coupons_used_by_label( array( 'a@x.test', 'b@x.test', 'c@x.test', 'd@x.test', 'e@x.test' ) ) );
+
+		$GLOBALS['es_optimizer_test']['users_read'] = array();
+		$this->assertSame( 'sam, 4, 5 and 1997 others', es_optimizer_coupons_used_by_label( array_map( strval( ... ), range( 3, 2002 ) ) ) );
+		$this->assertSame( array( 3, 4, 5 ), $GLOBALS['es_optimizer_test']['users_read'], 'Only the users shown are looked up.' );
 	}
 
 	public function test_the_settings_page_offers_the_tab_while_woocommerce_is_active(): void {
