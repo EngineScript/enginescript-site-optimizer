@@ -1,6 +1,7 @@
 # Dependabot configuration for automated dependency updates
 #
-# This file is the same in each EngineScript plugin repository. Every ecosystem
+# This file is the same in each EngineScript plugin repository, except for the entry of the
+# Python linters, which Site Exporter keeps in another form. Every ecosystem
 # is checked weekly, on Mondays at 09:00 UTC, so each week's updates arrive together.
 version: 2
 updates:
@@ -121,8 +122,10 @@ updates:
 
   # Updates for the Python linters that the lint job installs. The "uv" updater rewrites the
   # .in files and the .txt files that "uv pip compile" makes from them, checksums included.
+  # The files are not in .github, because GitHub refuses a "uv" pull request that changes a
+  # file there: https://github.com/dependabot/dependabot-core/issues/15721
   - package-ecosystem: "uv"
-    directory: "/.github"
+    directory: "/tools"
     schedule:
       interval: "weekly"
       day: "monday"
