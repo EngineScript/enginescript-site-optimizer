@@ -7,9 +7,8 @@ name: Issue Management
 on:
   issues:
     types: [opened, reopened]
-  # Metadata-only base-branch actions; no checkout/build of PR code.
-  # No step checks out or runs code from the pull request; the job only reads the event.
-  pull_request_target:  # zizmor: ignore[dangerous-triggers]
+  # Not pull_request_target: GitHub blocks that event in public repositories.
+  pull_request:
     types: [opened, reopened]
 
 permissions:
@@ -22,10 +21,12 @@ env:
 
 jobs:
   triage:
+    # A pull request from a fork gets a read-only token, which cannot set labels.
+    if: github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13  # v7.0.0
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request'
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           configuration-path: .github/labeler.yml
