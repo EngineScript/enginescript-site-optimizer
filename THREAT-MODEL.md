@@ -147,8 +147,10 @@ process (assumed: trusted code).
     user. Enforced: `includes/admin.php` `es_optimizer_get_extra_tabs`,
     `includes/users-page.php` `es_optimizer_users_process_request`,
     `includes/users.php` `es_optimizer_users_check`.
-  - I7 The code search runs only with a valid `es_find` nonce. Enforced:
-    `includes/autoload-page.php` (`wp_verify_nonce` on `es_find`).
+  - I7 The code search runs only with a valid `es_find` nonce, and one at a
+    time: a database lock covers every site of a network. A database without
+    locks does not stop the search. Enforced: `includes/autoload-page.php`
+    (`wp_verify_nonce` on `es_find`), `es_optimizer_autoload_lock_search`.
   - I8 CSV cells that a spreadsheet would read as a formula are neutralised.
     Enforced: `includes/users.php` `es_optimizer_users_csv_cell`.
 - sinks: user deletion, coupon trashing and deletion, option autoload flags,
@@ -190,8 +192,11 @@ process (assumed: trusted code).
 - input: option names read, meta keys written, file paths in the call stack
 - invariants:
   - I13 Option reads are recorded only on page loads, not AJAX, cron, or
-    WP-CLI, and only while a recording runs. Enforced:
-    `es_optimizer_autoload_init_recording`.
+    WP-CLI, and only while a recording runs. Only options that load on every
+    page are kept, and page loads of people who are not administrators are
+    kept at most once every 5 seconds. Enforced:
+    `es_optimizer_autoload_init_recording`, `es_optimizer_autoload_save_reads`,
+    `es_optimizer_autoload_may_save_reads`.
   - I14 Meta writes are recorded only for the user who started the
     recording. Enforced: `es_optimizer_meta_record_write`.
   - I15 A blocked meta key is refused only when it would add a new row to a
@@ -229,6 +234,10 @@ process (assumed: trusted code).
     the owner's `https_local_ssl_verify` filter turns that off, and follows no
     redirect. The front-end check sends none. Enforced:
     `es_optimizer_autoload_check_pages`.
+  - I24 The front-end check requests only addresses with the home page's host
+    and port: a post address elsewhere is left out, and a redirect elsewhere
+    is not followed. Enforced: `es_optimizer_autoload_is_own_url`,
+    `es_optimizer_autoload_request_page`, `es_optimizer_meta_check_site`.
 - sinks: the `autoload` column of `wp_options`, loopback HTTP requests
 
 ### S8 WP-CLI commands and uninstall
@@ -254,6 +263,11 @@ process (assumed: trusted code).
     provider and no domain one belongs to. The change lands only through a
     pull request. Enforced: `.github/scripts/check-disposable-domains.py`,
     `.github/workflows/disposable-domains.yml`.
+  - I25 A CI job that may write installs PHP and Python packages only at the
+    versions in `composer.lock` and, with checksums, in
+    `.github/lint-requirements.txt` and `.github/lint-build-requirements.txt`.
+    The job that tests other package versions has only read access. Enforced:
+    `.github/workflows/wp-compatibility-test.yml`.
 - sinks: the shipped domain list, release archives
 
 ## Global invariants

@@ -70,6 +70,13 @@ const ES_SITE_OPTIMIZER_USERS_CHECK_SIZE = 50;
 const ES_SITE_OPTIMIZER_USERS_MAX_FLAGGED = 20000;
 
 /**
+ * Seconds one click may spend on mail-domain checks. A look-up that has started is finished.
+ *
+ * @since 2.7.1
+ */
+const ES_SITE_OPTIMIZER_USERS_MAIL_SECONDS = 15;
+
+/**
  * Check whether the Users tab is offered: on single sites only, where logins belong to the site.
  *
  * @since 2.6.0
@@ -454,7 +461,7 @@ function es_optimizer_users_looks_random( string $text ): bool {
  * Work out the signals of one user.
  *
  * @since 2.6.0
- * @param array{id: int, login: string, email: string, display: string, url: string, registered: string, description: string}                                                       $user    User.
+ * @param array{id: int, login: string, email: string, display: string, url: string, registered: string, has_link: bool}                                                            $user    User.
  * @param array{providers: array<string, true>, disposable: array<string, true>, mail: array<string, bool>, burst_minutes: array<string, true>, burst_domains: array<string, true>} $context Lists and the scan-wide findings.
  * @return array<int, string> Signal codes.
  */
@@ -473,7 +480,7 @@ function es_optimizer_users_signals( array $user, array $context ): array {
 		'random_address'     => es_optimizer_users_looks_random( $parts['local'] ),
 		'domain_burst'       => ! $common && isset( $context['burst_domains'][ $domain . '|' . substr( $user['registered'], 0, 13 ) ] ),
 		'registration_burst' => isset( $context['burst_minutes'][ substr( $user['registered'], 0, 16 ) ] ),
-		'profile_link'       => '' !== trim( $user['url'] ) || 1 === preg_match( '#https?://|www\.#i', $user['description'] ),
+		'profile_link'       => '' !== trim( $user['url'] ) || $user['has_link'],
 		'random_name'        => es_optimizer_users_looks_random( $user['login'] ) || es_optimizer_users_looks_random( $user['display'] ),
 	];
 
@@ -643,7 +650,9 @@ function es_optimizer_users_bursts(): array {
 }
 
 /**
- * Read one page of users with their capabilities, profile text, and marks.
+ * Read one page of users with their capabilities, whether their profile text has a link, and marks.
+ *
+ * The text itself is not read: WordPress does not limit its length, and a page of long ones can use up PHP's memory.
  *
  * @since 2.6.0
  * @param int $after Highest user ID already read.
@@ -660,9 +669,12 @@ function es_optimizer_users_read_page( int $after, int $limit ): ?array {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The scan reads users in pages, once, when asked.
 	$rows = $database->get_results(
 		(string) $database->prepare(
-			'SELECT u.ID AS id, u.user_login AS login, u.user_email AS email, u.display_name AS display, u.user_url AS url, u.user_registered AS registered, cap.meta_value AS capabilities, des.meta_value AS description, rl.meta_value AS marked_real'
+			'SELECT u.ID AS id, u.user_login AS login, u.user_email AS email, u.display_name AS display, u.user_url AS url, u.user_registered AS registered, cap.meta_value AS capabilities, (des.meta_value LIKE %s OR des.meta_value LIKE %s OR des.meta_value LIKE %s) AS has_link, rl.meta_value AS marked_real'
 			. ' FROM %i u LEFT JOIN %i cap ON cap.user_id = u.ID AND cap.meta_key = %s LEFT JOIN %i des ON des.user_id = u.ID AND des.meta_key = %s LEFT JOIN %i rl ON rl.user_id = u.ID AND rl.meta_key = %s'
 			. ' WHERE u.ID > %d ORDER BY u.ID ASC LIMIT %d',
+			'%http://%',
+			'%https://%',
+			'%www.%',
 			$database->users,
 			$database->usermeta,
 			$database->prefix . 'capabilities',
@@ -686,7 +698,7 @@ function es_optimizer_users_read_page( int $after, int $limit ): ?array {
  * @since 2.6.0
  * @param array<array-key, mixed> $row     Row.
  * @param array<int, true>        $content Users with content.
- * @return array{id: int, login: string, email: string, display: string, url: string, registered: string, description: string}|null User, or null.
+ * @return array{id: int, login: string, email: string, display: string, url: string, registered: string, has_link: bool}|null User, or null.
  */
 function es_optimizer_users_read_candidate( array $row, array $content ): ?array {
 	$user_id = es_optimizer_autoload_to_int( $row['id'] ?? 0 );
@@ -696,13 +708,13 @@ function es_optimizer_users_read_candidate( array $row, array $content ): ?array
 	}
 
 	return [
-		'id'          => $user_id,
-		'login'       => es_optimizer_autoload_to_string( $row['login'] ?? '' ),
-		'email'       => es_optimizer_autoload_to_string( $row['email'] ?? '' ),
-		'display'     => es_optimizer_autoload_to_string( $row['display'] ?? '' ),
-		'url'         => es_optimizer_autoload_to_string( $row['url'] ?? '' ),
-		'registered'  => es_optimizer_autoload_to_string( $row['registered'] ?? '' ),
-		'description' => es_optimizer_autoload_to_string( $row['description'] ?? '' ),
+		'id'         => $user_id,
+		'login'      => es_optimizer_autoload_to_string( $row['login'] ?? '' ),
+		'email'      => es_optimizer_autoload_to_string( $row['email'] ?? '' ),
+		'display'    => es_optimizer_autoload_to_string( $row['display'] ?? '' ),
+		'url'        => es_optimizer_autoload_to_string( $row['url'] ?? '' ),
+		'registered' => es_optimizer_autoload_to_string( $row['registered'] ?? '' ),
+		'has_link'   => 0 !== es_optimizer_autoload_to_int( $row['has_link'] ?? 0 ),
 	];
 }
 
@@ -913,33 +925,56 @@ function es_optimizer_users_mail_results(): array {
 }
 
 /**
+ * Check whether a cached mail-domain check is less than a week old.
+ *
+ * @since 2.7.1
+ * @param mixed $entry Stored entry.
+ * @return bool Whether it is.
+ */
+function es_optimizer_users_is_fresh_mail_entry( mixed $entry ): bool {
+	// A week: 7 * 86400 seconds.
+	return es_optimizer_autoload_to_int( es_optimizer_users_as_array( $entry )['time'] ?? 0 ) > time() - 604800;
+}
+
+/**
  * Read one cached mail-domain check.
  *
  * @since 2.6.0
  * @param mixed $entry Stored entry.
- * @return bool|null Whether the domain can receive mail, or null when the entry is malformed or over a week old.
+ * @return bool|null Whether the domain can receive mail, or null when the entry is over a week old or has no answer.
  */
 function es_optimizer_users_read_mail_entry( mixed $entry ): ?bool {
 	$entry = es_optimizer_users_as_array( $entry );
 
-	// A week: 7 * 86400 seconds.
-	return es_optimizer_autoload_to_int( $entry['time'] ?? 0 ) > time() - 604800 ? true === ( $entry['ok'] ?? false ) : null;
+	return is_bool( $entry['ok'] ?? null ) && es_optimizer_users_is_fresh_mail_entry( $entry ) ? $entry['ok'] : null;
 }
 
 /**
  * Check whether domains can receive mail (an MX or an A record), and cache the answers for a week.
  *
+ * A name server that does not answer can hold a look-up until the web server ends the request. Each
+ * answer is therefore stored before the next look-up starts, and so is the domain about to be looked up,
+ * which es_optimizer_users_unchecked_domains() then puts last.
+ *
  * @since 2.6.0
  * @param array<int, string>          $domains Domains to check; at most 50 are.
  * @param callable(string): bool|null $lookup  Checks one domain; DNS by default.
+ * @param float                       $budget  Seconds after which no further look-up starts; the first always does.
  * @return int Domains checked.
  */
-function es_optimizer_users_check_mail_domains( array $domains, ?callable $lookup = null ): int {
+function es_optimizer_users_check_mail_domains( array $domains, ?callable $lookup = null, float $budget = ES_SITE_OPTIMIZER_USERS_MAIL_SECONDS ): int {
 	$lookup ??= static fn ( string $domain ): bool => checkdnsrr( $domain . '.', 'MX' ) || checkdnsrr( $domain . '.', 'A' );
-	$stored   = es_optimizer_users_stored( ES_SITE_OPTIMIZER_USERS_MAIL_OPTION );
+	$stored   = array_filter( es_optimizer_users_stored( ES_SITE_OPTIMIZER_USERS_MAIL_OPTION ), es_optimizer_users_is_fresh_mail_entry( ... ) );
+	$ends     = microtime( true ) + $budget;
 	$checked  = 0;
 
 	foreach ( array_slice( array_values( array_unique( $domains ) ), 0, 50 ) as $domain ) {
+		if ( $checked > 0 && microtime( true ) >= $ends ) {
+			break;
+		}
+
+		$stored[ $domain ] = [ 'time' => time() ];
+		update_option( ES_SITE_OPTIMIZER_USERS_MAIL_OPTION, $stored, false );
 		$stored[ $domain ] = [
 			'ok'   => $lookup( $domain ),
 			'time' => time(),
@@ -953,7 +988,7 @@ function es_optimizer_users_check_mail_domains( array $domains, ?callable $looku
 }
 
 /**
- * Find the mail domains of flagged users that have no fresh check yet.
+ * Find the mail domains of flagged users that have no fresh check yet. Those whose last look-up never finished come last.
  *
  * @since 2.6.0
  * @param array<int, array{score: int, signals: array<int, string>, domain: string}> $flagged Flagged users from the scan.
@@ -972,7 +1007,9 @@ function es_optimizer_users_unchecked_domains( array $flagged ): array {
 		}
 	}
 
-	return array_map( strval( ... ), array_keys( $domains ) );
+	$tried = array_filter( es_optimizer_users_stored( ES_SITE_OPTIMIZER_USERS_MAIL_OPTION ), es_optimizer_users_is_fresh_mail_entry( ... ) );
+
+	return array_map( strval( ... ), array_keys( array_diff_key( $domains, $tried ) + array_intersect_key( $domains, $tried ) ) );
 }
 
 /**

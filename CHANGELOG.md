@@ -3,6 +3,17 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- The usage recording on the Autoloaded Options tab keeps only options that WordPress loads on every page, and page loads by other people at most once every 5 seconds, so visitors cannot slow the site down while it runs. Your own page loads are all counted.
+- Only one code search runs at a time, on a network across all its sites. A second one says that another search is running.
+- The site check after a change requests only pages of the site itself: it leaves out a post whose address is on another site, and does not follow a redirect to one.
+- The Used Coupons tab looks up only the three users it names for a used coupon, not everyone who used it.
+- The user scan no longer reads the text of profiles, only whether it contains a link, so very long texts cannot use up its memory.
+- The mail-domain check stops after about 15 seconds and keeps every answer it has, also when a mail domain's name server does not answer; such a domain is tried last the next time.
+
 ## [2.7.0] - 2026-12-26
 
 ### Added

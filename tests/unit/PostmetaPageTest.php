@@ -361,6 +361,12 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		es_optimizer_meta_check_site( 'attachment' );
 		$this->assertCount( 2, $GLOBALS['es_optimizer_test']['requests'], 'No posts, and no "Add New" for media.' );
 
+		$GLOBALS['es_optimizer_test']['posts']     = array( 7 );
+		$GLOBALS['es_optimizer_test']['requests']  = array();
+		$GLOBALS['es_optimizer_test']['permalink'] = 'http://169.254.169.254/latest/';
+		es_optimizer_meta_check_site( 'attachment' );
+		$this->assertCount( 2, $GLOBALS['es_optimizer_test']['requests'], 'A post address on another site is not requested.' );
+
 		$this->assertSame( 0, es_optimizer_meta_first_id( 'junk' ) );
 		$this->assertSame( 0, es_optimizer_meta_first_id( array() ) );
 		$this->assertSame( 7, es_optimizer_meta_first_id( array( '7' ) ) );

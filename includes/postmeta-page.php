@@ -215,7 +215,8 @@ function es_optimizer_meta_check_site( string $post_type ): string {
 	$newest = is_post_type_viewable( $post_type ) ? es_optimizer_meta_newest_post( $post_type ) : 0;
 	$link   = $newest > 0 ? get_permalink( $newest ) : false;
 
-	if ( is_string( $link ) ) {
+	// Another plugin can let an author point a post's address at another site.
+	if ( is_string( $link ) && es_optimizer_autoload_is_own_url( $link ) ) {
 		$front[] = $link;
 	}
 

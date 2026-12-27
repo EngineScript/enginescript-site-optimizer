@@ -101,7 +101,7 @@ final class UsersTest extends EsOptimizerTestCase {
 				'url'          => '',
 				'registered'   => '2026-05-01 10:0' . ( $id % 10 ) . ':00',
 				'capabilities' => serialize( array( 'subscriber' => true ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Stored as WordPress stores it.
-				'description'  => '',
+				'has_link'     => null,
 				'marked_real'  => null,
 			),
 			$values
@@ -113,7 +113,7 @@ final class UsersTest extends EsOptimizerTestCase {
 	 *
 	 * @param string               $email  Email address.
 	 * @param array<string, mixed> $values Other fields over the defaults.
-	 * @return array{id: int, login: string, email: string, display: string, url: string, registered: string, description: string} User.
+	 * @return array{id: int, login: string, email: string, display: string, url: string, registered: string, has_link: bool} User.
 	 */
 	private function user( string $email, array $values = array() ): array {
 		return array_merge(
@@ -124,7 +124,7 @@ final class UsersTest extends EsOptimizerTestCase {
 				'display'     => 'Jane Doe',
 				'url'         => '',
 				'registered'  => '2026-05-01 10:00:00',
-				'description' => '',
+				'has_link'    => false,
 			),
 			$values
 		);
@@ -247,7 +247,7 @@ final class UsersTest extends EsOptimizerTestCase {
 
 		$plain = $this->context();
 		$this->assertSame( array( 'profile_link' ), es_optimizer_users_signals( $this->user( 'jane@gmail.com', array( 'url' => 'https://spam.example' ) ), $plain ) );
-		$this->assertSame( array( 'profile_link' ), es_optimizer_users_signals( $this->user( 'jane@gmail.com', array( 'description' => 'Visit www.spam.example now' ) ), $plain ) );
+		$this->assertSame( array( 'profile_link' ), es_optimizer_users_signals( $this->user( 'jane@gmail.com', array( 'has_link' => true ) ), $plain ) );
 		$this->assertSame( array( 'random_name' ), es_optimizer_users_signals( $this->user( 'jane@gmail.com', array( 'login' => 'qwrtzplnbv' ) ), $plain ) );
 	}
 
@@ -640,6 +640,46 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'dead.example' => false, 'alive.example' => true ), es_optimizer_users_mail_results() );
 	}
 
+	/**
+	 * The scan asks the database whether a profile text has a link; it never reads the text.
+	 *
+	 * @return void
+	 */
+	public function test_the_scan_reads_only_whether_a_profile_has_a_link(): void {
+		$database        = new wpdb();
+		$GLOBALS['wpdb'] = $database;
+		es_optimizer_users_read_page( 0, 10 );
+
+		$this->assertStringContainsString( '(des.meta_value LIKE %http://% OR des.meta_value LIKE %https://% OR des.meta_value LIKE %www.%) AS has_link', $database->queries[0] );
+		$this->assertStringNotContainsString( 'des.meta_value AS', $database->queries[0] );
+
+		foreach ( array( '1' => true, '0' => false, '' => false ) as $answer => $expected ) {
+			$this->assertSame( $expected, es_optimizer_users_read_candidate( $this->row( 9, 'jane@gmail.com', array( 'has_link' => '' === $answer ? null : (string) $answer ) ), array() )['has_link'] ?? null );
+		}
+	}
+
+	/**
+	 * Mail checks end at the time limit, and a click that dies in a look-up keeps the earlier answers and moves on next time.
+	 *
+	 * @return void
+	 */
+	public function test_mail_checks_stop_in_time_and_survive_a_dead_click(): void {
+		$domains = array( 'a.example', 'slow.example', 'c.example' );
+		$users   = array_map( static fn ( string $domain ): array => array( 'signals' => array(), 'domain' => $domain ), $domains );
+
+		$this->assertSame( 1, es_optimizer_users_check_mail_domains( $domains, static fn (): bool => true, 0.0 ), 'One domain is always checked, so every click gets further.' );
+		$this->assertSame( array( 'slow.example', 'c.example' ), es_optimizer_users_unchecked_domains( $users ) );
+
+		try {
+			es_optimizer_users_check_mail_domains( array( 'slow.example', 'c.example' ), static fn () => throw new RuntimeException( 'The web server ended the request.' ) );
+			$this->fail( 'The look-up ends the click.' );
+		} catch ( RuntimeException $exception ) {
+			$this->assertSame( array( 'a.example' => true ), es_optimizer_users_mail_results(), 'The earlier answer is kept, and a look-up without an answer is none.' );
+		}
+
+		$this->assertSame( array( 'c.example', 'slow.example' ), es_optimizer_users_unchecked_domains( $users ), 'The domain that did not answer goes last.' );
+	}
+
 	public function test_mail_checks_older_than_a_week_are_ignored_and_at_most_50_run(): void {
 		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_USERS_MAIL_OPTION ] = array(
 			'old.example'   => array(
@@ -654,6 +694,7 @@ final class UsersTest extends EsOptimizerTestCase {
 
 		$this->assertSame( array( 'fresh.example' => false ), es_optimizer_users_mail_results() );
 		$this->assertSame( 50, es_optimizer_users_check_mail_domains( array_map( static fn ( int $n ): string => "d{$n}.example", range( 1, 60 ) ), static fn (): bool => true ) );
+		$this->assertArrayNotHasKey( 'old.example', get_option( ES_SITE_OPTIMIZER_USERS_MAIL_OPTION ), 'Old answers are dropped.' );
 		$this->assertNull( es_optimizer_users_check_next_domains( static fn (): bool => true ), 'Nothing to check without a scan.' );
 	}
 

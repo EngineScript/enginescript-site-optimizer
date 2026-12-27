@@ -235,6 +235,7 @@ $es_optimizer_test_coupon_doubles = array(
 	},
 	// A test lists users in 'users': a login name, or an array with login, email, registered, and caps.
 	'get_userdata'          => static function ( int $user_id ): WP_User|false {
+		$GLOBALS['es_optimizer_test']['users_read'][] = $user_id;
 		$entry = $GLOBALS['es_optimizer_test']['users'][ $user_id ] ?? null;
 
 		if ( is_array( $entry ) ) {

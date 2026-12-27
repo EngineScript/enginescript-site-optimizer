@@ -45,6 +45,24 @@ if ( ! class_exists( 'WP_Error' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WP_Http' ) ) {
+	/**
+	 * The one method of WP_Http that the plugin uses.
+	 */
+	class WP_Http {
+		/**
+		 * Turn a redirect target into a full address. WordPress handles more forms.
+		 *
+		 * @param string $maybe_relative_path Target.
+		 * @param string $url                 Address it was found at.
+		 * @return string Address.
+		 */
+		public static function make_absolute_url( string $maybe_relative_path, string $url ): string {
+			return str_starts_with( $maybe_relative_path, '/' ) ? (string) preg_replace( '#^(https?://[^/]+).*$#', '$1', $url ) . $maybe_relative_path : $maybe_relative_path;
+		}
+	}
+}
+
 if ( ! class_exists( 'Es_Optimizer_Test_Theme' ) ) {
 	/**
 	 * A theme as wp_get_themes() returns it.
@@ -165,7 +183,7 @@ $es_optimizer_test_doubles = array(
 		$GLOBALS['es_optimizer_test']['get_posts'][] = $args;
 		return $GLOBALS['es_optimizer_test']['posts'] ?? array();
 	},
-	'get_permalink'                     => static fn ( int $post_id ): string => 'https://site.example/?p=' . $post_id,
+	'get_permalink'                     => static fn ( int $post_id ): string => $GLOBALS['es_optimizer_test']['permalink'] ?? 'https://site.example/?p=' . $post_id,
 	// Registered meta: a test sets 'registered_meta' (subtype => key => arguments); '' holds the keys of every subtype.
 	'get_registered_meta_keys'          => static fn ( string $object_type, string $object_subtype = '' ): array => $GLOBALS['es_optimizer_test']['registered_meta'][ $object_subtype ] ?? array(),
 	'is_protected_meta'                 => static fn ( string $key, string $type = '' ): bool => '' !== $key && '_' === $key[0],
@@ -180,7 +198,7 @@ $es_optimizer_test_doubles = array(
 	'number_format_i18n'                => static fn ( float|int $number, int $decimals = 0 ): string => number_format( $number, $decimals ),
 	'wp_doing_cron'                     => static fn (): bool => (bool) ( $GLOBALS['es_optimizer_test']['cron'] ?? false ),
 	// Addresses, nonces, and paths.
-	'home_url'                          => static fn ( string $path = '' ): string => 'https://site.example' . $path,
+	'home_url'                          => static fn ( string $path = '' ): string => ( $GLOBALS['es_optimizer_test']['home'] ?? 'https://site.example' ) . $path,
 	'wp_create_nonce'                   => static fn ( string $action ): string => 'nonce-' . $action,
 	'wp_verify_nonce'                   => static fn ( string $nonce, string $action ): int|false => 'nonce-' . $action === $nonce ? 1 : false,
 	'wp_normalize_path'                 => static fn ( string $path ): string => str_replace( '\\', '/', $path ),
@@ -201,13 +219,19 @@ $es_optimizer_test_doubles = array(
 		unset( $GLOBALS['es_optimizer_test']['transients'][ $name ] );
 		return true;
 	},
-	// HTTP: a test sets 'http' to a callable that answers each URL with a status code or a WP_Error.
+	// HTTP: a test sets 'http' to a callable that answers each URL with a status code, a redirect target, or a WP_Error.
 	'wp_remote_get'                     => static function ( string $url, array $args = array() ): array|WP_Error {
 		$GLOBALS['es_optimizer_test']['requests'][] = array( $url, $args );
 		$answer                                     = is_callable( $GLOBALS['es_optimizer_test']['http'] ?? null ) ? $GLOBALS['es_optimizer_test']['http']( $url ) : 200;
+
+		if ( is_string( $answer ) ) {
+			return array( 'response' => array( 'code' => 302 ), 'headers' => array( 'location' => $answer ) );
+		}
+
 		return $answer instanceof WP_Error ? $answer : array( 'response' => array( 'code' => $answer ) );
 	},
 	'is_wp_error'                       => static fn ( mixed $thing ): bool => $thing instanceof WP_Error,
+	'wp_remote_retrieve_header'         => static fn ( mixed $response, string $header ): string => is_array( $response ) ? $response['headers'][ $header ] ?? '' : '',
 	'wp_remote_retrieve_response_code'  => static fn ( mixed $response ): int|string => is_array( $response ) ? $response['response']['code'] : '',
 );
 

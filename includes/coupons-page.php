@@ -895,21 +895,23 @@ function es_optimizer_coupons_last_used_label( array $row ): string {
  * @return string Up to three users or addresses, and how many more, or a dash.
  */
 function es_optimizer_coupons_used_by_label( mixed $entries ): string {
+	$users = is_array( $entries ) ? array_unique( array_map( es_optimizer_autoload_to_string( ... ), $entries ) ) : [];
+	$users = array_filter( $users, static fn ( string $entry ): bool => '' !== $entry );
+
+	if ( [] === $users ) {
+		return '–';
+	}
+
 	$names = [];
 
-	foreach ( is_array( $entries ) ? array_unique( array_map( es_optimizer_autoload_to_string( ... ), $entries ) ) : [] as $entry ) {
+	// Only the users shown are looked up: a popular coupon can have thousands.
+	foreach ( array_slice( $users, 0, 3 ) as $entry ) {
 		$user    = ctype_digit( $entry ) ? get_userdata( (int) $entry ) : false;
 		$names[] = $user instanceof WP_User ? $user->user_login : $entry;
 	}
 
-	$names = array_values( array_filter( $names, static fn ( string $name ): bool => '' !== $name ) );
-
-	if ( [] === $names ) {
-		return '–';
-	}
-
-	$shown = implode( ', ', array_slice( $names, 0, 3 ) );
-	$more  = count( $names ) - 3;
+	$shown = implode( ', ', $names );
+	$more  = count( $users ) - 3;
 
 	/* translators: 1: Up to three users or email addresses, 2: Number of others. */
 	return $more > 0 ? sprintf( _n( '%1$s and %2$d other', '%1$s and %2$d others', $more, 'enginescript-site-optimizer' ), $shown, $more ) : $shown;

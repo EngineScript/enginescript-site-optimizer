@@ -57,6 +57,20 @@ const ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_PATTERN = 16000;
 const ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_MAX_OPTIONS = 5000;
 
 /**
+ * Transient that is present while a usage recording leaves out the page loads of other people.
+ *
+ * @since 2.7.1
+ */
+const ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_WAIT_TRANSIENT = 'es_optimizer_autoload_usage_wait';
+
+/**
+ * Seconds between two page loads of other people that a usage recording keeps.
+ *
+ * @since 2.7.1
+ */
+const ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_WAIT_SECONDS = 5;
+
+/**
  * Search the installed plugins and themes for the given option names.
  *
  * A name counts as found in a plugin or theme when one of its PHP files has the
@@ -477,6 +491,54 @@ function es_optimizer_autoload_code_entry( mixed $result ): ?array {
 }
 
 /**
+ * Build the name of the code search's database lock, which every site of a network shares.
+ *
+ * Locks belong to the database server, so the name also tells apart other WordPress installations on it.
+ *
+ * @since 2.7.1
+ * @param wpdb $database Database.
+ * @return string Name, within MySQL's limit of 64 characters.
+ */
+function es_optimizer_autoload_search_lock_name( wpdb $database ): string {
+	return 'es_optimizer_search_' . substr( hash( 'sha256', es_optimizer_autoload_constant( 'DB_NAME' ) . '|' . $database->base_prefix ), 0, 40 );
+}
+
+/**
+ * Take the lock that lets one code search run at a time.
+ *
+ * The database server frees the lock when the request's connection ends, so a search that dies leaves none behind.
+ *
+ * @since 2.7.1
+ * @return bool False when another search holds the lock. True otherwise, also when the database has no locks.
+ */
+function es_optimizer_autoload_lock_search(): bool {
+	$database = es_optimizer_autoload_db();
+
+	if ( null === $database ) {
+		return true;
+	}
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A lock is taken, not data read.
+	$answer = $database->get_var( (string) $database->prepare( 'SELECT GET_LOCK(%s, 0)', es_optimizer_autoload_search_lock_name( $database ) ) );
+
+	return '0' !== es_optimizer_autoload_to_string( $answer );
+}
+
+/**
+ * Release the lock of es_optimizer_autoload_lock_search().
+ *
+ * @since 2.7.1
+ */
+function es_optimizer_autoload_unlock_search(): void {
+	$database = es_optimizer_autoload_db();
+
+	if ( null !== $database ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A lock is released, not data read.
+		$database->get_var( (string) $database->prepare( 'SELECT RELEASE_LOCK(%s)', es_optimizer_autoload_search_lock_name( $database ) ) );
+	}
+}
+
+/**
  * Search the code for some names and keep the results with the earlier ones.
  *
  * @since 2.5.0
@@ -694,10 +756,30 @@ function es_optimizer_autoload_reader_from_file( string $file, array $roots ): ?
 }
 
 /**
+ * Check whether this page load may be added to a usage recording's results.
+ *
+ * Adding one rewrites the whole result. An administrator's own page loads always count; those of
+ * other people count at most once every few seconds, so visitors cannot turn each request into that work.
+ *
+ * @since 2.7.1
+ * @return bool Whether it may.
+ */
+function es_optimizer_autoload_may_save_reads(): bool {
+	if ( current_user_can( 'manage_options' ) ) {
+		return true;
+	}
+
+	return false === get_transient( ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_WAIT_TRANSIENT )
+		&& set_transient( ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_WAIT_TRANSIENT, 1, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_WAIT_SECONDS );
+}
+
+/**
  * Add this request's reads to the recording's results.
  *
  * REST requests are left out; concurrent page loads can each miss the other's
- * count, so the counts are close, not exact.
+ * count, so the counts are close, not exact. Only options that are loaded on
+ * every page are kept: the tab lists no others, and a visitor's request can
+ * make other code read any number of made-up names.
  *
  * @since 2.5.0
  */
@@ -706,9 +788,9 @@ function es_optimizer_autoload_save_reads(): void {
 		return;
 	}
 
-	$reads = es_optimizer_autoload_reads();
+	$reads = array_intersect_key( es_optimizer_autoload_reads(), wp_load_alloptions() );
 
-	if ( [] === $reads ) {
+	if ( [] === $reads || ! es_optimizer_autoload_may_save_reads() ) {
 		return;
 	}
 
