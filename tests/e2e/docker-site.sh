@@ -44,7 +44,7 @@ docker run -d --name "$WP" --network "$NET" --memory 2g --cpus 2 -p "127.0.0.1:$
 	"echo 'memory_limit = 512M' > /usr/local/etc/php/conf.d/zz-e2e.ini && sed -i 's/^Listen 80\$/Listen $PORT/' /etc/apache2/ports.conf && sed -i 's/<VirtualHost \\*:80>/<VirtualHost *:$PORT>/' /etc/apache2/sites-available/000-default.conf && exec docker-entrypoint.sh apache2-foreground" >/dev/null
 
 # WP-CLI in the site container.
-docker exec "$WP" sh -c 'curl -sSfL -o /usr/local/bin/wp https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && chmod +x /usr/local/bin/wp'
+docker exec "$WP" sh -c 'curl -sSfL --retry 5 -o /usr/local/bin/wp https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && chmod +x /usr/local/bin/wp'
 
 for _ in $(seq 1 60); do
 	if docker exec "$WP" test -f /var/www/html/wp-config.php && docker exec "$DB" mariadb -uwp -pwp -e 'SELECT 1' wp >/dev/null 2>&1; then
