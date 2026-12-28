@@ -80,6 +80,7 @@ npm run lint:biome
 - **Unit tests** (`tests/unit`, run by `composer test`): PHPUnit tests that run without WordPress. `tests/bootstrap.php` defines stand-ins for the WordPress functions the plugin calls.
 - **WordPress integration tests**: the compatibility workflow writes this suite on the runner and runs it against real WordPress versions, on a single site and on multisite. It is not kept in the repository.
 - **End-to-end tests** (`tests/e2e`): browser tests of the Autoloaded Options, Post Meta, Used Coupons, and Users tabs in Chromium, Firefox, and WebKit, and database checks, on a disposable WordPress site with MariaDB in Docker. The compatibility workflow runs them on every push and pull request; `tests/e2e/README.md` explains how to run them locally.
+- **Mutation tests**: Infection changes the shipped PHP one piece at a time and runs the unit tests: a change that no test notices marks a gap. `composer mutation:changed` covers the lines your branch changes; `composer mutation` covers everything and takes about 8 minutes. Run `composer mutation:changed` before you open a pull request that changes the plugin's PHP, and add a test for each gap it shows, or say in the pull request why it is harmless. They run locally only, not in CI, and the PHP ones need Docker: they run in a container on a copy of the repository, because changed code can write or delete at a wrong path.
 
 ## File Structure
 

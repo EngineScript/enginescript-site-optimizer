@@ -69,6 +69,7 @@
 /biome.json
 /eslint.config.mjs
 /eslint.wordpress.config.mjs
+/infection.json5
 /phpcs-wordpress.xml
 /phpmd.xml
 /phpmd-extra.xml

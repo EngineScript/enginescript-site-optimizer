@@ -32,7 +32,8 @@
     "z4kn4fein/php-semver": "^3.0",
     "rector/rector": "^2.6",
     "slevomat/coding-standard": "^8.22.1",
-    "php-stubs/wp-cli-stubs": "^3.0"
+    "php-stubs/wp-cli-stubs": "^3.0",
+    "infection/infection": "^0.35.16"
   },
   "scripts": {
     "phpcs": "phpcs --standard=phpcs-wordpress.xml",
@@ -43,6 +44,14 @@
     "phpstan": "phpstan analyze --memory-limit=1G",
     "rector": "rector process --dry-run --no-progress-bar",
     "test": "phpunit --configuration phpunit.xml --testsuite unit --fail-on-empty-test-suite",
+    "mutation": [
+      "Composer\\Config::disableProcessTimeout",
+      "python .github/scripts/run-mutation-tests.py"
+    ],
+    "mutation:changed": [
+      "Composer\\Config::disableProcessTimeout",
+      "python .github/scripts/run-mutation-tests.py --changed"
+    ],
     "make-pot": [
       "wp i18n make-pot . languages/enginescript-site-optimizer.pot --slug=enginescript-site-optimizer --domain=enginescript-site-optimizer --include=enginescript-site-optimizer.php,uninstall.php,includes --headers={\\\"Report-Msgid-Bugs-To\\\":\\\"https://github.com/EngineScript/enginescript-site-optimizer/issues\\\"}",
       "git diff --quiet --ignore-matching-lines=POT-Creation-Date: -- languages/enginescript-site-optimizer.pot && git checkout -- languages/enginescript-site-optimizer.pot || exit 0"
@@ -59,7 +68,8 @@
   },
   "config": {
     "allow-plugins": {
-      "dealerdirect/phpcodesniffer-composer-installer": true
+      "dealerdirect/phpcodesniffer-composer-installer": true,
+      "infection/extension-installer": false
     },
     "platform": {
       "php": "8.3.16"
