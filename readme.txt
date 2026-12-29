@@ -126,6 +126,8 @@ No. The option removes WordPress's generator output from the page head and from 
 * The Used Coupons tab looks up only the three users it names for a used coupon, not everyone who used it.
 * The user scan no longer reads the text of profiles, only whether it contains a link, so very long texts cannot use up its memory.
 * The mail-domain check stops after about 15 seconds and keeps every answer it has, also when a mail domain's name server does not answer; such a domain is tried last the next time.
+* "Delete the selected coupons permanently" on the Used Coupons tab now asks first, and names the coupons. Before, one click deleted them, and they cannot be restored.
+* On a narrow screen, the lists on the Autoloaded Options, Post Meta, Used Coupons, and Users tabs show the first column with a button that opens the others, each with its name, as WordPress's own lists do. Before, each row was a stack of values without names.
 
 = 2.7.0 - 2026-12-26 =
 * Add an Autoloaded Options tab to the Site Optimizer settings page:

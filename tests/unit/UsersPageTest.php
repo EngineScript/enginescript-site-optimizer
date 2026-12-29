@@ -282,7 +282,8 @@ final class UsersPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'Select user bot7', $html );
 		$this->assertStringContainsString( 'user-edit.php?user_id=7', $html );
 		$this->assertStringContainsString( 'Domain ending often used for spam; Not a common mail provider', $html );
-		$this->assertStringContainsString( '<td class="column-score">4</td>', $html );
+		$this->assertStringContainsString( '<td class="column-score" data-colname="Score">4</td>', $html );
+		$this->assert_cells_name_their_columns( $html );
 		$this->assertLessThan( strpos( $html, 'value="8"' ), strpos( $html, 'value="7"' ), 'Highest score first.' );
 		$this->assertStringContainsString( 'value="block"', $html );
 		$this->assertStringContainsString( 'value="real"', $html );
@@ -323,7 +324,7 @@ final class UsersPageTest extends EsOptimizerTestCase {
 
 		$this->assertStringContainsString( '1 user is blocked. Deleting Site Optimizer unblocks it', $html );
 		$this->assertStringContainsString( 'Blocked users (1)', $html );
-		$this->assertStringContainsString( '<td class="column-status">Blocked</td>', $html );
+		$this->assertStringContainsString( '<td class="column-status" data-colname="Status">Blocked</td>', $html );
 		$this->assertStringContainsString( 'id="es-optimizer-users-confirm-delete" type="checkbox" name="es_confirm_delete" value="1"', $html );
 		$this->assertStringContainsString( 'value="delete"', $html );
 		$this->assertStringContainsString( 'value="unblock"', $html );

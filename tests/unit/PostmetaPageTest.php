@@ -290,7 +290,7 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 
 		$page = $this->tab( array( 'es_post_type' => 'product' ) );
 
-		$this->assertStringContainsString( '<td class="column-status">Locked: saved through the REST API</td>', $page );
+		$this->assertStringContainsString( '<td class="column-status" data-colname="Status">Locked: saved through the REST API</td>', $page );
 		$this->assertSame( 1, substr_count( $page, 'name="meta_keys[]"' ) );
 
 		$this->post( array( 'es_optimizer_meta_action' => 'block', 'es_post_type' => 'product', 'meta_keys' => array( 'editor_meta' ), 'confirm_active' => '1' ) );
@@ -494,16 +494,18 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->assertStringNotContainsString( '<script>alert(1)', $page );
 		$this->assertStringContainsString( '<code>&lt;script&gt;alert(1)&lt;/script&gt;</code>', $page );
 		$this->assertStringContainsString( 'value="&lt;script&gt;alert(1)&lt;/script&gt;"', $page );
-		$this->assertStringContainsString( '<td class="column-posts">8 (80%)</td><td class="column-empty">1</td><td class="column-size">2048 B</td>', $page );
+		$this->assertStringContainsString( '<td class="column-posts" data-colname="Posts with it">8 (80%)</td><td class="column-empty" data-colname="Empty values">1</td><td class="column-size" data-colname="Size">2048 B</td>', $page );
+		$this->assert_cells_name_their_columns( $page );
 		$this->assertStringContainsString( '<code>_price</code> <span class="description">(hidden)</span>', $page );
 		$this->assertStringContainsString( 'WooCommerce (locked)', $page );
 		$this->assertStringContainsString( 'Updated by WordPress', $page );
-		$this->assertStringContainsString( '<td class="column-status">Locked</td>', $page );
+		$this->assertStringContainsString( '<td class="column-status" data-colname="Status">Locked</td>', $page );
 		$this->assertStringContainsString( 'ACF field &quot;Subtitle&quot; in the active field group &quot;Old theme&quot;<div><a href="https://site.example/wp-admin/post.php?post=5&amp;action=edit">Edit or deactivate the field group</a></div>', $page );
+		$this->assertSame( 1, substr_count( $page, 'Edit or deactivate the field group' ), 'Only a key of a field group links to one.' );
 		$this->assertStringContainsString( 'Added by plugin:advanced-custom-fields (empty value)', $page );
 		$this->assertStringContainsString( 'Added by plugin:gone', $page );
-		$this->assertStringContainsString( '<code>never_scanned</code></td><td class="column-posts">–</td>', $page, 'A blocked key that no post has yet.' );
-		$this->assertStringContainsString( '<td class="column-status">Blocked on new posts</td>', $page );
+		$this->assertStringContainsString( '<code>never_scanned</code><button type="button" class="toggle-row"><span class="screen-reader-text">Show more details</span></button></td><td class="column-posts" data-colname="Posts with it">–</td>', $page, 'A blocked key that no post has yet.' );
+		$this->assertStringContainsString( '<td class="column-status" data-colname="Status">Blocked on new posts</td>', $page );
 		$this->assertStringNotContainsString( '<code>other</code>', $page, 'Another post type\'s writes.' );
 		$this->assertSame( 3, substr_count( $page, 'name="meta_keys[]"' ), 'Locked and blocked keys have no checkbox here.' );
 		$this->assertSame( 3, substr_count( $page, '<td class="check-column"></td>' ), 'Their empty cells are data cells, not headers without a name.' );

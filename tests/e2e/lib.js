@@ -157,6 +157,47 @@ async function axe( page, engine, label, selector = '' ) {
 }
 
 /**
+ * Count the elements that can be seen.
+ *
+ * @param {import('@playwright/test').Locator} elements Elements.
+ * @return {Promise<number>} How many of them are shown.
+ */
+async function countVisible( elements ) {
+	return elements.evaluateAll( ( nodes ) => nodes.filter( ( node ) => node.checkVisibility() ).length );
+}
+
+/**
+ * Check a list on a narrow screen: its rows show the first column alone, the button of a row opens the
+ * other columns with their names, and the list is not wider than the screen.
+ *
+ * @param {import('@playwright/test').Page} page   Page with a list that has rows.
+ * @param {string}                          engine Browser engine.
+ * @param {string}                          label  Name of the list in the results.
+ */
+async function narrowList( page, engine, label ) {
+	const size = page.viewportSize();
+	const headings = await page.locator( '.wp-list-table thead th' ).allInnerTexts();
+	await page.setViewportSize( { width: 320, height: 800 } );
+
+	const row = page.locator( '.wp-list-table tbody tr' ).first();
+	const cells = row.locator( 'td[data-colname]' );
+	const closed = await countVisible( cells );
+	check( engine, `${ label }: a narrow screen shows the first column alone`, await row.locator( 'td.column-primary' ).isVisible() && closed === 0, closed );
+	await row.locator( '.toggle-row' ).click();
+	const names = await cells.evaluateAll( ( nodes ) => nodes.map( ( node ) => globalThis.getComputedStyle( node, '::before' ).content ) );
+	check(
+		engine,
+		`${ label }: its button opens the other columns, with their names`,
+		await countVisible( cells ) === headings.length - 1 && JSON.stringify( names ) === JSON.stringify( headings.slice( 1 ).map( ( heading ) => `"${ heading }"` ) ),
+		{ names, headings },
+	);
+	const overflow = await page.locator( '.wp-list-table' ).evaluate( ( table ) => Math.max( ...[ table, ...table.querySelectorAll( '*' ) ].map( ( node ) => node.getBoundingClientRect().right ) ) - document.documentElement.clientWidth );
+	check( engine, `${ label }: nothing in the list is outside the screen`, overflow <= 0, overflow );
+	await axe( page, engine, `${ label } on a narrow screen` );
+	await page.setViewportSize( size );
+}
+
+/**
  * Find the table row whose code cell reads exactly this text.
  *
  * @param {import('@playwright/test').Page} page Page with the table.
@@ -242,4 +283,4 @@ async function runEngines( name, engines, run, after ) {
 	process.exit( state.failures === 0 ? 0 : 1 );
 }
 
-module.exports = { BASE, check, wp, php, submitForm, fillLogin, axe, rowOf, browse, pluginLogLines, runEngines };
+module.exports = { BASE, check, wp, php, submitForm, fillLogin, axe, narrowList, rowOf, browse, pluginLogLines, runEngines };

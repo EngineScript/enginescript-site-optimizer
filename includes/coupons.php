@@ -32,6 +32,13 @@ const ES_SITE_OPTIMIZER_COUPONS_MAX_FAILURES = 3;
 const ES_SITE_OPTIMIZER_COUPONS_MAX_IDS = 500;
 
 /**
+ * Most codes the confirmation of a permanent deletion lists; it counts the others.
+ *
+ * @since 2.7.1
+ */
+const ES_SITE_OPTIMIZER_COUPONS_NAMED_IDS = 20;
+
+/**
  * Option that holds the state of the "delete all" job. Never autoloaded.
  *
  * @since 2.5.0

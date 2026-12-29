@@ -545,6 +545,58 @@ function es_optimizer_add_settings_page(): void {
 }
 
 /**
+ * Print the column headings of a list, after the one of its checkbox column.
+ *
+ * On a narrow screen WordPress shows only the first column, the primary one; the button from
+ * es_optimizer_render_row_toggle() opens the others below it.
+ *
+ * @since 2.7.1
+ * @param array<string, string> $columns Column headings, keyed by column ID.
+ */
+function es_optimizer_render_list_headings( array $columns ): void {
+	$primary = array_key_first( $columns );
+
+	foreach ( $columns as $id => $heading ) {
+		printf( '<th scope="col" class="manage-column column-%1$s%2$s">%3$s</th>', esc_attr( $id ), $id === $primary ? ' column-primary' : '', esc_html( $heading ) );
+	}
+}
+
+/**
+ * Print cells of a list row, each with the name of its column, which WordPress shows beside it on a narrow screen.
+ *
+ * @since 2.7.1
+ * @param array<string, string> $columns Column headings, keyed by column ID.
+ * @param array<string, string> $texts   Text of each cell, keyed by column ID.
+ */
+function es_optimizer_render_list_cells( array $columns, array $texts ): void {
+	foreach ( $texts as $id => $text ) {
+		printf( '<td class="column-%1$s" data-colname="%2$s">%3$s</td>', esc_attr( $id ), esc_attr( $columns[ $id ] ?? '' ), esc_html( $text ) );
+	}
+}
+
+/**
+ * Print the button at the end of a row's first cell that opens its other cells on a narrow screen.
+ *
+ * WordPress's own admin script handles it, and its style sheet hides it on a wide screen.
+ *
+ * @since 2.7.1
+ */
+function es_optimizer_render_row_toggle(): void {
+	echo '<button type="button" class="toggle-row"><span class="screen-reader-text">' . esc_html__( 'Show more details', 'enginescript-site-optimizer' ) . '</span></button>';
+}
+
+/**
+ * Print the row that stands in an empty list.
+ *
+ * @since 2.7.1
+ * @param array<string, string> $columns Column headings, keyed by column ID, without the checkbox column.
+ * @param string                $text    What to say.
+ */
+function es_optimizer_render_empty_row( array $columns, string $text ): void {
+	printf( '<tr class="no-items"><td class="colspanchange" colspan="%1$d">%2$s</td></tr>', count( $columns ) + 1, esc_html( $text ) );
+}
+
+/**
  * Get the tab of the settings page that is shown.
  *
  * @since 2.5.0

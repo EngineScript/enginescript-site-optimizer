@@ -4,7 +4,7 @@
  * The environment variables are described in tests/e2e/README.md.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, submitForm, axe, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const SETTINGS = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings`;
 const TAB = `${ SETTINGS }&tab=coupons`;
@@ -154,6 +154,7 @@ async function listAndFilters( { e, page } ) {
 	const all = ( await listedCodes( page ) ).sort();
 	check( e, 'exactly the used-up coupons outside the Trash are listed', JSON.stringify( all ) === JSON.stringify( [ 'e2e-del-1', 'e2e-multi-1', 'e2e-multi-2', 'e2e-one-1', 'e2e-one-2', 'e2e-one-3', 'e2e-sel-1', 'e2e-sel-2', 'e2e-sel-3', 'e2e-sel-4' ] ), all );
 	check( e, 'the row shows usage and discount', ( await rowOf( page, 'e2e-multi-1' ).innerText() ).includes( '3 / 3' ) && ( await rowOf( page, 'e2e-multi-1' ).innerText() ).includes( 'Percentage discount: 10' ) );
+	await narrowList( page, e, 'coupon list' );
 
 	await page.locator( '#es-optimizer-coupons-one-time' ).check();
 	await page.fill( '#es-optimizer-coupons-search', 'e2e-' );
@@ -182,14 +183,30 @@ async function selectAllAndTrash( { e, page } ) {
 	check( e, 'other coupons are untouched', s[ 'e2e-one-1' ] === 'publish' && s[ 'e2e-unused' ] === 'publish', s );
 }
 
-// 4. Delete one coupon permanently; Space on a focused checkbox toggles it.
+// 4. Delete one coupon permanently, after a question; Space on a focused checkbox toggles it.
 async function deleteSelectedAndKeyboard( { e, page } ) {
 	await page.goto( `${ TAB }&es_search=e2e-del-` );
 	const box = page.locator( 'input[name="coupon_ids[]"]' ).first();
 	await box.focus();
 	await page.keyboard.press( 'Space' );
 	check( e, 'keyboard: Space toggles a row checkbox', await box.isChecked() );
-	await submitForm( page, page.locator( 'button[name="es_optimizer_coupons_action"][value="delete"]' ) );
+	const button = page.locator( 'button[name="es_optimizer_coupons_action"][value="delete"]' );
+	await submitForm( page, button );
+	const heading = await page.locator( '.wrap h2' ).innerText();
+	check( e, 'deleting a selection asks first', heading === 'Delete the 1 selected coupon permanently?', heading );
+	check( e, 'the question names the coupon', ( await page.locator( '.wrap ul.ul-disc' ).innerText() ).trim() === 'e2e-del-1' );
+	check( e, 'nothing is deleted before the answer', statuses()[ 'e2e-del-1' ] === 'publish' );
+	await axe( page, e, 'confirmation of a selection' );
+	await submitForm( page, page.locator( 'a.button', { hasText: 'Cancel' } ) );
+	check( e, 'Cancel leads back to the filtered list and deletes nothing', JSON.stringify( await listedCodes( page ) ) === JSON.stringify( [ 'e2e-del-1' ] ) && statuses()[ 'e2e-del-1' ] === 'publish', page.url() );
+
+	await submitForm( page, button );
+	const none = await notices( page );
+	check( e, 'without a selection there is nothing to confirm', none.includes( 'Nothing was selected, so nothing was removed.' ), none );
+
+	await box.check();
+	await submitForm( page, button );
+	await submitForm( page, page.locator( 'input[type="submit"][value="Yes, delete them permanently"]' ) );
 	const text = await notices( page );
 	check( e, 'the notice counts the deleted coupon', text.includes( '1 coupon was deleted permanently.' ), text );
 	check( e, 'the coupon is gone', ! ( 'e2e-del-1' in statuses() ) );
