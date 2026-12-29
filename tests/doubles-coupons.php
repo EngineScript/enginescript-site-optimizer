@@ -3,7 +3,7 @@
  * WordPress and WooCommerce doubles for the Used Coupons code, loaded by the unit bootstrap.
  *
  * A test describes coupons in $GLOBALS['es_optimizer_test']['coupons'], keyed by ID:
- * 'type' (default shop_coupon), 'status' (default publish), 'limit', 'count', 'expires'
+ * 'type' (default shop_coupon), 'status' (default publish), 'code', 'limit', 'count', 'expires'
  * (a timestamp, or missing for none), and 'meta'
  * (meta key => list of values). get_post(), get_post_status(), get_post_meta(), and the
  * WC_Coupon double all read that one record, and a removal changes it. They do not
@@ -39,16 +39,25 @@ if ( ! class_exists( 'WP_Post' ) ) {
 		public $post_status;
 
 		/**
+		 * Post title; the code of a coupon.
+		 *
+		 * @var string
+		 */
+		public $post_title;
+
+		/**
 		 * Build the post.
 		 *
 		 * @param int    $id     Post ID.
 		 * @param string $type   Post type.
 		 * @param string $status Post status.
+		 * @param string $title  Post title.
 		 */
-		public function __construct( int $id, string $type, string $status ) {
+		public function __construct( int $id, string $type, string $status, string $title = '' ) {
 			$this->ID          = $id;
 			$this->post_type   = $type;
 			$this->post_status = $status;
+			$this->post_title  = $title;
 		}
 	}
 }
@@ -207,7 +216,7 @@ $es_optimizer_test_coupon_doubles = array(
 	'get_post'              => static function ( int $post_id ): ?WP_Post {
 		$coupon = $GLOBALS['es_optimizer_test']['coupons'][ $post_id ] ?? null;
 
-		return null === $coupon ? null : new WP_Post( $post_id, $coupon['type'] ?? 'shop_coupon', $coupon['status'] ?? 'publish' );
+		return null === $coupon ? null : new WP_Post( $post_id, $coupon['type'] ?? 'shop_coupon', $coupon['status'] ?? 'publish', $coupon['code'] ?? '' );
 	},
 	'get_post_status'       => static function ( int $post_id ): string|false {
 		$coupon = $GLOBALS['es_optimizer_test']['coupons'][ $post_id ] ?? null;

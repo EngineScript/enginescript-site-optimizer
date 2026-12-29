@@ -653,6 +653,23 @@ function es_optimizer_users_rows( array $view, array $flagged, array $marked ): 
 }
 
 /**
+ * Get the columns of the list, after its checkbox column.
+ *
+ * @since 2.7.1
+ * @return array<string, string> Column headings, keyed by column ID.
+ */
+function es_optimizer_users_columns(): array {
+	return [
+		'username'   => __( 'Username', 'enginescript-site-optimizer' ),
+		'email'      => __( 'Email', 'enginescript-site-optimizer' ),
+		'registered' => __( 'Registered', 'enginescript-site-optimizer' ),
+		'score'      => __( 'Score', 'enginescript-site-optimizer' ),
+		'signals'    => __( 'Signals', 'enginescript-site-optimizer' ),
+		'status'     => __( 'Status', 'enginescript-site-optimizer' ),
+	];
+}
+
+/**
  * Print the filter, the list, and its buttons.
  *
  * @since 2.6.0
@@ -681,18 +698,13 @@ function es_optimizer_users_render_list( array $view, array $flagged, array $mar
 						<input id="es-optimizer-users-select-all" type="checkbox" />
 						<label for="es-optimizer-users-select-all"><span class="screen-reader-text"><?php esc_html_e( 'Select all users on this page', 'enginescript-site-optimizer' ); ?></span></label>
 					</td>
-					<th scope="col" class="manage-column column-username"><?php esc_html_e( 'Username', 'enginescript-site-optimizer' ); ?></th>
-					<th scope="col" class="manage-column column-email"><?php esc_html_e( 'Email', 'enginescript-site-optimizer' ); ?></th>
-					<th scope="col" class="manage-column column-registered"><?php esc_html_e( 'Registered', 'enginescript-site-optimizer' ); ?></th>
-					<th scope="col" class="manage-column column-score"><?php esc_html_e( 'Score', 'enginescript-site-optimizer' ); ?></th>
-					<th scope="col" class="manage-column column-signals"><?php esc_html_e( 'Signals', 'enginescript-site-optimizer' ); ?></th>
-					<th scope="col" class="manage-column column-status"><?php esc_html_e( 'Status', 'enginescript-site-optimizer' ); ?></th>
+					<?php es_optimizer_render_list_headings( es_optimizer_users_columns() ); ?>
 				</tr>
 			</thead>
 			<tbody>
 				<?php
 				if ( [] === $shown ) {
-					echo '<tr><td colspan="7">' . esc_html__( 'No users to show.', 'enginescript-site-optimizer' ) . '</td></tr>';
+					es_optimizer_render_empty_row( es_optimizer_users_columns(), __( 'No users to show.', 'enginescript-site-optimizer' ) );
 				}
 
 				foreach ( $shown as $row ) {
@@ -772,12 +784,19 @@ function es_optimizer_users_render_row( array $row ): void {
 				?>
 			</span></label>
 		</th>
-		<td class="column-username"><strong><a class="row-title" href="<?php echo esc_url( admin_url( 'user-edit.php?user_id=' . $row['id'] ) ); ?>"><?php echo esc_html( $user->user_login ); ?></a></strong></td>
-		<td class="column-email"><?php echo esc_html( $user->user_email ); ?></td>
-		<td class="column-registered"><?php echo esc_html( $user->user_registered ); ?></td>
-		<td class="column-score"><?php echo esc_html( (string) $row['score'] ); ?></td>
-		<td class="column-signals"><?php echo esc_html( [] === $signals ? '–' : implode( '; ', $signals ) ); ?></td>
-		<td class="column-status"><?php echo esc_html( $status ); ?></td>
+		<td class="column-username column-primary"><strong><a class="row-title" href="<?php echo esc_url( admin_url( 'user-edit.php?user_id=' . $row['id'] ) ); ?>"><?php echo esc_html( $user->user_login ); ?></a></strong><?php es_optimizer_render_row_toggle(); ?></td>
+		<?php
+		es_optimizer_render_list_cells(
+			es_optimizer_users_columns(),
+			[
+				'email'      => $user->user_email,
+				'registered' => $user->user_registered,
+				'score'      => (string) $row['score'],
+				'signals'    => [] === $signals ? '–' : implode( '; ', $signals ),
+				'status'     => $status,
+			]
+		);
+		?>
 	</tr>
 	<?php
 }

@@ -212,6 +212,136 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( 'trash', $GLOBALS['es_optimizer_test']['coupons'][5]['status'] );
 	}
 
+	public function test_the_delete_button_asks_first_and_deletes_nothing(): void {
+		$GLOBALS['es_optimizer_test']['coupons'] = array(
+			8 => array(
+				'limit' => 1,
+				'count' => 1,
+				'code'  => '<b>spring</b>',
+			),
+			9 => array( 'type' => 'post' ),
+		);
+		$_GET = array(
+			'per_page'  => '20',
+			'paged'     => '3',
+			'es_search' => 'spring',
+		);
+		$this->post(
+			array(
+				'es_optimizer_coupons_action' => 'delete',
+				'coupon_ids'                  => array( '8', '9', 'x' ),
+				'es_search'                   => 'spring',
+			)
+		);
+
+		$this->assertNull( es_optimizer_coupons_process_request(), 'No redirect: the page answers with the confirmation.' );
+		$html = $this->capture( 'es_optimizer_coupons_render_tab' );
+
+		$this->assertSame( array(), $GLOBALS['es_optimizer_test']['coupon_deletes'] ?? array() );
+		$this->assertArrayHasKey( 8, $GLOBALS['es_optimizer_test']['coupons'] );
+		$this->assertStringContainsString( '<h2>Delete the 2 selected coupons permanently?</h2>', $html );
+		$this->assertStringContainsString( '<li>&lt;b&gt;spring&lt;/b&gt;</li><li>#9</li></ul>', $html, 'A post that is not a coupon is named by its ID.' );
+		$this->assertStringContainsString( '<p>Deleted coupons cannot be restored. Orders keep the codes and discounts they used.</p>', $html );
+		$this->assertStringContainsString( 'name="es_optimizer_coupons_action" value="delete_confirmed"', $html );
+		$this->assertStringContainsString( '<input type="hidden" name="coupon_ids[]" value="8" /><input type="hidden" name="coupon_ids[]" value="9" />', $html );
+		$this->assertStringContainsString( 'name="es_search" value="spring"', $html, 'The filter is posted with the confirmation.' );
+		$this->assertMatchesRegularExpression( '/<a href="[^"]*tab=coupons&amp;es_search=spring&amp;per_page=20&amp;paged=3" class="button">Cancel<\/a>/', $html, 'Cancel leads back to the same page of the list.' );
+		$this->assertStringNotContainsString( 'wp-list-table', $html, 'The confirmation replaces the list.' );
+	}
+
+	public function test_the_confirmation_of_a_long_selection_counts_the_codes_it_leaves_out(): void {
+		foreach ( array( 1, 20, 21 ) as $count ) {
+			$this->post(
+				array(
+					'es_optimizer_coupons_action' => 'delete',
+					'coupon_ids'                  => array_map( 'strval', range( 101, 100 + $count ) ),
+				)
+			);
+			$html = $this->capture( 'es_optimizer_coupons_render_tab' );
+
+			$this->assertStringContainsString( 1 === $count ? 'Delete the 1 selected coupon permanently?' : "Delete the {$count} selected coupons permanently?", $html );
+			$this->assertSame( min( $count, 20 ), substr_count( $html, '<li>#' ) );
+			$this->assertSame( 21 === $count, str_contains( $html, '<li>and 1 more</li>' ) );
+			$this->assertSame( 21 === $count ? 1 : 0, substr_count( $html, ' more</li>' ) );
+			$this->assertSame( $count, substr_count( $html, 'name="coupon_ids[]"' ), 'Every selected coupon is posted, also those not listed.' );
+		}
+	}
+
+	public function test_the_delete_button_without_a_selection_says_so(): void {
+		foreach ( array( null, array(), 'text', array( 'x', '0' ) ) as $ids ) {
+			$this->post(
+				array(
+					'es_optimizer_coupons_action' => 'delete',
+					'coupon_ids'                  => $ids,
+					'es_search'                   => 'spring',
+				)
+			);
+
+			$args = $this->query_of( (string) es_optimizer_coupons_process_request() );
+
+			$this->assertSame( 'delete', $args['es_action'] );
+			$this->assertSame( '0', $args['es_changed'] );
+			$this->assertSame( 'spring', $args['es_search'] );
+			$this->assertSame( is_array( $ids ) && 2 === count( $ids ) ? '2' : null, $args['es_skipped_invalid'] ?? null );
+			$this->assertStringContainsString( 'wp-list-table', $this->capture( 'es_optimizer_coupons_render_tab' ), 'Nothing to confirm.' );
+		}
+	}
+
+	public function test_the_list_address_leaves_out_default_values(): void {
+		$view = static fn ( int $per_page ): array => array( 'per_page' => $per_page ) + es_optimizer_coupons_read_view();
+
+		$this->assertSame( array(), es_optimizer_coupons_list_args( $view( 50 ), 1 ) );
+		$this->assertSame( array( 'paged' => 2 ), es_optimizer_coupons_list_args( $view( 50 ), 2 ) );
+		$this->assertSame( array( 'per_page' => 20 ), es_optimizer_coupons_list_args( $view( 20 ), 1 ) );
+	}
+
+	public function test_only_the_delete_button_leads_to_the_confirmation_of_a_selection(): void {
+		$fields = array(
+			'es_optimizer_coupons_action' => 'trash',
+			'coupon_ids'                  => array( '8' ),
+		);
+		$this->post( $fields );
+		$this->assertSame( array(), es_optimizer_coupons_read_selection() );
+
+		$this->post( array( 'es_optimizer_coupons_action' => 'delete' ) + $fields );
+		$this->assertSame( array( 8 ), es_optimizer_coupons_read_selection() );
+
+		$GLOBALS['es_optimizer_test']['nonce_ok'] = false;
+		$this->assertNotSame( '', $this->die_message( 'es_optimizer_coupons_read_selection' ) );
+
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$this->assertSame( array(), es_optimizer_coupons_read_selection(), 'Opening the page needs no nonce.' );
+	}
+
+	public function test_a_coupon_without_a_limit_or_dates_says_so(): void {
+		$row = array(
+			'id'        => 8,
+			'code'      => 'spring',
+			'status'    => 'publish',
+			'date'      => '',
+			'limit'     => 0,
+			'count'     => 3,
+			'expires'   => 0,
+			'last_used' => '',
+		);
+		$dated = array(
+			'date'    => '2026-03-01 09:30:00',
+			'limit'   => 1,
+			'expires' => 1,
+		) + $row;
+		$GLOBALS['es_optimizer_test']['coupons'] = array( 8 => array() );
+
+		$html = $this->capture( static fn () => es_optimizer_coupons_render_row( $row, array() ) );
+		$this->assertStringContainsString( 'data-colname="Usage / limit">3 / ∞</td>', $html );
+		$this->assertStringContainsString( 'data-colname="Created">–</td>', $html );
+		$this->assertStringContainsString( 'data-colname="Expires">–</td>', $html );
+
+		$html = $this->capture( static fn () => es_optimizer_coupons_render_row( $dated, array() ) );
+		$this->assertStringContainsString( 'data-colname="Usage / limit">3 / 1</td>', $html );
+		$this->assertStringContainsString( 'data-colname="Created">2026-03-01 09:30</td>', $html );
+		$this->assertStringContainsString( 'data-colname="Expires">1970-01-01 00:00</td>', $html );
+	}
+
 	public function test_deleting_the_selection_deletes_permanently_for_the_current_user(): void {
 		$GLOBALS['es_optimizer_test']['coupons'] = array(
 			8 => array(
@@ -222,7 +352,7 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test']['user_id'] = 3;
 		$this->post(
 			array(
-				'es_optimizer_coupons_action' => 'delete',
+				'es_optimizer_coupons_action' => 'delete_confirmed',
 				'coupon_ids'                  => array( '8' ),
 			)
 		);
@@ -399,11 +529,12 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'post.php?post=12&amp;action=edit', $html );
 		$this->assertStringContainsString( '(draft)', $html, 'A coupon that is not published says so.' );
 		$this->assertStringContainsString( 'Percentage discount: 10', $html );
-		$this->assertStringContainsString( '<td class="column-why">Limit reached</td>', $html );
+		$this->assertStringContainsString( '<td class="column-why" data-colname="Why">Limit reached</td>', $html );
 		$this->assertStringContainsString( '1 / 1', $html );
-		$this->assertStringContainsString( '<td class="column-last_used">Unknown</td>', $html, 'Used, but no order is left to date it.' );
+		$this->assertStringContainsString( '<td class="column-last_used" data-colname="Last order">Unknown</td>', $html, 'Used, but no order is left to date it.' );
 		$this->assertStringContainsString( 'janedoe, buyer@example.com', $html );
 		$this->assertStringContainsString( 'id="es-optimizer-coupons-select-all"', $html );
+		$this->assert_cells_name_their_columns( $html );
 		$this->assertStringContainsString( 'value="trash"', $html );
 		$this->assertStringContainsString( 'value="delete"', $html );
 		$this->assertStringContainsString( 'Move all 2 matching coupons to the Trash…', $html );
@@ -416,7 +547,7 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 	public function test_an_empty_list_says_so_and_offers_no_removal_of_all(): void {
 		$html = $this->capture( 'es_optimizer_coupons_render_tab' );
 
-		$this->assertStringContainsString( 'No coupon matches: every coupon can still be used, or the filter leaves none.', $html );
+		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="9">No coupon matches: every coupon can still be used, or the filter leaves none.</td></tr>', $html );
 		$this->assertStringNotContainsString( 'es_confirm=', $html );
 	}
 

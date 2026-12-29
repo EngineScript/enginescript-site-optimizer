@@ -864,7 +864,7 @@ function es_optimizer_meta_render_list( array $view, array $rows, int $total ): 
 	es_optimizer_meta_open_form( $view, $paged );
 
 	if ( [] === $shown ) {
-		echo '<tr><td colspan="8">' . esc_html__( 'No meta keys to show. Scan the post type, or record a save.', 'enginescript-site-optimizer' ) . '</td></tr>';
+		es_optimizer_render_empty_row( es_optimizer_meta_columns(), __( 'No meta keys to show. Scan the post type, or record a save.', 'enginescript-site-optimizer' ) );
 	}
 
 	foreach ( $shown as $index => $row ) {
@@ -922,14 +922,13 @@ function es_optimizer_meta_render_find_form( array $view, int $paged ): void {
 }
 
 /**
- * Print the opening of the list's form: nonce, action, post type, and the table's head.
+ * Get the columns of the list, after its checkbox column.
  *
- * @since 2.5.0
- * @param array{post_type: string, view: string, paged: int, search: string, find: bool} $view  View parameters.
- * @param int                                                                            $paged Current page.
+ * @since 2.7.1
+ * @return array<string, string> Column headings, keyed by column ID.
  */
-function es_optimizer_meta_open_form( array $view, int $paged ): void {
-	$columns = [
+function es_optimizer_meta_columns(): array {
+	return [
 		'key'      => __( 'Meta key', 'enginescript-site-optimizer' ),
 		'posts'    => __( 'Posts with it', 'enginescript-site-optimizer' ),
 		'empty'    => __( 'Empty values', 'enginescript-site-optimizer' ),
@@ -938,6 +937,17 @@ function es_optimizer_meta_open_form( array $view, int $paged ): void {
 		'recorded' => __( 'Recorded save', 'enginescript-site-optimizer' ),
 		'status'   => __( 'Status', 'enginescript-site-optimizer' ),
 	];
+}
+
+/**
+ * Print the opening of the list's form: nonce, action, post type, and the table's head.
+ *
+ * @since 2.5.0
+ * @param array{post_type: string, view: string, paged: int, search: string, find: bool} $view  View parameters.
+ * @param int                                                                            $paged Current page.
+ */
+function es_optimizer_meta_open_form( array $view, int $paged ): void {
+	$columns = es_optimizer_meta_columns();
 	$args    = array_filter(
 		[
 			'es_post_type' => $view['post_type'],
@@ -958,9 +968,7 @@ function es_optimizer_meta_open_form( array $view, int $paged ): void {
 						<input id="es-optimizer-meta-select-all" type="checkbox" />
 						<label for="es-optimizer-meta-select-all"><span class="screen-reader-text"><?php esc_html_e( 'Select all keys on this page', 'enginescript-site-optimizer' ); ?></span></label>
 					</td>
-					<?php foreach ( $columns as $id => $heading ) : ?>
-						<th scope="col" class="manage-column column-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $heading ); ?></th>
-					<?php endforeach; ?>
+					<?php es_optimizer_render_list_headings( $columns ); ?>
 				</tr>
 			</thead>
 			<tbody>
@@ -1039,22 +1047,42 @@ function es_optimizer_meta_render_row( array $row, int $index, string $current_l
 	$owner  = es_optimizer_meta_describe_key( $row['key'], $context );
 	$rest   = in_array( $row['key'], $context['rest'], true );
 	$locked = $rest || es_optimizer_meta_is_locked( $row['key'] );
+	$status = $rest && ! $row['blocked'] ? __( 'Locked: saved through the REST API', 'enginescript-site-optimizer' ) : es_optimizer_meta_status_label( $row['blocked'], $locked );
+
+	$columns = es_optimizer_meta_columns();
 
 	echo '<tr>';
 	es_optimizer_meta_render_checkbox_cell( $row['key'], $index, 'blocked' === $current_list ? $row['blocked'] : ! $locked && ! $row['blocked'] );
 	printf(
-		'<td class="column-key"><code>%1$s</code>%2$s</td><td class="column-posts">%3$s</td><td class="column-empty">%4$s</td><td class="column-size">%5$s</td><td class="column-owner">%6$s%7$s</td><td class="column-recorded">%8$s</td><td class="column-status">%9$s</td></tr>',
+		'<td class="column-key column-primary"><code>%1$s</code>%2$s',
 		esc_textarea( $row['key'] ),
-		is_protected_meta( $row['key'], 'post' ) ? ' <span class="description">' . esc_html__( '(hidden)', 'enginescript-site-optimizer' ) . '</span>' : '',
-		esc_html( es_optimizer_meta_share_label( $row['posts'], $total ) ),
-		esc_html( number_format_i18n( $row['empty'] ) ),
-		esc_html( es_optimizer_autoload_format_bytes( $row['bytes'] ) ),
+		is_protected_meta( $row['key'], 'post' ) ? ' <span class="description">' . esc_html__( '(hidden)', 'enginescript-site-optimizer' ) . '</span>' : ''
+	);
+	es_optimizer_render_row_toggle();
+	echo '</td>';
+	es_optimizer_render_list_cells(
+		$columns,
+		[
+			'posts' => es_optimizer_meta_share_label( $row['posts'], $total ),
+			'empty' => number_format_i18n( $row['empty'] ),
+			'size'  => es_optimizer_autoload_format_bytes( $row['bytes'] ),
+		]
+	);
+	printf(
+		'<td class="column-owner" data-colname="%1$s">%2$s%3$s</td>',
+		esc_attr( $columns['owner'] ),
 		esc_html( $owner['label'] ),
 		// On its own line, so the link is not told apart from the text by its color alone.
-		$owner['group_id'] > 0 ? '<div><a href="' . esc_url( admin_url( 'post.php?post=' . $owner['group_id'] . '&action=edit' ) ) . '">' . esc_html__( 'Edit or deactivate the field group', 'enginescript-site-optimizer' ) . '</a></div>' : '',
-		esc_html( es_optimizer_meta_recorded_label( $row['recorded'], $context['sources'] ) ),
-		esc_html( $rest && ! $row['blocked'] ? __( 'Locked: saved through the REST API', 'enginescript-site-optimizer' ) : es_optimizer_meta_status_label( $row['blocked'], $locked ) )
+		$owner['group_id'] > 0 ? '<div><a href="' . esc_url( admin_url( 'post.php?post=' . $owner['group_id'] . '&action=edit' ) ) . '">' . esc_html__( 'Edit or deactivate the field group', 'enginescript-site-optimizer' ) . '</a></div>' : ''
 	);
+	es_optimizer_render_list_cells(
+		$columns,
+		[
+			'recorded' => es_optimizer_meta_recorded_label( $row['recorded'], $context['sources'] ),
+			'status'   => $status,
+		]
+	);
+	echo '</tr>';
 }
 
 /**

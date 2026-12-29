@@ -4,7 +4,7 @@
  * The environment variables are described in tests/e2e/README.md.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, submitForm, axe, narrowList, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=autoload`;
 const FLAGGED = { es_e2e_big: 'auto', es_e2e_on: 'on', es_e2e_yes: 'yes', es_e2e_auto_on: 'auto-on' };
@@ -80,6 +80,7 @@ async function tabAndHelp( { e, page } ) {
 	check( e, 'help in three parts', html.includes( '<strong>What it does:</strong>' ) && html.includes( '<strong>Effect on your site:</strong>' ) && html.includes( '<strong>Performance:</strong>' ) );
 	check( e, 'uninstall notice absent while nothing is switched off', ! html.includes( 'When you delete Site Optimizer' ) );
 	await axe( page, e, 'Loaded on every page' );
+	await narrowList( page, e, 'option list' );
 }
 
 // 2. Search treats % and _ as text. 3. Locked rows and hostile names.

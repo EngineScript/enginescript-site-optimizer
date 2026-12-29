@@ -74,6 +74,45 @@ abstract class EsOptimizerTestCase extends TestCase {
 	}
 
 	/**
+	 * Check that a list can be read on a narrow screen, where WordPress shows no headings.
+	 *
+	 * Each row has a primary cell with the button that opens the other cells, and each of those
+	 * carries the heading of its column.
+	 *
+	 * @param string $html Page with one list that has rows.
+	 * @return void
+	 */
+	protected function assert_cells_name_their_columns( string $html ): void {
+		$document = new DOMDocument();
+		libxml_use_internal_errors( true );
+		$document->loadHTML( '<?xml encoding="UTF-8">' . $html );
+		libxml_clear_errors();
+		$xpath    = new DOMXPath( $document );
+		$table    = '//table[contains(@class, "wp-list-table")]';
+		$headings = $xpath->query( $table . '/thead/tr/th' );
+		$rows     = $xpath->query( $table . '/tbody/tr' );
+		$names    = array();
+
+		foreach ( $headings as $index => $heading ) {
+			$names[] = trim( $heading->textContent );
+			$this->assertSame( 0 === $index, str_contains( $heading->getAttribute( 'class' ), 'column-primary' ), 'The first heading alone is the primary one.' );
+		}
+
+		$this->assertGreaterThan( 0, $rows->length );
+
+		foreach ( $rows as $row ) {
+			$cells = $xpath->query( 'td[not(contains(@class, "check-column"))]', $row );
+			$this->assertSame( count( $names ), $cells->length );
+
+			foreach ( $cells as $index => $cell ) {
+				$this->assertSame( 0 === $index, str_contains( $cell->getAttribute( 'class' ), 'column-primary' ) );
+				$this->assertSame( 0 === $index ? 1 : 0, $xpath->query( './/button[@type="button"][@class="toggle-row"]', $cell )->length );
+				$this->assertSame( 0 === $index ? '' : $names[ $index ], $cell->getAttribute( 'data-colname' ) );
+			}
+		}
+	}
+
+	/**
 	 * The notices registered so far, as setting/code/type triples.
 	 *
 	 * @return array<int, string> One entry per notice.

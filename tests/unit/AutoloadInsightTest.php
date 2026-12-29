@@ -586,8 +586,9 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'value="record_start"', $page );
 		$this->assertStringContainsString( 'value="record_clear"', $page );
 		$this->assertStringContainsString( 'name="es_find" value="nonce-es_optimizer_autoload_find"', $page );
-		$this->assertStringContainsString( '<td class="column-usage">4 of 4 recorded pages</td>', $page );
-		$this->assertStringContainsString( '<td class="column-usage">No recorded page</td>', $page );
+		$this->assertStringContainsString( '<td class="column-usage" data-colname="Read on">4 of 4 recorded pages</td>', $page );
+		$this->assert_cells_name_their_columns( $page );
+		$this->assertStringContainsString( '<td class="column-usage" data-colname="Read on">No recorded page</td>', $page );
 		$this->assertStringNotContainsString( 'The installed plugins and themes were searched', $page, 'The search runs only from its button.' );
 
 		$_GET['es_find'] = 'forged';

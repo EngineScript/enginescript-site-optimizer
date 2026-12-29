@@ -471,6 +471,8 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringNotContainsString( '<script>alert(1)', $page );
 		$this->assertStringContainsString( 'value="&lt;script&gt;alert(1)&lt;/script&gt;"', $page );
 		$this->assertSame( 1, substr_count( $page, 'name="option_names[]"' ), 'The locked row has no checkbox.' );
+		$this->assert_cells_name_their_columns( $page );
+		$this->assertStringNotContainsString( 'column-usage', $page, 'No column for the usage before it was recorded.' );
 		$this->assertStringContainsString( '<td class="check-column"></td>', $page, 'Its empty cell is a data cell, not a header without a name.' );
 		$this->assertStringNotContainsString( 'class="check-column"></th>', $page );
 		$this->assertStringContainsString( '<code>rewrite_rules</code> <span class="description">(locked)</span>', $page );
@@ -484,6 +486,9 @@ final class AutoloadTest extends EsOptimizerTestCase {
 
 		$this->store_log( array( 'x' => array( 'previous' => 'on', 'time' => 1 ) ) );
 		$this->assertStringContainsString( 'When you delete Site Optimizer, it first loads every option it switched off', $this->capture( 'es_optimizer_settings_page' ) );
+
+		$this->database( array() );
+		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="5">No autoloaded options match.</td></tr>', $this->capture( 'es_optimizer_settings_page' ) );
 	}
 
 	/**
@@ -506,8 +511,10 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$page = $this->capture( 'es_optimizer_settings_page' );
 
 		$this->assertStringContainsString( 'name="es_optimizer_autoload_action" value="switch_on"', $page );
-		$this->assertStringContainsString( 'view=changed', $page );
-		$this->assertStringContainsString( '<td class="column-name"><code>still_off</code></td><td class="column-size">2048 B</td><td class="column-previous">auto</td><td class="column-state">Not loaded on every page</td>', $page );
+		$this->assertMatchesRegularExpression( '/<form method="post" action="[^"]*tab=autoload&amp;view=changed"/', $page, 'The form comes back to this list.' );
+		$this->assertStringContainsString( '<td class="column-name column-primary"><code>still_off</code><button type="button" class="toggle-row"><span class="screen-reader-text">Show more details</span></button></td>', $page );
+		$this->assertStringContainsString( '<td class="column-size" data-colname="Size">2048 B</td><td class="column-previous" data-colname="Setting before">auto</td><td class="column-state" data-colname="Now">Not loaded on every page</td>', $page );
+		$this->assert_cells_name_their_columns( $page );
 		$this->assertStringContainsString( 'Loaded on every page again by other code', $page );
 		$this->assertStringContainsString( 'Setting changed by other code', $page );
 		$this->assertStringContainsString( '<code>&lt;b&gt;gone&lt;/b&gt;</code>', $page );
@@ -516,7 +523,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'Load the selected options on every page again', $page );
 
 		$this->store_log( array() );
-		$this->assertStringContainsString( 'Site Optimizer has not switched off any option.', $this->capture( 'es_optimizer_settings_page' ) );
+		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="6">Site Optimizer has not switched off any option.</td></tr>', $this->capture( 'es_optimizer_settings_page' ) );
 
 		$this->database( null );
 		$this->store_log( array( 'x' => array( 'previous' => 'on', 'time' => 1 ) ) );

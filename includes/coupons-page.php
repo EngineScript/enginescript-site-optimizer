@@ -48,7 +48,7 @@ function es_optimizer_coupons_handle_request(): void {
  * Check and apply a submitted Used Coupons action.
  *
  * @since 2.5.0
- * @return string|null Address to redirect to with the result, or null when nothing was submitted.
+ * @return string|null Address to redirect to with the result, or null when nothing was submitted or the page has to ask first.
  */
 function es_optimizer_coupons_process_request(): ?string {
 	if ( ! es_optimizer_coupons_available() || ! es_optimizer_coupons_is_submission() ) {
@@ -66,7 +66,8 @@ function es_optimizer_coupons_process_request(): ?string {
 	$user_id    = get_current_user_id();
 
 	return match ( $submission['action'] ) {
-		'trash', 'delete' => es_optimizer_coupons_remove_selected( $submission, $user_id ),
+		'delete' => es_optimizer_coupons_before_delete( $submission ),
+		'trash', 'delete_confirmed' => es_optimizer_coupons_remove_selected( $submission, $user_id ),
 		'start_trash', 'start_delete' => es_optimizer_coupons_notice_url( $filter, es_optimizer_coupons_start_job( substr( $submission['action'], 6 ), $filter, $user_id ) ),
 		'continue' => es_optimizer_coupons_notice_url( $filter, es_optimizer_coupons_batch_notice( es_optimizer_coupons_continue_job() ) ),
 		'cancel' => es_optimizer_coupons_notice_url( $filter, es_optimizer_coupons_cancel_job() ? 'job_cancelled' : 'job_not_running' ),
@@ -91,15 +92,57 @@ function es_optimizer_coupons_batch_notice( ?array $job ): string {
 }
 
 /**
+ * Decide what follows on the button that deletes the selected coupons: the page asks first.
+ *
+ * Nothing is deleted here. The confirmation posts the action 'delete_confirmed'.
+ *
+ * @since 2.7.1
+ * @param array{action: string, ids: mixed, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}} $submission Submitted form.
+ * @return string|null Null to show the confirmation, or the address that says that nothing was selected.
+ */
+function es_optimizer_coupons_before_delete( array $submission ): ?string {
+	$result = [
+		'changed' => [],
+		'skipped' => [],
+	];
+
+	return [] === es_optimizer_coupons_normalize_ids( $submission['ids'], $result ) ? es_optimizer_coupons_result_url( 'delete', $submission['filter'], $result ) : null;
+}
+
+/**
+ * Read the coupons whose permanent deletion waits for a confirmation.
+ *
+ * The form that selects them posts to this page, which answers with the confirmation.
+ *
+ * @since 2.7.1
+ * @return array<int, int> Coupon IDs, or none when the page was reached in another way.
+ */
+function es_optimizer_coupons_read_selection(): array {
+	if ( ! es_optimizer_coupons_is_submission() ) {
+		return [];
+	}
+
+	check_admin_referer( 'es_optimizer_coupons' );
+
+	$submission = es_optimizer_coupons_read_submission();
+	$result     = [
+		'changed' => [],
+		'skipped' => [],
+	];
+
+	return 'delete' === $submission['action'] ? es_optimizer_coupons_normalize_ids( $submission['ids'], $result ) : [];
+}
+
+/**
  * Move the selected coupons to the Trash, or delete them permanently.
  *
  * @since 2.5.0
- * @param array{action: string, ids: mixed, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}} $submission Submitted form, whose action is 'trash' or 'delete'.
+ * @param array{action: string, ids: mixed, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}} $submission Submitted form, whose action is 'trash' or 'delete_confirmed'.
  * @param int                                                                                                                                                           $user_id    Current user.
  * @return string Address that shows the result.
  */
 function es_optimizer_coupons_remove_selected( array $submission, int $user_id ): string {
-	$force = 'delete' === $submission['action'];
+	$force = 'delete_confirmed' === $submission['action'];
 
 	return es_optimizer_coupons_result_url( $force ? 'delete' : 'trash', $submission['filter'], es_optimizer_coupons_remove( $submission['ids'], $force, $user_id ) );
 }
@@ -367,14 +410,21 @@ function es_optimizer_coupons_get_help(): array {
  * @since 2.5.0
  */
 function es_optimizer_coupons_render_tab(): void {
-	$view = es_optimizer_coupons_read_view();
-	$job  = es_optimizer_coupons_get_job();
+	$view     = es_optimizer_coupons_read_view();
+	$job      = es_optimizer_coupons_get_job();
+	$selected = es_optimizer_coupons_read_selection();
 
 	es_optimizer_coupons_render_result();
 	es_optimizer_coupons_render_help();
 
 	if ( null !== $job ) {
 		es_optimizer_coupons_render_job( $job, $view );
+	}
+
+	if ( [] !== $selected ) {
+		es_optimizer_coupons_render_selection_confirmation( $view, $selected );
+
+		return;
 	}
 
 	if ( '' !== $view['confirm'] && ( null === $job || 'running' !== $job['state'] ) ) {
@@ -500,11 +550,17 @@ function es_optimizer_coupons_render_job_buttons( bool $running, array $view ): 
  * @param string                                                                                                                                                                        $label  Button text.
  * @param array{filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, paged: int, per_page: int, confirm: string} $view   View parameters.
  * @param string                                                                                                                                                                        $type   Button class: 'secondary' or 'primary'.
+ * @param array<int, int>                                                                                                                                                               $ids    Coupons that the action is about, when it is about a selection.
  */
-function es_optimizer_coupons_render_action_button( string $action, string $label, array $view, string $type = 'secondary' ): void {
+function es_optimizer_coupons_render_action_button( string $action, string $label, array $view, string $type = 'secondary', array $ids = [] ): void {
 	echo '<form method="post" action="' . esc_url( es_optimizer_coupons_page_url() ) . '" style="display:inline-block;margin:0 8px 8px 0">';
 	wp_nonce_field( 'es_optimizer_coupons' );
 	es_optimizer_coupons_render_filter_fields( $view );
+
+	foreach ( $ids as $coupon_id ) {
+		echo '<input type="hidden" name="coupon_ids[]" value="' . esc_attr( (string) $coupon_id ) . '" />';
+	}
+
 	echo '<input type="hidden" name="es_optimizer_coupons_action" value="' . esc_attr( $action ) . '" />';
 	submit_button( $label, $type, '', false );
 	echo '</form>';
@@ -593,6 +649,85 @@ function es_optimizer_coupons_render_confirmation( array $view ): void {
 	}
 
 	printf( '<a href="%1$s" class="button">%2$s</a>', esc_url( es_optimizer_coupons_page_url( es_optimizer_coupons_filter_args( $filter ) ) ), esc_html__( 'Cancel', 'enginescript-site-optimizer' ) );
+}
+
+/**
+ * Print the confirmation that comes before the selected coupons are deleted permanently.
+ *
+ * @since 2.7.1
+ * @param array{filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, paged: int, per_page: int, confirm: string} $view View parameters.
+ * @param array<int, int>                                                                                                                                                               $ids  Selected coupons, at least one.
+ */
+function es_optimizer_coupons_render_selection_confirmation( array $view, array $ids ): void {
+	$count = count( $ids );
+	$more  = $count - ES_SITE_OPTIMIZER_COUPONS_NAMED_IDS;
+
+	/* translators: %d: Number of coupons. */
+	echo '<h2>' . esc_html( sprintf( _n( 'Delete the %d selected coupon permanently?', 'Delete the %d selected coupons permanently?', $count, 'enginescript-site-optimizer' ), $count ) ) . '</h2>'; /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
+	echo '<ul class="ul-disc">';
+
+	foreach ( array_slice( $ids, 0, ES_SITE_OPTIMIZER_COUPONS_NAMED_IDS ) as $coupon_id ) {
+		echo '<li>' . esc_html( es_optimizer_coupons_code( $coupon_id ) ) . '</li>';
+	}
+
+	if ( $more > 0 ) {
+		/* translators: %d: Number of coupons. */
+		echo '<li>' . esc_html( sprintf( _n( 'and %d more', 'and %d more', $more, 'enginescript-site-optimizer' ), $more ) ) . '</li>';
+	}
+
+	echo '</ul>';
+	echo '<p>' . esc_html__( 'Deleted coupons cannot be restored. Orders keep the codes and discounts they used.', 'enginescript-site-optimizer' ) . '</p>';
+	es_optimizer_coupons_render_action_button( 'delete_confirmed', __( 'Yes, delete them permanently', 'enginescript-site-optimizer' ), $view, 'primary', $ids );
+	printf( '<a href="%1$s" class="button">%2$s</a>', esc_url( es_optimizer_coupons_page_url( es_optimizer_coupons_list_args( $view, $view['paged'] ) ) ), esc_html__( 'Cancel', 'enginescript-site-optimizer' ) );
+}
+
+/**
+ * Get the code of a coupon.
+ *
+ * @since 2.7.1
+ * @param int $coupon_id Coupon ID.
+ * @return string Code, or the ID after a number sign for a post that is no longer a coupon.
+ */
+function es_optimizer_coupons_code( int $coupon_id ): string {
+	$post = get_post( $coupon_id );
+
+	return $post instanceof WP_Post && 'shop_coupon' === $post->post_type ? $post->post_title : '#' . $coupon_id;
+}
+
+/**
+ * Get the query arguments that lead to a page of the list, with its filter and page size.
+ *
+ * @since 2.7.1
+ * @param array{filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, paged: int, per_page: int, confirm: string} $view  View parameters.
+ * @param int                                                                                                                                                                           $paged Page of the list.
+ * @return array<string, int|string> Query arguments, without those that have their default value.
+ */
+function es_optimizer_coupons_list_args( array $view, int $paged ): array {
+	return es_optimizer_coupons_filter_args( $view['filter'] ) + array_filter(
+		[
+			'per_page' => 50 === $view['per_page'] ? 0 : $view['per_page'],
+			'paged'    => $paged > 1 ? $paged : 0,
+		]
+	);
+}
+
+/**
+ * Get the columns of the list, after its checkbox column.
+ *
+ * @since 2.7.1
+ * @return array<string, string> Column headings, keyed by column ID.
+ */
+function es_optimizer_coupons_columns(): array {
+	return [
+		'code'      => __( 'Code', 'enginescript-site-optimizer' ),
+		'discount'  => __( 'Discount', 'enginescript-site-optimizer' ),
+		'why'       => __( 'Why', 'enginescript-site-optimizer' ),
+		'usage'     => __( 'Usage / limit', 'enginescript-site-optimizer' ),
+		'used_by'   => __( 'Used by', 'enginescript-site-optimizer' ),
+		'last_used' => __( 'Last order', 'enginescript-site-optimizer' ),
+		'created'   => __( 'Created', 'enginescript-site-optimizer' ),
+		'expires'   => __( 'Expires', 'enginescript-site-optimizer' ),
+	];
 }
 
 /**
@@ -757,22 +892,8 @@ function es_optimizer_coupons_render_all_links( array $view, int $total ): void 
  * @param int                                                                                                                                                                           $paged Current page.
  */
 function es_optimizer_coupons_open_form( array $view, int $paged ): void {
-	$columns = [
-		'code'      => __( 'Code', 'enginescript-site-optimizer' ),
-		'discount'  => __( 'Discount', 'enginescript-site-optimizer' ),
-		'why'       => __( 'Why', 'enginescript-site-optimizer' ),
-		'usage'     => __( 'Usage / limit', 'enginescript-site-optimizer' ),
-		'used_by'   => __( 'Used by', 'enginescript-site-optimizer' ),
-		'last_used' => __( 'Last order', 'enginescript-site-optimizer' ),
-		'created'   => __( 'Created', 'enginescript-site-optimizer' ),
-		'expires'   => __( 'Expires', 'enginescript-site-optimizer' ),
-	];
-	$args    = es_optimizer_coupons_filter_args( es_optimizer_coupons_view_filter( $view ) ) + array_filter(
-		[
-			'per_page' => 50 === $view['per_page'] ? 0 : $view['per_page'],
-			'paged'    => $paged > 1 ? $paged : 0,
-		]
-	);
+	$columns = es_optimizer_coupons_columns();
+	$args    = es_optimizer_coupons_list_args( $view, $paged );
 	?>
 	<form method="post" action="<?php echo esc_url( es_optimizer_coupons_page_url( $args ) ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?>">
 		<?php
@@ -786,9 +907,7 @@ function es_optimizer_coupons_open_form( array $view, int $paged ): void {
 						<input id="es-optimizer-coupons-select-all" type="checkbox" />
 						<label for="es-optimizer-coupons-select-all"><span class="screen-reader-text"><?php esc_html_e( 'Select all coupons on this page', 'enginescript-site-optimizer' ); ?></span></label>
 					</td>
-					<?php foreach ( $columns as $id => $heading ) : ?>
-						<th scope="col" class="manage-column column-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $heading ); ?></th>
-					<?php endforeach; ?>
+					<?php es_optimizer_render_list_headings( $columns ); ?>
 				</tr>
 			</thead>
 			<tbody>
@@ -803,7 +922,7 @@ function es_optimizer_coupons_open_form( array $view, int $paged ): void {
  */
 function es_optimizer_coupons_render_rows( array $rows ): void {
 	if ( [] === $rows ) {
-		echo '<tr><td colspan="9">' . esc_html__( 'No coupon matches: every coupon can still be used, or the filter leaves none.', 'enginescript-site-optimizer' ) . '</td></tr>';
+		es_optimizer_render_empty_row( es_optimizer_coupons_columns(), __( 'No coupon matches: every coupon can still be used, or the filter leaves none.', 'enginescript-site-optimizer' ) );
 
 		return;
 	}
@@ -840,14 +959,21 @@ function es_optimizer_coupons_render_row( array $row, array $types ): void {
 				?>
 			</span></label>
 		</th>
-		<td class="column-code"><strong><a class="row-title" href="<?php echo esc_url( admin_url( 'post.php?post=' . $row['id'] . '&action=edit' ) ); ?>"><?php echo esc_html( $row['code'] ); ?></a></strong><?php echo 'publish' === $row['status'] ? '' : ' <span class="description">(' . esc_html( $row['status'] ) . ')</span>'; /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?></td>
-		<td class="column-discount"><?php echo esc_html( es_optimizer_autoload_to_string( $types[ $type ] ?? $type ) . ': ' . $amount ); ?></td>
-		<td class="column-why"><?php echo esc_html( es_optimizer_coupons_why_label( $row ) ); ?></td>
-		<td class="column-usage"><?php echo esc_html( number_format_i18n( $row['count'] ) . ' / ' . ( $row['limit'] > 0 ? number_format_i18n( $row['limit'] ) : '∞' ) ); ?></td>
-		<td class="column-used_by"><?php echo esc_html( es_optimizer_coupons_used_by_label( get_post_meta( $row['id'], '_used_by', false ) ) ); ?></td>
-		<td class="column-last_used"><?php echo esc_html( es_optimizer_coupons_last_used_label( $row ) ); ?></td>
-		<td class="column-created"><?php echo esc_html( false === $created ? '–' : es_optimizer_autoload_format_time( $created ) ); ?></td>
-		<td class="column-expires"><?php echo esc_html( $row['expires'] > 0 ? es_optimizer_autoload_format_time( $row['expires'] ) : '–' ); ?></td>
+		<td class="column-code column-primary"><strong><a class="row-title" href="<?php echo esc_url( admin_url( 'post.php?post=' . $row['id'] . '&action=edit' ) ); ?>"><?php echo esc_html( $row['code'] ); ?></a></strong><?php echo 'publish' === $row['status'] ? '' : ' <span class="description">(' . esc_html( $row['status'] ) . ')</span>'; /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?><?php es_optimizer_render_row_toggle(); ?></td>
+		<?php
+		es_optimizer_render_list_cells(
+			es_optimizer_coupons_columns(),
+			[
+				'discount'  => es_optimizer_autoload_to_string( $types[ $type ] ?? $type ) . ': ' . $amount,
+				'why'       => es_optimizer_coupons_why_label( $row ),
+				'usage'     => number_format_i18n( $row['count'] ) . ' / ' . ( $row['limit'] > 0 ? number_format_i18n( $row['limit'] ) : '∞' ),
+				'used_by'   => es_optimizer_coupons_used_by_label( get_post_meta( $row['id'], '_used_by', false ) ),
+				'last_used' => es_optimizer_coupons_last_used_label( $row ),
+				'created'   => false === $created ? '–' : es_optimizer_autoload_format_time( $created ),
+				'expires'   => $row['expires'] > 0 ? es_optimizer_autoload_format_time( $row['expires'] ) : '–',
+			]
+		);
+		?>
 	</tr>
 	<?php
 }

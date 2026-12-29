@@ -751,9 +751,7 @@ function es_optimizer_autoload_open_form( string $action, string $form_url, arra
 						<input id="es-optimizer-select-all" type="checkbox" />
 						<label for="es-optimizer-select-all"><span class="screen-reader-text"><?php esc_html_e( 'Select all options on this page', 'enginescript-site-optimizer' ); ?></span></label>
 					</td>
-					<?php foreach ( $columns as $id => $heading ) : ?>
-						<th scope="col" class="manage-column column-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $heading ); ?></th>
-					<?php endforeach; ?>
+					<?php es_optimizer_render_list_headings( $columns ); ?>
 				</tr>
 			</thead>
 			<tbody>
@@ -831,21 +829,11 @@ function es_optimizer_autoload_render_loaded_table( array $view ): void {
 	es_optimizer_autoload_render_find_form( $paged, $search );
 	$code    = es_optimizer_autoload_get_code_results( $sources );
 	$checked = es_optimizer_autoload_get_checked_names();
-	$columns = [
-		'name'     => __( 'Option', 'enginescript-site-optimizer' ),
-		'size'     => __( 'Size', 'enginescript-site-optimizer' ),
-		'autoload' => __( 'Autoload setting', 'enginescript-site-optimizer' ),
-	];
-
-	if ( $usage['pages'] > 0 ) {
-		$columns['usage'] = __( 'Read on', 'enginescript-site-optimizer' );
-	}
-
-	$columns['source'] = __( 'Probably from', 'enginescript-site-optimizer' );
+	$columns = es_optimizer_autoload_loaded_columns( $usage );
 	es_optimizer_autoload_open_form( 'switch_off', es_optimizer_autoload_page_url( $args ), $columns );
 
 	if ( [] === $page['rows'] ) {
-		printf( '<tr><td colspan="%d">%s</td></tr>', count( $columns ) + 1, esc_html__( 'No autoloaded options match.', 'enginescript-site-optimizer' ) );
+		es_optimizer_render_empty_row( $columns, __( 'No autoloaded options match.', 'enginescript-site-optimizer' ) );
 	}
 
 	foreach ( $page['rows'] as $index => $row ) {
@@ -875,6 +863,46 @@ function es_optimizer_autoload_render_loaded_table( array $view ): void {
 }
 
 /**
+ * Get the columns of the main list, after its checkbox column.
+ *
+ * @since 2.7.1
+ * @param array{pages: int, options: array<array-key, array{pages: int, reader: string}>} $usage Results of the last usage recording; without any, the list has no column for them.
+ * @return array<string, string> Column headings, keyed by column ID.
+ */
+function es_optimizer_autoload_loaded_columns( array $usage ): array {
+	$columns = [
+		'name'     => __( 'Option', 'enginescript-site-optimizer' ),
+		'size'     => __( 'Size', 'enginescript-site-optimizer' ),
+		'autoload' => __( 'Autoload setting', 'enginescript-site-optimizer' ),
+	];
+
+	if ( $usage['pages'] > 0 ) {
+		$columns['usage'] = __( 'Read on', 'enginescript-site-optimizer' );
+	}
+
+	$columns['source'] = __( 'Probably from', 'enginescript-site-optimizer' );
+
+	return $columns;
+}
+
+/**
+ * Print the first cell of an option row: the option's name and a note about it.
+ *
+ * @since 2.7.1
+ * @param string $name Option name.
+ * @param string $note Note to show after the name, or an empty string.
+ */
+function es_optimizer_autoload_render_name_cell( string $name, string $note = '' ): void {
+	printf(
+		'<td class="column-name column-primary"><code>%1$s</code>%2$s',
+		esc_textarea( $name ),
+		'' !== $note ? ' <span class="description">' . esc_html( $note ) . '</span>' : ''
+	);
+	es_optimizer_render_row_toggle();
+	echo '</td>';
+}
+
+/**
  * Print one row of the main list.
  *
  * @since 2.5.0
@@ -894,22 +922,22 @@ function es_optimizer_autoload_render_loaded_row( array $row, int $index, array 
 		in_array( $row['name'], $checked, true ) => __( '(locked: installed code checks whether it is loaded on every page)', 'enginescript-site-optimizer' ),
 		default => '',
 	};
+	$texts = [
+		'size'     => es_optimizer_autoload_format_bytes( $row['bytes'] ),
+		'autoload' => $row['autoload'],
+	];
+
+	if ( $usage['pages'] > 0 ) {
+		$texts['usage'] = es_optimizer_autoload_usage_label( $read['pages'] ?? 0, $usage['pages'] );
+	}
+
+	$texts['source'] = $source['label'];
 
 	echo '<tr>';
 	es_optimizer_autoload_render_switch_off_cell( $row['name'], $index, $checked );
-	printf(
-		'<td class="column-name"><code>%1$s</code>%2$s</td><td class="column-size">%3$s</td><td class="column-autoload">%4$s</td>',
-		esc_textarea( $row['name'] ),
-		'' !== $note ? ' <span class="description">' . esc_html( $note ) . '</span>' : '',
-		esc_html( es_optimizer_autoload_format_bytes( $row['bytes'] ) ),
-		esc_html( $row['autoload'] )
-	);
-
-	if ( $usage['pages'] > 0 ) {
-		printf( '<td class="column-usage">%s</td>', esc_html( es_optimizer_autoload_usage_label( $read['pages'] ?? 0, $usage['pages'] ) ) );
-	}
-
-	printf( '<td class="column-source">%s</td></tr>', esc_html( $source['label'] ) );
+	es_optimizer_autoload_render_name_cell( $row['name'], $note );
+	es_optimizer_render_list_cells( es_optimizer_autoload_loaded_columns( $usage ), $texts );
+	echo '</tr>';
 }
 
 /**
@@ -1135,33 +1163,33 @@ function es_optimizer_autoload_render_changed_table(): void {
 		return;
 	}
 
-	es_optimizer_autoload_open_form(
-		'switch_on',
-		es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ),
-		[
-			'name'     => __( 'Option', 'enginescript-site-optimizer' ),
-			'size'     => __( 'Size', 'enginescript-site-optimizer' ),
-			'previous' => __( 'Setting before', 'enginescript-site-optimizer' ),
-			'state'    => __( 'Now', 'enginescript-site-optimizer' ),
-			'time'     => __( 'Switched off', 'enginescript-site-optimizer' ),
-		]
-	);
+	$columns = [
+		'name'     => __( 'Option', 'enginescript-site-optimizer' ),
+		'size'     => __( 'Size', 'enginescript-site-optimizer' ),
+		'previous' => __( 'Setting before', 'enginescript-site-optimizer' ),
+		'state'    => __( 'Now', 'enginescript-site-optimizer' ),
+		'time'     => __( 'Switched off', 'enginescript-site-optimizer' ),
+	];
+	es_optimizer_autoload_open_form( 'switch_on', es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ), $columns );
 
 	if ( [] === $rows ) {
-		echo '<tr><td colspan="6">' . esc_html__( 'Site Optimizer has not switched off any option.', 'enginescript-site-optimizer' ) . '</td></tr>';
+		es_optimizer_render_empty_row( $columns, __( 'Site Optimizer has not switched off any option.', 'enginescript-site-optimizer' ) );
 	}
 
 	foreach ( $rows as $index => $row ) {
 		echo '<tr>';
 		es_optimizer_autoload_render_checkbox_cell( $row['name'], $index );
-		printf(
-			'<td class="column-name"><code>%1$s</code></td><td class="column-size">%2$s</td><td class="column-previous">%3$s</td><td class="column-state">%4$s</td><td class="column-time">%5$s</td></tr>',
-			esc_textarea( $row['name'] ),
-			esc_html( es_optimizer_autoload_format_bytes( $row['bytes'] ) ),
-			esc_html( $row['previous'] ),
-			esc_html( es_optimizer_autoload_get_state_label( $row['state'] ) ),
-			esc_html( es_optimizer_autoload_format_time( $row['time'] ) )
+		es_optimizer_autoload_render_name_cell( $row['name'] );
+		es_optimizer_render_list_cells(
+			$columns,
+			[
+				'size'     => es_optimizer_autoload_format_bytes( $row['bytes'] ),
+				'previous' => $row['previous'],
+				'state'    => es_optimizer_autoload_get_state_label( $row['state'] ),
+				'time'     => es_optimizer_autoload_format_time( $row['time'] ),
+			]
 		);
+		echo '</tr>';
 	}
 	?>
 			</tbody>

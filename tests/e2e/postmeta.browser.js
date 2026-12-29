@@ -4,7 +4,7 @@
  * The environment variables are described in tests/e2e/README.md.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, submitForm, axe, narrowList, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=postmeta&es_post_type=product`;
 
@@ -129,6 +129,7 @@ async function scan( { e, page, state } ) {
 	check( e, 'WooCommerce keys are locked, without a checkbox', ( await priceRow.locator( '.column-owner' ).innerText() ).includes( 'WooCommerce (locked)' ) && ( await priceRow.locator( 'input[type="checkbox"]' ).count() ) === 0 );
 	check( e, 'hostile key is shown as text', ( await page.locator( 'img[src="x"]' ).count() ) === 0 && ( await page.content() ).includes( '&lt;img src=x onerror=alert(1)&gt;' ) );
 	await axe( page, e, 'All keys after a scan' );
+	await narrowList( page, e, 'key list' );
 }
 
 // 3. Record a real save.

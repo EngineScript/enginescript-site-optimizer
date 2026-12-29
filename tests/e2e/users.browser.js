@@ -5,7 +5,7 @@
 const crypto = require( 'node:crypto' );
 const fs = require( 'node:fs' );
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, php, submitForm, fillLogin, axe, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, php, submitForm, fillLogin, axe, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=users`;
 // A new random password for the test users of each run.
@@ -101,6 +101,7 @@ async function scan( { e, page } ) {
 	const signals = await rowOf( page, 'e2e-u-bot2' ).locator( 'td.column-signals' ).innerText();
 	check( e, 'the row names the signals', signals.includes( 'Domain ending often used for spam' ) && signals.includes( 'Website or link in the profile' ), signals );
 	await axe( page, e, 'Users tab' );
+	await narrowList( page, e, 'user list' );
 }
 
 // 2. The optional second step: checking whether uncommon mail domains can receive mail.
