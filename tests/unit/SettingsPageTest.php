@@ -33,6 +33,94 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * The page's few style rules go with WordPress's own stylesheet, on this page alone, and apply to nothing outside it.
+	 *
+	 * @return void
+	 */
+	public function test_page_styles(): void {
+		es_optimizer_add_settings_page();
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'admin_print_styles-settings_page_es-optimizer-settings', 'es_optimizer_add_page_styles' ) );
+
+		es_optimizer_add_page_styles();
+		$this->assertCount( 1, $GLOBALS['es_optimizer_test']['styles'] );
+		[ $action, $handle, $css ] = $GLOBALS['es_optimizer_test']['styles'][0];
+		$this->assertSame( array( 'inline', 'common' ), array( $action, $handle ) );
+		$this->assertSame( substr_count( $css, '{' ), substr_count( $css, '}' ) );
+		$this->assertStringContainsString( '@media (min-width: 783px) { .settings_page_es-optimizer-settings .wrap th.column-size { box-sizing: border-box; width: 8%; } ', $css );
+		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap th.column-signals { box-sizing: border-box; width: 25%; } .settings_page_es-optimizer-settings .wrap .search-box { margin-inline-start: 16px; } }' . "\n", $css );
+		$this->assertStringContainsString( '.settings_page_es-optimizer-settings .wrap :is(.es-optimizer-help, ', $css );
+		$this->assertStringContainsString( ' { max-width: 80ch; }', $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap td.column-posts { text-align: start; }' . "\n", $css );
+		$this->assertStringContainsString( ':is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }', $css );
+		$this->assertStringContainsString( '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap .button { height: auto; ', $css );
+
+		// Every rule starts at the page: a brace that opens one follows its selector, which begins with the page's class.
+		preg_match_all( '/(?:^|[{}])\s*+([^{}@][^{}]*)\{/', $css, $rules );
+		$this->assertGreaterThan( count( es_optimizer_get_column_widths() ), count( $rules[1] ) );
+
+		foreach ( $rules[1] as $selector ) {
+			$this->assertStringStartsWith( '.settings_page_es-optimizer-settings .wrap ', $selector );
+		}
+	}
+
+	/**
+	 * The columns of each list leave room for its first one, and each of them has a width.
+	 *
+	 * @return void
+	 */
+	public function test_column_widths(): void {
+		$widths = es_optimizer_get_column_widths();
+		$usage  = array( 'pages' => 1, 'options' => array() );
+		$lists  = array(
+			es_optimizer_autoload_loaded_columns( $usage ),
+			array_fill_keys( array( 'name', 'size', 'previous', 'state', 'time' ), '' ),
+			es_optimizer_meta_columns(),
+			es_optimizer_coupons_columns(),
+			es_optimizer_users_columns(),
+		);
+		$used   = array();
+
+		foreach ( $lists as $columns ) {
+			$primary = array_key_first( $columns );
+			$others  = array_diff( array_keys( $columns ), array( $primary ) );
+			$used    = array_merge( $used, $others );
+			$this->assertArrayNotHasKey( $primary, $widths );
+			$this->assertSame( array(), array_diff( $others, array_keys( $widths ) ), $primary );
+			$this->assertLessThanOrEqual( 80, array_sum( array_intersect_key( $widths, array_flip( $others ) ) ), $primary );
+		}
+
+		$this->assertSame( array(), array_diff( array_keys( $widths ), $used ), 'Widths of columns that no list has.' );
+	}
+
+	/**
+	 * A tab opens with its heading and what it is for; the help text is closed until it is wanted.
+	 *
+	 * @return void
+	 */
+	public function test_tab_help(): void {
+		$help = array(
+			'summary'     => 'Short <b>text</b>.',
+			'what'        => 'One.',
+			'effect'      => 'Two.',
+			'performance' => 'Three.',
+		);
+
+		$this->assertSame(
+			'<h2>A &lt;tab&gt;</h2><p>Short &lt;b&gt;text&lt;/b&gt;.</p>'
+			. '<details class="es-optimizer-help"><summary>What it does, its effect on your site, and its performance</summary><div class="description">'
+			. '<p><strong>What it does:</strong> One.</p><p><strong>Effect on your site:</strong> Two.</p><p><strong>Performance:</strong> Three.</p>'
+			. '</div></details>',
+			$this->capture( static fn () => es_optimizer_render_tab_help( 'A <tab>', $help ) )
+		);
+
+		foreach ( array( 'es_optimizer_autoload_get_help', 'es_optimizer_meta_get_help', 'es_optimizer_coupons_get_help', 'es_optimizer_users_get_help' ) as $get_help ) {
+			$texts = $get_help();
+			$this->assertSame( array( 'summary', 'what', 'effect', 'performance' ), array_keys( $texts ) );
+			$this->assertLessThan( 150, strlen( $texts['summary'] ), 'The part that is always shown is short.' );
+		}
+	}
+
+	/**
 	 * A translation cannot put markup into the menu, which WordPress prints unescaped (CR-SEC-001).
 	 *
 	 * @return void

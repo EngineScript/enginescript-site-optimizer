@@ -74,6 +74,27 @@ abstract class EsOptimizerTestCase extends TestCase {
 	}
 
 	/**
+	 * Check that a button stands once above and once below a list, and that no ID is on the page twice.
+	 *
+	 * The table is named by the heading above it.
+	 *
+	 * @param string $button Part of the button's markup.
+	 * @param string $html   Page with one list that has rows.
+	 * @return void
+	 */
+	protected function assert_button_above_and_below( string $button, string $html ): void {
+		[ $above, $list ] = explode( '<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title">', $html );
+		$below            = explode( '</table>', $list )[1];
+
+		$this->assertSame( 1, substr_count( $above, $button ), 'Above the list.' );
+		$this->assertSame( 1, substr_count( $below, $button ), 'Below the list.' );
+		$this->assertSame( 1, substr_count( $above, '<h2 id="es-optimizer-list-title">' ) );
+
+		preg_match_all( '/ id="([^"]*)"/', $html, $ids );
+		$this->assertSame( array(), array_keys( array_filter( array_count_values( $ids[1] ), static fn ( int $count ): bool => $count > 1 ) ), 'IDs that are on the page twice.' );
+	}
+
+	/**
 	 * Check that a list can be read on a narrow screen, where WordPress shows no headings.
 	 *
 	 * Each row has a primary cell with the button that opens the other cells, and each of those

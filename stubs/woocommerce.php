@@ -80,6 +80,16 @@ namespace {
 	}
 
 	/**
+	 * Format a price in the shop's currency.
+	 *
+	 * @param float                $price Price.
+	 * @param array<string, mixed> $args  Formatting arguments.
+	 * @return string HTML.
+	 */
+	function wc_price( $price, $args = array() ) {
+	}
+
+	/**
 	 * Schedule an action to run as soon as possible.
 	 *
 	 * @param string               $hook     Action hook.

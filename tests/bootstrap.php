@@ -881,13 +881,46 @@ if ( ! function_exists( 'do_settings_sections' ) ) {
 
 if ( ! function_exists( 'submit_button' ) ) {
 	/**
-	 * Print a submit button.
+	 * Print a submit button. Its ID is its name, unless the attributes hold another one.
 	 *
-	 * @param string $text Button text.
+	 * @param string                $text       Button text.
+	 * @param string                $type       Button type, ignored.
+	 * @param string                $name       Name, or an empty string for none.
+	 * @param bool                  $wrap       Whether to wrap it in a paragraph, ignored.
+	 * @param array<string, string> $attributes More attributes; only the ID is printed.
 	 * @return void
 	 */
-	function submit_button( string $text = 'Save Changes' ): void {
-		echo '<input type="submit" name="submit" id="submit" value="' . esc_attr( $text ) . '" />';
+	function submit_button( string $text = 'Save Changes', string $type = 'primary', string $name = 'submit', bool $wrap = true, array $attributes = array() ): void {
+		unset( $type, $wrap );
+		$names = array_filter(
+			array(
+				'name' => $name,
+				'id'   => $attributes['id'] ?? $name,
+			)
+		);
+
+		echo '<input type="submit"';
+
+		foreach ( $names as $attribute => $value ) {
+			echo ' ' . esc_attr( $attribute ) . '="' . esc_attr( $value ) . '"';
+		}
+
+		echo ' value="' . esc_attr( $text ) . '" />';
+	}
+}
+
+if ( ! function_exists( 'wp_add_inline_style' ) ) {
+	/**
+	 * Record CSS that is added to a style.
+	 *
+	 * @param string $handle Style handle.
+	 * @param string $data   CSS.
+	 * @return bool Always true.
+	 */
+	function wp_add_inline_style( string $handle, string $data ): bool {
+		$GLOBALS['es_optimizer_test']['styles'][] = array( 'inline', $handle, $data );
+
+		return true;
 	}
 }
 

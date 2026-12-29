@@ -245,6 +245,38 @@ final class UsersPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'value="scan"', $html );
 		$this->assertStringNotContainsString( 'value="check_mail"', $html );
 		$this->assertStringContainsString( 'No users to show.', $html );
+		$this->assertStringContainsString( '<h2>Users</h2><p>Find accounts that are probably bots', $html );
+		$this->assertStringContainsString( '<h2 id="es-optimizer-list-title">Accounts</h2>', $html );
+		$this->assertSame( 1, substr_count( $html, 'value="block"' ), 'An empty list has no buttons above it.' );
+	}
+
+	public function test_large_numbers_have_a_separator(): void {
+		$flagged = array_fill( 1, 1284, array( 'signals' => array( 'uncommon_provider' ) ) );
+
+		foreach ( $flagged as $user_id => $entry ) {
+			$flagged[ $user_id ]['domain'] = 'mail' . $user_id . '.example';
+			$GLOBALS['es_optimizer_test']['users'][ $user_id ] = array( 'login' => 'bot' . $user_id );
+			$GLOBALS['es_optimizer_test']['user_meta'][ $user_id ][ ES_SITE_OPTIMIZER_USERS_BLOCKED_META ] = '1';
+			$GLOBALS['es_optimizer_test']['user_meta'][ $user_id ][ ES_SITE_OPTIMIZER_USERS_REAL_META ]    = '1';
+		}
+
+		$this->store_scan( $flagged );
+		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_USERS_SCAN_OPTION ]['scanned'] = 1284302;
+		$html = $this->capture( 'es_optimizer_users_render_tab' );
+
+		$this->assertStringContainsString( ': 1,284,302 Subscribers and Customers without content checked, 1,284 flagged, in 0.50 seconds.', $html );
+		$this->assertStringContainsString( 'the scan found 1,284 uncommon mail domains', $html );
+		$this->assertStringContainsString( '1,284 users are blocked.', $html );
+		$this->assertStringContainsString( 'Flagged (1,284)', $html );
+		$this->assertStringContainsString( 'Blocked users (1,284)', $html );
+		$this->assertStringContainsString( 'Marked as real (1,284)', $html );
+		$this->assertStringContainsString( 'Page 1 of 13 (1,284 users).', $html );
+	}
+
+	public function test_registration_dates_have_the_format_of_the_others(): void {
+		$this->assertSame( '2026-05-01 10:00', es_optimizer_users_registered_label( '2026-05-01 10:00:59' ) );
+		$this->assertSame( '–', es_optimizer_users_registered_label( '0000-00-00 00:00:00' ) );
+		$this->assertSame( '–', es_optimizer_users_registered_label( '' ) );
 	}
 
 	public function test_the_flagged_list_shows_signals_and_the_optional_mail_step(): void {
@@ -275,19 +307,21 @@ final class UsersPageTest extends EsOptimizerTestCase {
 		$html = $this->capture( 'es_optimizer_users_render_tab' );
 
 		$this->assertStringContainsString( '40 Subscribers and Customers without content checked, 2 flagged', $html );
-		$this->assertStringContainsString( 'Optional second step: the scan found 2 uncommon mail domains that have not been checked.', $html );
+		$this->assertStringContainsString( '<p>Optional second step: the scan found 2 uncommon mail domains that have not been checked.', $html );
+		$this->assertStringContainsString( 'and flags accounts whose domain cannot.</p>', $html );
 		$this->assertStringContainsString( 'value="check_mail"', $html );
 		$this->assertStringContainsString( 'Flagged (2)', $html );
 		$this->assertStringContainsString( 'name="user_ids[]" value="7"', $html );
 		$this->assertStringContainsString( 'Select user bot7', $html );
 		$this->assertStringContainsString( 'user-edit.php?user_id=7', $html );
 		$this->assertStringContainsString( 'Domain ending often used for spam; Not a common mail provider', $html );
-		$this->assertStringContainsString( '<td class="column-score" data-colname="Score">4</td>', $html );
+		$this->assertStringContainsString( '<td class="column-registered" data-colname="Registered">2026-05-01 10:00</td><td class="column-score" data-colname="Score">4</td>', $html );
 		$this->assert_cells_name_their_columns( $html );
 		$this->assertLessThan( strpos( $html, 'value="8"' ), strpos( $html, 'value="7"' ), 'Highest score first.' );
-		$this->assertStringContainsString( 'value="block"', $html );
-		$this->assertStringContainsString( 'value="real"', $html );
-		$this->assertStringContainsString( 'value="export"', $html );
+		$this->assert_button_above_and_below( 'value="block"', $html );
+		$this->assert_button_above_and_below( 'value="real"', $html );
+		$this->assert_button_above_and_below( 'value="export"', $html );
+		$this->assertStringContainsString( 'value="Filter"', $html );
 		$this->assertStringNotContainsString( 'value="delete"', $html, 'Only blocked users can be deleted.' );
 	}
 
@@ -322,12 +356,15 @@ final class UsersPageTest extends EsOptimizerTestCase {
 
 		$html = $this->capture( 'es_optimizer_users_render_tab' );
 
-		$this->assertStringContainsString( '1 user is blocked. Deleting Site Optimizer unblocks it', $html );
+		$this->assertStringContainsString( '<div class="notice notice-warning inline"><p>1 user is blocked. Deleting Site Optimizer unblocks it; deactivating it lets it log in while the plugin is inactive.</p></div>', $html );
 		$this->assertStringContainsString( 'Blocked users (1)', $html );
 		$this->assertStringContainsString( '<td class="column-status" data-colname="Status">Blocked</td>', $html );
 		$this->assertStringContainsString( 'id="es-optimizer-users-confirm-delete" type="checkbox" name="es_confirm_delete" value="1"', $html );
-		$this->assertStringContainsString( 'value="delete"', $html );
-		$this->assertStringContainsString( 'value="unblock"', $html );
+		$this->assertStringContainsString( '<label for="es-optimizer-users-confirm-delete">', $html );
+		$this->assertStringContainsString( '<input id="es-optimizer-users-confirm-delete-top" type="checkbox" name="es_confirm_delete" value="1" /> <label for="es-optimizer-users-confirm-delete-top">I understand that deleted users and their profile data cannot be restored.</label></p>', $html );
+		$this->assert_button_above_and_below( 'name="es_confirm_delete"', $html );
+		$this->assert_button_above_and_below( 'value="delete"', $html );
+		$this->assert_button_above_and_below( 'value="unblock"', $html );
 		$this->assertStringNotContainsString( 'value="block"', $html );
 	}
 
@@ -350,5 +387,8 @@ final class UsersPageTest extends EsOptimizerTestCase {
 
 		$GLOBALS['es_optimizer_test']['user_meta'][7][ ES_SITE_OPTIMIZER_USERS_BLOCKED_META ] = '1';
 		$this->assertStringContainsString( 'Deleting the plugin unblocks them', $this->capture( 'es_optimizer_users_plugin_row_notice' ) );
+
+		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'activate_plugins' );
+		$this->assertSame( '', $this->capture( 'es_optimizer_users_plugin_row_notice' ), 'Only for people who can open the settings page.' );
 	}
 }

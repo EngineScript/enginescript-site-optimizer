@@ -487,10 +487,12 @@ function es_optimizer_meta_render_result(): void {
  * Get the help text of the tab: what it does, its effect, and its performance.
  *
  * @since 2.5.0
- * @return array{what: string, effect: string, performance: string} Help text.
+ * @since 2.7.1 Adds a summary, which is always shown.
+ * @return array{summary: string, what: string, effect: string, performance: string} Help text.
  */
 function es_optimizer_meta_get_help(): array {
 	return [
+		'summary'     => __( 'See which meta keys the posts of a type carry and what writes them, and stop the ones that you no longer need from being added to new posts.', 'enginescript-site-optimizer' ),
 		'what'        => __( 'Lists the meta keys that the posts of a type carry: how many posts have each key, how many of those values are empty, and their total size. For each key it shows who probably writes it: WordPress, WooCommerce, an ACF field group (active or not), a plugin or theme, or nothing installed at all. To see exactly what is written when a post is created, record your next saves, add a new post, and save it: the list then shows each key that save wrote and the code that wrote it. A key that a removed theme or plugin left behind can then be blocked, so that it is no longer added to new posts.', 'enginescript-site-optimizer' ),
 		'effect'      => __( 'Blocking a key only stops it from being added to a post that does not have it yet. Posts that already have the key keep their value, and it can still be updated there; nothing is ever deleted. For a key that belongs to an ACF field group, the better fix is to deactivate that field group in ACF, using the link in the list; blocking also blocks the field\'s hidden "_" companion key. Code that expects a blocked key to be saved will not find it on new posts, so keys that active plugins, themes, or ACF field groups write must be confirmed before they are blocked. After each block, the plugin loads the home page, the newest post of the type, the dashboard, and the "Add New" screen, and undoes the block at once if any answers with a server error. Keys that WordPress and WooCommerce need are locked. WP-CLI can lift every block, even with all plugins skipped: see the plugin\'s FAQ. Deleting the plugin deletes the block list.', 'enginescript-site-optimizer' ),
 		'performance' => __( 'Each blocked key is one meta row fewer for every new post, so the postmeta table grows more slowly and posts load a little less data. While any key is blocked, each meta key added to a post costs one quick in-memory check. Scanning reads all the meta of the post type once, when you ask for it, and can take a few seconds on a large site; the result is kept for a day. Recording adds a little work to each meta write you make while it runs, and nothing to anyone else\'s requests.', 'enginescript-site-optimizer' ),
@@ -509,7 +511,7 @@ function es_optimizer_meta_render_tab(): void {
 	$view  = es_optimizer_meta_read_view( $types );
 
 	es_optimizer_meta_render_result();
-	es_optimizer_meta_render_help();
+	es_optimizer_render_tab_help( __( 'Post Meta', 'enginescript-site-optimizer' ), es_optimizer_meta_get_help() );
 
 	if ( [] === $types ) {
 		echo '<p>' . esc_html__( 'No post type has an admin screen.', 'enginescript-site-optimizer' ) . '</p>';
@@ -528,6 +530,7 @@ function es_optimizer_meta_render_tab(): void {
 
 	$rows = es_optimizer_meta_get_rows( $scan, es_optimizer_meta_recorded_keys( $writes, $view['post_type'] ), $blocked );
 
+	es_optimizer_render_list_title( __( 'Meta Keys', 'enginescript-site-optimizer' ) );
 	es_optimizer_meta_render_views( $view, $rows );
 	es_optimizer_meta_render_list( $view, $rows, $scan['posts'] ?? 0 );
 }
@@ -556,28 +559,6 @@ function es_optimizer_meta_read_view( array $types ): array {
 }
 
 /**
- * Print the tab's help: what it does, its effect, and its performance.
- *
- * @since 2.5.0
- */
-function es_optimizer_meta_render_help(): void {
-	$help   = es_optimizer_meta_get_help();
-	$labels = [
-		'what'        => __( 'What it does:', 'enginescript-site-optimizer' ),
-		'effect'      => __( 'Effect on your site:', 'enginescript-site-optimizer' ),
-		'performance' => __( 'Performance:', 'enginescript-site-optimizer' ),
-	];
-
-	echo '<div class="description">';
-
-	foreach ( $labels as $part => $label ) {
-		printf( '<p><strong>%1$s</strong> %2$s</p>', esc_html( $label ), esc_html( $help[ $part ] ) );
-	}
-
-	echo '</div>';
-}
-
-/**
  * Print the post type selector.
  *
  * @since 2.5.0
@@ -596,7 +577,7 @@ function es_optimizer_meta_render_type_form( array $types, string $current ): vo
 					<option value="<?php echo esc_attr( $name ); ?>"<?php selected( $name, $current ); ?>><?php echo esc_html( $label . ' (' . $name . ')' ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<?php submit_button( __( 'Show', 'enginescript-site-optimizer' ), 'secondary', '', false ); ?>
+			<?php submit_button( __( 'Show this post type', 'enginescript-site-optimizer' ), 'secondary', '', false ); ?>
 		</p>
 	</form>
 	<?php
@@ -628,10 +609,10 @@ function es_optimizer_meta_render_scan_panel( string $post_type, string $label, 
 		esc_html(
 			sprintf(
 				/* translators: 1: Date and time, 2: Number of posts, 3: Number of keys, 4: Seconds. */
-				__( 'Scanned %1$s: %2$d posts with %3$d different meta keys, in %4$s seconds.', 'enginescript-site-optimizer' ),
+				__( 'Scanned %1$s: %2$s posts with %3$s different meta keys, in %4$s seconds.', 'enginescript-site-optimizer' ),
 				es_optimizer_autoload_format_time( $scan['time'] ),
-				$scan['posts'],
-				count( $scan['keys'] ),
+				number_format_i18n( $scan['posts'] ),
+				number_format_i18n( count( $scan['keys'] ) ),
 				number_format_i18n( $scan['seconds'], 2 )
 			)
 		)
@@ -656,11 +637,11 @@ function es_optimizer_meta_render_recording_panel( string $post_type, array $wri
 	if ( $recording['until'] > 0 ) {
 		$text = get_current_user_id() === $recording['user']
 			/* translators: 1: Time the recording ends, 2: Number of posts written so far. */
-			? _n( 'Recording the saves you make until %1$s: %2$d post written so far. In another browser tab, add a new post and save or publish it, then reload this page.', 'Recording the saves you make until %1$s: %2$d posts written so far. In another browser tab, add a new post and save or publish it, then reload this page.', $posts, 'enginescript-site-optimizer' )
+			? _n( 'Recording the saves you make until %1$s: %2$s post written so far. In another browser tab, add a new post and save or publish it, then reload this page.', 'Recording the saves you make until %1$s: %2$s posts written so far. In another browser tab, add a new post and save or publish it, then reload this page.', $posts, 'enginescript-site-optimizer' )
 			/* translators: 1: Time the recording ends, 2: Number of posts written so far. */
-			: _n( 'Another administrator is recording their saves until %1$s: %2$d post written so far.', 'Another administrator is recording their saves until %1$s: %2$d posts written so far.', $posts, 'enginescript-site-optimizer' );
+			: _n( 'Another administrator is recording their saves until %1$s: %2$s post written so far.', 'Another administrator is recording their saves until %1$s: %2$s posts written so far.', $posts, 'enginescript-site-optimizer' );
 
-		echo '<p>' . esc_html( sprintf( $text, es_optimizer_autoload_format_time( $recording['until'] ), $posts ) ) . '</p>';
+		echo '<p>' . esc_html( sprintf( $text, es_optimizer_autoload_format_time( $recording['until'] ), number_format_i18n( $posts ) ) ) . '</p>';
 		es_optimizer_meta_render_action_button( 'record_stop', __( 'Stop recording', 'enginescript-site-optimizer' ), $post_type );
 		echo '</div>';
 
@@ -671,8 +652,8 @@ function es_optimizer_meta_render_recording_panel( string $post_type, array $wri
 	es_optimizer_meta_render_action_button( 'record_start', __( 'Record my saves for 15 minutes', 'enginescript-site-optimizer' ), $post_type );
 
 	if ( [] !== $writes ) {
-		/* translators: %d: Number of posts. */
-		echo '<p>' . esc_html( sprintf( _n( 'The last recording saw writes to %d post.', 'The last recording saw writes to %d posts.', $posts, 'enginescript-site-optimizer' ), $posts ) ) . '</p>';
+		/* translators: %s: Number of posts. */
+		echo '<p>' . esc_html( sprintf( _n( 'The last recording saw writes to %s post.', 'The last recording saw writes to %s posts.', $posts, 'enginescript-site-optimizer' ), number_format_i18n( $posts ) ) ) . '</p>';
 		es_optimizer_meta_render_action_button( 'record_clear', __( 'Clear the recorded results', 'enginescript-site-optimizer' ), $post_type );
 	}
 
@@ -805,12 +786,12 @@ function es_optimizer_meta_render_views( array $view, array $rows ): void {
 		'blocked'  => count( es_optimizer_meta_filter_rows( $rows, 'blocked', '' ) ),
 	];
 	$labels = [
-		/* translators: %d: Number of keys. */
-		'all'      => __( 'All keys (%d)', 'enginescript-site-optimizer' ),
-		/* translators: %d: Number of keys. */
-		'recorded' => __( 'Written by the recorded saves (%d)', 'enginescript-site-optimizer' ),
-		/* translators: %d: Number of keys. */
-		'blocked'  => __( 'Blocked (%d)', 'enginescript-site-optimizer' ),
+		/* translators: %s: Number of keys. */
+		'all'      => __( 'All keys (%s)', 'enginescript-site-optimizer' ),
+		/* translators: %s: Number of keys. */
+		'recorded' => __( 'Written by the recorded saves (%s)', 'enginescript-site-optimizer' ),
+		/* translators: %s: Number of keys. */
+		'blocked'  => __( 'Blocked (%s)', 'enginescript-site-optimizer' ),
 	];
 
 	printf( '<nav aria-label="%s"><ul class="subsubsub">', esc_attr__( 'Meta key lists', 'enginescript-site-optimizer' ) );
@@ -829,7 +810,7 @@ function es_optimizer_meta_render_views( array $view, array $rows ): void {
 				)
 			),
 			$active ? ' class="current" aria-current="page"' : '',
-			esc_html( sprintf( $label, $counts[ $key ] ) ),
+			esc_html( sprintf( $label, number_format_i18n( $counts[ $key ] ) ) ),
 			'blocked' === $key ? '' : ' |'
 		);
 	}
@@ -861,7 +842,7 @@ function es_optimizer_meta_render_list( array $view, array $rows, int $total ): 
 	}
 
 	es_optimizer_meta_render_find_form( $view, $paged );
-	es_optimizer_meta_open_form( $view, $paged );
+	es_optimizer_meta_open_form( $view, $paged, count( $shown ) );
 
 	if ( [] === $shown ) {
 		es_optimizer_render_empty_row( es_optimizer_meta_columns(), __( 'No meta keys to show. Scan the post type, or record a save.', 'enginescript-site-optimizer' ) );
@@ -940,13 +921,15 @@ function es_optimizer_meta_columns(): array {
 }
 
 /**
- * Print the opening of the list's form: nonce, action, post type, and the table's head.
+ * Print the opening of the list's form: nonce, action, post type, the button above the list, and the table's head.
  *
  * @since 2.5.0
+ * @since 2.7.1 The $shown parameter.
  * @param array{post_type: string, view: string, paged: int, search: string, find: bool} $view  View parameters.
  * @param int                                                                            $paged Current page.
+ * @param int                                                                            $shown Number of keys on this page; an empty list has no button above it.
  */
-function es_optimizer_meta_open_form( array $view, int $paged ): void {
+function es_optimizer_meta_open_form( array $view, int $paged, int $shown ): void {
 	$columns = es_optimizer_meta_columns();
 	$args    = array_filter(
 		[
@@ -961,7 +944,13 @@ function es_optimizer_meta_open_form( array $view, int $paged ): void {
 		<?php wp_nonce_field( 'es_optimizer_meta' ); ?>
 		<input type="hidden" name="es_optimizer_meta_action" value="<?php echo esc_attr( 'blocked' === $view['view'] ? 'unblock' : 'block' ); ?>" />
 		<input type="hidden" name="es_post_type" value="<?php echo esc_attr( $view['post_type'] ); ?>" />
-		<table class="wp-list-table widefat fixed striped">
+		<?php
+		if ( $shown > 0 ) {
+			es_optimizer_meta_render_confirmation( $view['view'], 'es-optimizer-confirm-active-top' );
+			es_optimizer_render_top_button( es_optimizer_meta_button_label( $view['view'] ) );
+		}
+		?>
+		<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title">
 			<thead>
 				<tr>
 					<td class="manage-column column-cb check-column">
@@ -973,6 +962,38 @@ function es_optimizer_meta_open_form( array $view, int $paged ): void {
 			</thead>
 			<tbody>
 	<?php
+}
+
+/**
+ * Print the box that confirms blocking keys that active code writes. The "Blocked" list needs none.
+ *
+ * @since 2.7.1
+ * @param string $current_list Current list: 'all', 'recorded', or 'blocked'.
+ * @param string $field_id     ID of the checkbox, which stands above and below the list.
+ */
+function es_optimizer_meta_render_confirmation( string $current_list, string $field_id ): void {
+	if ( 'blocked' === $current_list ) {
+		return;
+	}
+	?>
+	<p>
+		<input id="<?php echo esc_attr( $field_id ); ?>" type="checkbox" name="confirm_active" value="1" />
+		<label for="<?php echo esc_attr( $field_id ); ?>"><?php esc_html_e( 'Also block selected keys that an active plugin, theme, or ACF field group writes. Saving a new post will then no longer store them, and that code may expect them.', 'enginescript-site-optimizer' ); ?></label>
+	</p>
+	<?php
+}
+
+/**
+ * Get the text of the buttons that change the selected keys.
+ *
+ * @since 2.7.1
+ * @param string $current_list Current list: 'all', 'recorded', or 'blocked'.
+ * @return string Text.
+ */
+function es_optimizer_meta_button_label( string $current_list ): string {
+	return 'blocked' === $current_list
+		? __( 'Let the selected keys be added to new posts again', 'enginescript-site-optimizer' )
+		: __( 'Block the selected keys on new posts', 'enginescript-site-optimizer' );
 }
 
 /**
@@ -988,18 +1009,13 @@ function es_optimizer_meta_close_form( array $view, int $paged, int $pages, int 
 	?>
 			</tbody>
 		</table>
-		<?php if ( 'blocked' !== $view['view'] ) : ?>
-			<p>
-				<input id="es-optimizer-confirm-active" type="checkbox" name="confirm_active" value="1" />
-				<label for="es-optimizer-confirm-active"><?php esc_html_e( 'Also block selected keys that an active plugin, theme, or ACF field group writes. Saving a new post will then no longer store them, and that code may expect them.', 'enginescript-site-optimizer' ); ?></label>
-			</p>
-		<?php endif; ?>
+		<?php es_optimizer_meta_render_confirmation( $view['view'], 'es-optimizer-confirm-active' ); ?>
 		<p>
 			<?php
-			submit_button( 'blocked' === $view['view'] ? __( 'Let the selected keys be added to new posts again', 'enginescript-site-optimizer' ) : __( 'Block the selected keys on new posts', 'enginescript-site-optimizer' ), 'primary', 'submit', false );
+			submit_button( es_optimizer_meta_button_label( $view['view'] ), 'primary', 'submit', false );
 			echo ' ';
 			/* translators: 1: Current page number, 2: Number of pages, 3: Number of matching keys. */
-			echo esc_html( sprintf( __( 'Page %1$d of %2$d (%3$d keys).', 'enginescript-site-optimizer' ), $paged, $pages, $matching ) );
+			echo esc_html( sprintf( __( 'Page %1$s of %2$s (%3$s keys).', 'enginescript-site-optimizer' ), number_format_i18n( $paged ), number_format_i18n( $pages ), number_format_i18n( $matching ) ) );
 			es_optimizer_meta_render_page_links( $view, $paged, $pages );
 			?>
 		</p>

@@ -392,10 +392,12 @@ function es_optimizer_coupons_render_result(): void {
  * Get the help text of the tab: what it does, its effect, and its performance.
  *
  * @since 2.5.0
- * @return array{what: string, effect: string, performance: string} Help text.
+ * @since 2.7.1 Adds a summary, which is always shown.
+ * @return array{summary: string, what: string, effect: string, performance: string} Help text.
  */
 function es_optimizer_coupons_get_help(): array {
 	return [
+		'summary'     => __( 'Find the WooCommerce coupons that can no longer be used, and remove them. Orders are not changed.', 'enginescript-site-optimizer' ),
 		'what'        => __( 'Lists the WooCommerce coupons that can no longer be used, whatever created them: the Coupons screen, an import, the REST API, or another plugin. A coupon is listed when its usage count has reached a usage limit above zero, or when its expiry date has passed; the "Why" column says which. The filters narrow the list: coupons limited to one use, codes that contain or start with some text, coupons created by one user, coupons that expired some months ago, coupons never used, and coupons last used some months ago. The last use is the date of the newest order that used the code; WooCommerce does not record it otherwise, so a coupon whose orders were deleted shows "unknown" and is left out of that filter. The selected coupons, or all that match, can be moved to the Trash or deleted permanently.', 'enginescript-site-optimizer' ),
 		'effect'      => __( 'Orders are not changed: an order keeps the code and the discount of each coupon it used, so order screens, invoices, and refunds still show them. WooCommerce Analytics keeps counting the orders and discounts of a removed coupon, and lists a permanently deleted one as "(Deleted)". A trashed coupon can be restored from the Trash on the Coupons screen until the Trash is emptied; a permanently deleted coupon cannot. A deleted code can be created again by anyone who manages coupons. Every coupon is checked again just before it is removed, so one that was given a higher limit or a later expiry date since the list was shown is left alone. Removing all matching coupons runs in the background in batches of 100, through WooCommerce\'s Action Scheduler, and includes only coupons that already matched when it started.', 'enginescript-site-optimizer' ),
 		'performance' => __( 'Each removed coupon takes its row in the posts table and about a dozen rows in the postmeta table with it, more for coupons used by many customers, so large stores of single-use codes shrink noticeably. Shoppers do not notice the difference. Showing the list runs two database queries over the coupons, which also read the coupon lines of all orders to find the last use of each code; on a store with hundreds of thousands of orders this can take a second or two. Each batch of the background removal takes a few seconds.', 'enginescript-site-optimizer' ),
@@ -415,7 +417,7 @@ function es_optimizer_coupons_render_tab(): void {
 	$selected = es_optimizer_coupons_read_selection();
 
 	es_optimizer_coupons_render_result();
-	es_optimizer_coupons_render_help();
+	es_optimizer_render_tab_help( __( 'Used Coupons', 'enginescript-site-optimizer' ), es_optimizer_coupons_get_help() );
 
 	if ( null !== $job ) {
 		es_optimizer_coupons_render_job( $job, $view );
@@ -433,6 +435,7 @@ function es_optimizer_coupons_render_tab(): void {
 		return;
 	}
 
+	es_optimizer_render_list_title( __( 'Coupons', 'enginescript-site-optimizer' ) );
 	es_optimizer_coupons_render_filter_form( $view );
 	es_optimizer_coupons_render_list( $view, null !== $job && 'running' === $job['state'] );
 }
@@ -472,28 +475,6 @@ function es_optimizer_coupons_view_filter( array $view ): array {
 }
 
 /**
- * Print the tab's help: what it does, its effect, and its performance.
- *
- * @since 2.5.0
- */
-function es_optimizer_coupons_render_help(): void {
-	$help   = es_optimizer_coupons_get_help();
-	$labels = [
-		'what'        => __( 'What it does:', 'enginescript-site-optimizer' ),
-		'effect'      => __( 'Effect on your site:', 'enginescript-site-optimizer' ),
-		'performance' => __( 'Performance:', 'enginescript-site-optimizer' ),
-	];
-
-	echo '<div class="description">';
-
-	foreach ( $labels as $part => $label ) {
-		printf( '<p><strong>%1$s</strong> %2$s</p>', esc_html( $label ), esc_html( $help[ $part ] ) );
-	}
-
-	echo '</div>';
-}
-
-/**
  * Print the state of the "delete all" job, with its buttons.
  *
  * @since 2.5.0
@@ -504,15 +485,15 @@ function es_optimizer_coupons_render_job( array $job, array $view ): void {
 	$verb = 'delete' === $job['mode'] ? __( 'deleted permanently', 'enginescript-site-optimizer' ) : __( 'moved to the Trash', 'enginescript-site-optimizer' );
 	$text = match ( $job['state'] ) {
 		/* translators: 1: Number of coupons handled, 2: Number of coupons matching at the start, 3: "moved to the Trash" or "deleted permanently", 4: Number skipped, 5: Date and time of the last batch. */
-		'running' => __( 'Removing all matching coupons: %1$d of %2$d %3$s so far, %4$d skipped. Last batch: %5$s.', 'enginescript-site-optimizer' ),
+		'running' => __( 'Removing all matching coupons: %1$s of %2$s %3$s so far, %4$s skipped. Last batch: %5$s.', 'enginescript-site-optimizer' ),
 		/* translators: 1: Number of coupons handled, 2: Number of coupons matching at the start, 3: "moved to the Trash" or "deleted permanently", 4: Number skipped, 5: Date and time of the last batch. */
-		'cancelled' => __( 'The removal was stopped: %1$d of %2$d coupons were %3$s, %4$d skipped. Stopped: %5$s.', 'enginescript-site-optimizer' ),
+		'cancelled' => __( 'The removal was stopped: %1$s of %2$s coupons were %3$s, %4$s skipped. Stopped: %5$s.', 'enginescript-site-optimizer' ),
 		/* translators: 1: Number of coupons handled, 2: Number of coupons matching at the start, 3: "moved to the Trash" or "deleted permanently", 4: Number skipped, 5: Date and time it finished. */
-		default => __( 'The removal finished: %1$d of %2$d coupons were %3$s, %4$d skipped. Finished: %5$s.', 'enginescript-site-optimizer' ),
+		default => __( 'The removal finished: %1$s of %2$s coupons were %3$s, %4$s skipped. Finished: %5$s.', 'enginescript-site-optimizer' ),
 	};
 
 	echo '<div class="notice notice-info inline es-optimizer-coupons-job"><p>';
-	echo esc_html( sprintf( $text, $job['done'], $job['total'], $verb, $job['skipped'], es_optimizer_autoload_format_time( $job['updated'] ) ) );
+	echo esc_html( sprintf( $text, number_format_i18n( $job['done'] ), number_format_i18n( $job['total'] ), $verb, number_format_i18n( $job['skipped'] ), es_optimizer_autoload_format_time( $job['updated'] ) ) );
 
 	if ( 'running' === $job['state'] && $job['failures'] >= ES_SITE_OPTIMIZER_COUPONS_MAX_FAILURES ) {
 		echo '</p><p>' . esc_html__( 'The coupons could not be read from the database several times, so no further batch is scheduled. Run the next batch to continue.', 'enginescript-site-optimizer' );
@@ -634,8 +615,8 @@ function es_optimizer_coupons_render_confirmation( array $view ): void {
 	$delete = 'delete' === $view['confirm'];
 
 	echo '<h2>' . esc_html( $delete ? __( 'Delete all matching coupons permanently?', 'enginescript-site-optimizer' ) : __( 'Move all matching coupons to the Trash?', 'enginescript-site-optimizer' ) ) . '</h2>';
-	/* translators: %d: Number of coupons. */
-	echo '<p>' . esc_html( sprintf( _n( '%d coupon that can no longer be used matches.', '%d coupons that can no longer be used match.', $count, 'enginescript-site-optimizer' ), $count ) ) . '</p>';
+	/* translators: %s: Number of coupons. */
+	echo '<p>' . esc_html( sprintf( _n( '%s coupon that can no longer be used matches.', '%s coupons that can no longer be used match.', $count, 'enginescript-site-optimizer' ), number_format_i18n( $count ) ) ) . '</p>';
 
 	foreach ( es_optimizer_coupons_describe_filter( $filter ) as $line ) {
 		echo '<p>' . esc_html( $line ) . '</p>';
@@ -768,7 +749,7 @@ function es_optimizer_coupons_render_filter_form( array $view ): void {
 					<option value="<?php echo esc_attr( (string) $size ); ?>"<?php selected( $size, $view['per_page'] ); ?>><?php echo esc_html( number_format_i18n( $size ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<?php submit_button( __( 'Show', 'enginescript-site-optimizer' ), 'secondary', '', false ); ?>
+			<?php submit_button( __( 'Filter', 'enginescript-site-optimizer' ), 'secondary', '', false ); ?>
 		</p>
 	</form>
 	<?php
@@ -861,7 +842,7 @@ function es_optimizer_coupons_render_list( array $view, bool $running ): void {
 		es_optimizer_coupons_render_all_links( $view, $total );
 	}
 
-	es_optimizer_coupons_open_form( $view, $paged );
+	es_optimizer_coupons_open_form( $view, $paged, count( $rows ) );
 	es_optimizer_coupons_render_rows( $rows );
 	es_optimizer_coupons_close_form( $view, $paged, $pages, (int) $total );
 }
@@ -877,21 +858,23 @@ function es_optimizer_coupons_render_all_links( array $view, int $total ): void 
 	$args = es_optimizer_coupons_filter_args( es_optimizer_coupons_view_filter( $view ) );
 
 	echo '<p>';
-	/* translators: %d: Number of coupons. */
-	printf( '<a href="%1$s" class="button">%2$s</a> ', esc_url( es_optimizer_coupons_page_url( $args + [ 'es_confirm' => 'trash' ] ) ), esc_html( sprintf( _n( 'Move the %d matching coupon to the Trash…', 'Move all %d matching coupons to the Trash…', $total, 'enginescript-site-optimizer' ), $total ) ) );
-	/* translators: %d: Number of coupons. */
-	printf( '<a href="%1$s" class="button">%2$s</a>', esc_url( es_optimizer_coupons_page_url( $args + [ 'es_confirm' => 'delete' ] ) ), esc_html( sprintf( _n( 'Delete the %d matching coupon permanently…', 'Delete all %d matching coupons permanently…', $total, 'enginescript-site-optimizer' ), $total ) ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
+	/* translators: %s: Number of coupons. */
+	printf( '<a href="%1$s" class="button">%2$s</a> ', esc_url( es_optimizer_coupons_page_url( $args + [ 'es_confirm' => 'trash' ] ) ), esc_html( sprintf( _n( 'Move the %s matching coupon to the Trash…', 'Move all %s matching coupons to the Trash…', $total, 'enginescript-site-optimizer' ), number_format_i18n( $total ) ) ) );
+	/* translators: %s: Number of coupons. */
+	printf( '<a href="%1$s" class="button">%2$s</a>', esc_url( es_optimizer_coupons_page_url( $args + [ 'es_confirm' => 'delete' ] ) ), esc_html( sprintf( _n( 'Delete the %s matching coupon permanently…', 'Delete all %s matching coupons permanently…', $total, 'enginescript-site-optimizer' ), number_format_i18n( $total ) ) ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 	echo '</p>';
 }
 
 /**
- * Print the opening of the list's form and the table's head.
+ * Print the opening of the list's form, the buttons above the list, and the table's head.
  *
  * @since 2.5.0
+ * @since 2.7.1 The $shown parameter.
  * @param array{filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, paged: int, per_page: int, confirm: string} $view  View parameters.
  * @param int                                                                                                                                                                           $paged Current page.
+ * @param int                                                                                                                                                                           $shown Number of coupons on this page; an empty list has no buttons above it.
  */
-function es_optimizer_coupons_open_form( array $view, int $paged ): void {
+function es_optimizer_coupons_open_form( array $view, int $paged, int $shown ): void {
 	$columns = es_optimizer_coupons_columns();
 	$args    = es_optimizer_coupons_list_args( $view, $paged );
 	?>
@@ -899,8 +882,12 @@ function es_optimizer_coupons_open_form( array $view, int $paged ): void {
 		<?php
 		wp_nonce_field( 'es_optimizer_coupons' );
 		es_optimizer_coupons_render_filter_fields( $view );
+
+		if ( $shown > 0 ) {
+			es_optimizer_coupons_render_buttons();
+		}
 		?>
-		<table class="wp-list-table widefat fixed striped">
+		<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title">
 			<thead>
 				<tr>
 					<td class="manage-column column-cb check-column">
@@ -947,7 +934,6 @@ function es_optimizer_coupons_render_row( array $row, array $types ): void {
 	$field_id = 'es-optimizer-coupon-' . $row['id'];
 	$type     = es_optimizer_autoload_to_string( get_post_meta( $row['id'], 'discount_type', true ) );
 	$amount   = es_optimizer_autoload_to_string( get_post_meta( $row['id'], 'coupon_amount', true ) );
-	$created  = strtotime( $row['date'] );
 	?>
 	<tr>
 		<th scope="row" class="check-column">
@@ -964,18 +950,50 @@ function es_optimizer_coupons_render_row( array $row, array $types ): void {
 		es_optimizer_render_list_cells(
 			es_optimizer_coupons_columns(),
 			[
-				'discount'  => es_optimizer_autoload_to_string( $types[ $type ] ?? $type ) . ': ' . $amount,
+				'discount'  => es_optimizer_autoload_to_string( $types[ $type ] ?? $type ) . ': ' . es_optimizer_coupons_amount_label( $type, $amount ),
 				'why'       => es_optimizer_coupons_why_label( $row ),
 				'usage'     => number_format_i18n( $row['count'] ) . ' / ' . ( $row['limit'] > 0 ? number_format_i18n( $row['limit'] ) : '∞' ),
 				'used_by'   => es_optimizer_coupons_used_by_label( get_post_meta( $row['id'], '_used_by', false ) ),
 				'last_used' => es_optimizer_coupons_last_used_label( $row ),
-				'created'   => false === $created ? '–' : es_optimizer_autoload_format_time( $created ),
+				'created'   => es_optimizer_coupons_created_label( $row['date'] ),
 				'expires'   => $row['expires'] > 0 ? es_optimizer_autoload_format_time( $row['expires'] ) : '–',
 			]
 		);
 		?>
 	</tr>
 	<?php
+}
+
+/**
+ * Describe a coupon's amount with its unit: a percent sign, or the shop's currency.
+ *
+ * @since 2.7.1
+ * @param string $type   Discount type.
+ * @param string $amount Stored amount.
+ * @return string Amount, without a unit when another plugin's type does not tell which one it is.
+ */
+function es_optimizer_coupons_amount_label( string $type, string $amount ): string {
+	return match ( true ) {
+		! is_numeric( $amount ) => $amount,
+		str_contains( $type, 'percent' ) => $amount . '%',
+		// WooCommerce answers with markup and entities, and the cell is escaped as text.
+		in_array( $type, [ 'fixed_cart', 'fixed_product' ], true ) && function_exists( 'wc_price' ) => html_entity_decode( wp_strip_all_tags( wc_price( (float) $amount ) ), ENT_QUOTES, 'UTF-8' ),
+		default => $amount,
+	};
+}
+
+/**
+ * Describe when a coupon was created.
+ *
+ * @since 2.7.1
+ * @param string $date Date of the coupon's post, which WordPress stores in the site's time zone.
+ * @return string Date and time, or a dash for a post without a date.
+ */
+function es_optimizer_coupons_created_label( string $date ): string {
+	$time = '' === $date ? 0 : (int) strtotime( $date . ' UTC' );
+
+	// It is formatted in the time zone it was read in, so that it stays as it is stored.
+	return $time > 0 ? gmdate( 'Y-m-d H:i', $time ) : '–';
 }
 
 /**
@@ -1040,7 +1058,21 @@ function es_optimizer_coupons_used_by_label( mixed $entries ): string {
 	$more  = count( $users ) - 3;
 
 	/* translators: 1: Up to three users or email addresses, 2: Number of others. */
-	return $more > 0 ? sprintf( _n( '%1$s and %2$d other', '%1$s and %2$d others', $more, 'enginescript-site-optimizer' ), $shown, $more ) : $shown;
+	return $more > 0 ? sprintf( _n( '%1$s and %2$s other', '%1$s and %2$s others', $more, 'enginescript-site-optimizer' ), $shown, number_format_i18n( $more ) ) : $shown;
+}
+
+/**
+ * Print the buttons that remove the selected coupons, which stand above and below the list.
+ *
+ * @since 2.7.1
+ */
+function es_optimizer_coupons_render_buttons(): void {
+	?>
+	<p>
+		<button type="submit" class="button" name="es_optimizer_coupons_action" value="trash"><?php esc_html_e( 'Move the selected coupons to the Trash', 'enginescript-site-optimizer' ); ?></button>
+		<button type="submit" class="button" name="es_optimizer_coupons_action" value="delete"><?php esc_html_e( 'Delete the selected coupons permanently', 'enginescript-site-optimizer' ); ?></button>
+	</p>
+	<?php
 }
 
 /**
@@ -1056,14 +1088,11 @@ function es_optimizer_coupons_close_form( array $view, int $paged, int $pages, i
 	?>
 			</tbody>
 		</table>
-		<p>
-			<button type="submit" class="button" name="es_optimizer_coupons_action" value="trash"><?php esc_html_e( 'Move the selected coupons to the Trash', 'enginescript-site-optimizer' ); ?></button>
-			<button type="submit" class="button" name="es_optimizer_coupons_action" value="delete"><?php esc_html_e( 'Delete the selected coupons permanently', 'enginescript-site-optimizer' ); ?></button>
-		</p>
+		<?php es_optimizer_coupons_render_buttons(); ?>
 		<p>
 			<?php
 			/* translators: 1: Current page number, 2: Number of pages, 3: Number of matching coupons. */
-			echo esc_html( sprintf( __( 'Page %1$d of %2$d (%3$d coupons).', 'enginescript-site-optimizer' ), $paged, $pages, $total ) );
+			echo esc_html( sprintf( __( 'Page %1$s of %2$s (%3$s coupons).', 'enginescript-site-optimizer' ), number_format_i18n( $paged ), number_format_i18n( $pages ), number_format_i18n( $total ) ) );
 			es_optimizer_coupons_render_page_links( $view, $paged, $pages );
 			?>
 			<a href="<?php echo esc_url( admin_url( 'edit.php?post_status=trash&post_type=shop_coupon' ) ); ?>"><?php esc_html_e( 'Open the coupon Trash', 'enginescript-site-optimizer' ); ?></a>

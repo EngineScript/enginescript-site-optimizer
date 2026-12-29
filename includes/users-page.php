@@ -410,10 +410,12 @@ function es_optimizer_users_get_skip_lines(): array {
  * Get the help text of the tab: what it does, its effect, and its performance.
  *
  * @since 2.6.0
- * @return array{what: string, effect: string, performance: string} Help text.
+ * @since 2.7.1 Adds a summary, which is always shown.
+ * @return array{summary: string, what: string, effect: string, performance: string} Help text.
  */
 function es_optimizer_users_get_help(): array {
 	return [
+		'summary'     => __( 'Find accounts that are probably bots, block them, and delete the blocked ones.', 'enginescript-site-optimizer' ),
 		'what'        => __( 'Finds accounts that are probably bots. Only Subscribers and Customers are checked, and only those with no posts, comments, WooCommerce orders, or Sensei LMS course enrolment or progress: accounts with content are never listed. Each account gets a score from the signals it shows, such as a disposable or uncommon mail address, a domain ending often used for spam, many sign-ups in the same minute, or a link in the profile, and the list shows which signals each account hit. A single weak signal, such as a work address at an uncommon domain, is normal for real people; look at the signals before you act.', 'enginescript-site-optimizer' ),
 		'effect'      => __( 'Blocking an account signs it out and stops it from logging in, resetting its password, or using application passwords; it can be unblocked at any time. Only blocked accounts can be deleted, so every deletion has a step that can be undone before it. Every account is checked again just before it is changed. Deleting an account removes it and its profile data permanently; export the list first if you want a record. "Mark as real" leaves an account out of future scans. Deleting the plugin unblocks every blocked account and removes the marks.', 'enginescript-site-optimizer' ),
 		'performance' => __( 'Bot accounts slow nothing down by themselves, but they fill the users tables, newsletters, and member lists, and can be used later for spam. Scanning reads every user once, when you ask, in pages of 2,000, and keeps the result; on a site with 100,000 users it can take some seconds. Checking whether mail domains can receive mail asks DNS about up to 50 domains per click and keeps each answer for a week. A blocked account costs one extra check when it tries to log in.', 'enginescript-site-optimizer' ),
@@ -444,9 +446,11 @@ function es_optimizer_users_render_tab(): void {
 		echo '</div>';
 	}
 
-	es_optimizer_users_render_help( count( $blocked ) );
+	es_optimizer_render_tab_help( __( 'Users', 'enginescript-site-optimizer' ), es_optimizer_users_get_help() );
+	es_optimizer_users_render_uninstall_notice( count( $blocked ) );
 	es_optimizer_users_render_scan_panel( $view, $scan );
 	es_optimizer_users_render_domains_form( $view );
+	es_optimizer_render_list_title( __( 'Accounts', 'enginescript-site-optimizer' ) );
 	es_optimizer_users_render_views( $view, null === $scan ? 0 : count( $scan['users'] ), count( $blocked ), count( $real ) );
 	es_optimizer_users_render_list( $view, null === $scan ? [] : $scan['users'], 'blocked' === $view['view'] ? $blocked : $real );
 }
@@ -471,30 +475,15 @@ function es_optimizer_users_read_view(): array {
 }
 
 /**
- * Print the tab's help, and the warning about uninstalling while users are blocked.
+ * Print the warning about uninstalling while users are blocked.
  *
- * @since 2.6.0
+ * @since 2.7.1
  * @param int $blocked Number of blocked users.
  */
-function es_optimizer_users_render_help( int $blocked ): void {
-	$help   = es_optimizer_users_get_help();
-	$labels = [
-		'what'        => __( 'What it does:', 'enginescript-site-optimizer' ),
-		'effect'      => __( 'Effect on your site:', 'enginescript-site-optimizer' ),
-		'performance' => __( 'Performance:', 'enginescript-site-optimizer' ),
-	];
-
-	echo '<div class="description">';
-
-	foreach ( $labels as $part => $label ) {
-		printf( '<p><strong>%1$s</strong> %2$s</p>', esc_html( $label ), esc_html( $help[ $part ] ) );
-	}
-
-	echo '</div>';
-
+function es_optimizer_users_render_uninstall_notice( int $blocked ): void {
 	if ( $blocked > 0 ) {
-		/* translators: %d: Number of blocked users. */
-		echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( _n( '%d user is blocked. Deleting Site Optimizer unblocks it; deactivating it lets it log in while the plugin is inactive.', '%d users are blocked. Deleting Site Optimizer unblocks them; deactivating it lets them log in while the plugin is inactive.', $blocked, 'enginescript-site-optimizer' ), $blocked ) ) . '</p></div>';
+		/* translators: %s: Number of blocked users. */
+		echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( _n( '%s user is blocked. Deleting Site Optimizer unblocks it; deactivating it lets it log in while the plugin is inactive.', '%s users are blocked. Deleting Site Optimizer unblocks them; deactivating it lets them log in while the plugin is inactive.', $blocked, 'enginescript-site-optimizer' ), number_format_i18n( $blocked ) ) ) . '</p></div>';
 	}
 }
 
@@ -540,10 +529,10 @@ function es_optimizer_users_render_scan_panel( array $view, ?array $scan ): void
 		esc_html(
 			sprintf(
 				/* translators: 1: Date and time, 2: Number of users checked, 3: Number flagged, 4: Seconds. */
-				__( 'Scanned %1$s: %2$d Subscribers and Customers without content checked, %3$d flagged, in %4$s seconds.', 'enginescript-site-optimizer' ),
+				__( 'Scanned %1$s: %2$s Subscribers and Customers without content checked, %3$s flagged, in %4$s seconds.', 'enginescript-site-optimizer' ),
 				es_optimizer_autoload_format_time( $scan['time'] ),
-				$scan['scanned'],
-				count( $scan['users'] ),
+				number_format_i18n( $scan['scanned'] ),
+				number_format_i18n( count( $scan['users'] ) ),
 				number_format_i18n( $scan['seconds'], 2 )
 			)
 		)
@@ -551,8 +540,8 @@ function es_optimizer_users_render_scan_panel( array $view, ?array $scan ): void
 	es_optimizer_users_render_action_button( 'scan', __( 'Scan again', 'enginescript-site-optimizer' ), $view );
 
 	if ( $unchecked > 0 ) {
-		/* translators: %d: Number of uncommon mail domains not checked yet. */
-		echo '<p>' . esc_html( sprintf( _n( 'Optional second step: the scan found %d uncommon mail domain that has not been checked. Checking asks DNS whether it can receive mail, up to 50 domains or about 15 seconds per click, and flags accounts whose domain cannot.', 'Optional second step: the scan found %d uncommon mail domains that have not been checked. Checking asks DNS whether they can receive mail, up to 50 domains or about 15 seconds per click, and flags accounts whose domain cannot.', $unchecked, 'enginescript-site-optimizer' ), $unchecked ) ) . '</p>';
+		/* translators: %s: Number of uncommon mail domains not checked yet. */
+		echo '<p>' . esc_html( sprintf( _n( 'Optional second step: the scan found %s uncommon mail domain that has not been checked. Checking asks DNS whether it can receive mail, up to 50 domains or about 15 seconds per click, and flags accounts whose domain cannot.', 'Optional second step: the scan found %s uncommon mail domains that have not been checked. Checking asks DNS whether they can receive mail, up to 50 domains or about 15 seconds per click, and flags accounts whose domain cannot.', $unchecked, 'enginescript-site-optimizer' ), number_format_i18n( $unchecked ) ) ) . '</p>';
 		es_optimizer_users_render_action_button( 'check_mail', __( 'Check the next uncommon mail domains', 'enginescript-site-optimizer' ), $view );
 	}
 
@@ -592,12 +581,12 @@ function es_optimizer_users_render_domains_form( array $view ): void {
  */
 function es_optimizer_users_render_views( array $view, int $flagged, int $blocked, int $real ): void {
 	$lists = [
-		/* translators: %d: Number of users. */
-		'flagged' => sprintf( __( 'Flagged (%d)', 'enginescript-site-optimizer' ), $flagged ),
-		/* translators: %d: Number of users. */
-		'blocked' => sprintf( __( 'Blocked users (%d)', 'enginescript-site-optimizer' ), $blocked ),
-		/* translators: %d: Number of users. */
-		'real'    => sprintf( __( 'Marked as real (%d)', 'enginescript-site-optimizer' ), $real ),
+		/* translators: %s: Number of users. */
+		'flagged' => sprintf( __( 'Flagged (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $flagged ) ),
+		/* translators: %s: Number of users. */
+		'blocked' => sprintf( __( 'Blocked users (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $blocked ) ),
+		/* translators: %s: Number of users. */
+		'real'    => sprintf( __( 'Marked as real (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $real ) ),
 	];
 
 	printf( '<nav aria-label="%s"><ul class="subsubsub">', esc_attr__( 'User lists', 'enginescript-site-optimizer' ) );
@@ -691,7 +680,12 @@ function es_optimizer_users_render_list( array $view, array $flagged, array $mar
 	<form method="post" action="<?php echo esc_url( es_optimizer_users_page_url( [ 'view' => $view['view'] ] ) ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?>">
 		<?php wp_nonce_field( 'es_optimizer_users' ); ?>
 		<input type="hidden" name="es_view" value="<?php echo esc_attr( $view['view'] ); ?>" />
-		<table class="wp-list-table widefat fixed striped">
+		<?php
+		if ( [] !== $shown ) {
+			es_optimizer_users_render_buttons( $view['view'], 'es-optimizer-users-confirm-delete-top' );
+		}
+		?>
+		<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title">
 			<thead>
 				<tr>
 					<td class="manage-column column-cb check-column">
@@ -713,11 +707,11 @@ function es_optimizer_users_render_list( array $view, array $flagged, array $mar
 				?>
 			</tbody>
 		</table>
-		<?php es_optimizer_users_render_buttons( $view['view'] ); ?>
+		<?php es_optimizer_users_render_buttons( $view['view'], 'es-optimizer-users-confirm-delete' ); ?>
 		<p>
 			<?php
 			/* translators: 1: Current page number, 2: Number of pages, 3: Number of users. */
-			echo esc_html( sprintf( __( 'Page %1$d of %2$d (%3$d users).', 'enginescript-site-optimizer' ), $paged, $pages, count( $rows ) ) );
+			echo esc_html( sprintf( __( 'Page %1$s of %2$s (%3$s users).', 'enginescript-site-optimizer' ), number_format_i18n( $paged ), number_format_i18n( $pages ), number_format_i18n( count( $rows ) ) ) );
 			es_optimizer_users_render_page_links( $view, $paged, $pages );
 			?>
 		</p>
@@ -746,7 +740,7 @@ function es_optimizer_users_render_filter_form( array $view ): void {
 			</select>
 			<label for="es-optimizer-users-min-score"><?php esc_html_e( 'Score at least', 'enginescript-site-optimizer' ); ?></label>
 			<input type="number" id="es-optimizer-users-min-score" name="es_min_score" min="1" max="20" value="<?php echo esc_attr( (string) $view['min_score'] ); ?>" />
-			<?php submit_button( __( 'Show', 'enginescript-site-optimizer' ), 'secondary', '', false ); ?>
+			<?php submit_button( __( 'Filter', 'enginescript-site-optimizer' ), 'secondary', '', false ); ?>
 		</p>
 	</form>
 	<?php
@@ -790,7 +784,7 @@ function es_optimizer_users_render_row( array $row ): void {
 			es_optimizer_users_columns(),
 			[
 				'email'      => $user->user_email,
-				'registered' => $user->user_registered,
+				'registered' => es_optimizer_users_registered_label( $user->user_registered ),
 				'score'      => (string) $row['score'],
 				'signals'    => [] === $signals ? '–' : implode( '; ', $signals ),
 				'status'     => $status,
@@ -802,12 +796,27 @@ function es_optimizer_users_render_row( array $row ): void {
 }
 
 /**
- * Print the buttons of a list.
+ * Describe when an account was registered.
+ *
+ * @since 2.7.1
+ * @param string $registered Date and time, which WordPress stores in UTC.
+ * @return string Date and time in the site's time zone, or a dash for an account without a date.
+ */
+function es_optimizer_users_registered_label( string $registered ): string {
+	$time = '' === $registered ? 0 : (int) strtotime( $registered . ' UTC' );
+
+	return $time > 0 ? es_optimizer_autoload_format_time( $time ) : '–';
+}
+
+/**
+ * Print the buttons of a list, which stand above and below it.
  *
  * @since 2.6.0
- * @param string $shown 'flagged', 'blocked', or 'real'.
+ * @since 2.7.1 The $confirm_id parameter.
+ * @param string $shown      'flagged', 'blocked', or 'real'.
+ * @param string $confirm_id ID of the box that confirms a deletion, which the "Blocked users" list has.
  */
-function es_optimizer_users_render_buttons( string $shown ): void {
+function es_optimizer_users_render_buttons( string $shown, string $confirm_id ): void {
 	$buttons = match ( $shown ) {
 		'blocked' => [
 			'unblock' => __( 'Unblock the selected users', 'enginescript-site-optimizer' ),
@@ -825,8 +834,8 @@ function es_optimizer_users_render_buttons( string $shown ): void {
 	};
 
 	if ( 'blocked' === $shown ) {
-		echo '<p><input id="es-optimizer-users-confirm-delete" type="checkbox" name="es_confirm_delete" value="1" /> ';
-		echo '<label for="es-optimizer-users-confirm-delete">' . esc_html__( 'I understand that deleted users and their profile data cannot be restored.', 'enginescript-site-optimizer' ) . '</label></p>';
+		echo '<p><input id="' . esc_attr( $confirm_id ) . '" type="checkbox" name="es_confirm_delete" value="1" /> ';
+		echo '<label for="' . esc_attr( $confirm_id ) . '">' . esc_html__( 'I understand that deleted users and their profile data cannot be restored.', 'enginescript-site-optimizer' ) . '</label></p>';
 	}
 
 	echo '<p>';

@@ -4,7 +4,7 @@
  * The environment variables are described in tests/e2e/README.md.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const SETTINGS = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings`;
 const TAB = `${ SETTINGS }&tab=coupons`;
@@ -142,8 +142,7 @@ async function tabAndHelp( { e, page } ) {
 	await page.goto( SETTINGS );
 	check( e, 'the settings page has a Used Coupons tab', await page.locator( 'a.nav-tab', { hasText: 'Used Coupons' } ).count() === 1 );
 	await page.goto( TAB );
-	const help = await page.locator( '.wrap .description' ).first().innerText();
-	check( e, 'help explains what, effect, and performance', help.includes( 'What it does:' ) && help.includes( 'Effect on your site:' ) && help.includes( 'Performance:' ), help );
+	const help = await tabHelp( page, e );
 	check( e, 'help says orders keep their coupons', help.includes( 'Orders are not changed' ), help );
 	await axe( page, e, 'Used Coupons tab' );
 }
@@ -153,7 +152,13 @@ async function listAndFilters( { e, page } ) {
 	await page.goto( `${ TAB }&es_search=e2e-` );
 	const all = ( await listedCodes( page ) ).sort();
 	check( e, 'exactly the used-up coupons outside the Trash are listed', JSON.stringify( all ) === JSON.stringify( [ 'e2e-del-1', 'e2e-multi-1', 'e2e-multi-2', 'e2e-one-1', 'e2e-one-2', 'e2e-one-3', 'e2e-sel-1', 'e2e-sel-2', 'e2e-sel-3', 'e2e-sel-4' ] ), all );
-	check( e, 'the row shows usage and discount', ( await rowOf( page, 'e2e-multi-1' ).innerText() ).includes( '3 / 3' ) && ( await rowOf( page, 'e2e-multi-1' ).innerText() ).includes( 'Percentage discount: 10' ) );
+	check( e, 'the row shows usage and discount', ( await rowOf( page, 'e2e-multi-1' ).innerText() ).includes( '3 / 3' ) && ( await rowOf( page, 'e2e-multi-1' ).innerText() ).includes( 'Percentage discount: 10%' ) );
+	const timezone = php( `$old = get_option('timezone_string'); update_option('timezone_string', 'America/New_York'); echo wp_json_encode($old);` );
+	await page.reload();
+	const created = await rowOf( page, 'e2e-multi-1' ).locator( 'td.column-created' ).innerText();
+	const stored = php( `echo wp_json_encode(substr(get_post(wc_get_coupon_id_by_code('e2e-multi-1'))->post_date, 0, 16));` );
+	check( e, 'the row shows the date of creation as WordPress stores it', created === stored, { created, stored } );
+	php( `update_option('timezone_string', '${ timezone }'); echo wp_json_encode(true);` );
 	await narrowList( page, e, 'coupon list' );
 
 	await page.locator( '#es-optimizer-coupons-one-time' ).check();
@@ -175,7 +180,9 @@ async function selectAllAndTrash( { e, page } ) {
 	const boxes = page.locator( 'input[name="coupon_ids[]"]' );
 	const ticked = await boxes.evaluateAll( ( nodes ) => nodes.filter( ( n ) => n.checked ).length );
 	check( e, 'select all ticks every row on the page', ticked === 4 && ( await boxes.count() ) === 4, ticked );
-	await submitForm( page, page.locator( 'button[name="es_optimizer_coupons_action"][value="trash"]' ) );
+	const buttons = page.locator( 'button[name="es_optimizer_coupons_action"][value="trash"]' );
+	check( e, 'the buttons stand above and below the list', await buttons.count() === 2 );
+	await submitForm( page, buttons.first() );
 	const text = await notices( page );
 	check( e, 'the notice counts the trashed coupons', text.includes( '4 coupons were moved to the Trash.' ), text );
 	const s = statuses();
@@ -190,9 +197,9 @@ async function deleteSelectedAndKeyboard( { e, page } ) {
 	await box.focus();
 	await page.keyboard.press( 'Space' );
 	check( e, 'keyboard: Space toggles a row checkbox', await box.isChecked() );
-	const button = page.locator( 'button[name="es_optimizer_coupons_action"][value="delete"]' );
+	const button = page.locator( 'button[name="es_optimizer_coupons_action"][value="delete"]' ).last();
 	await submitForm( page, button );
-	const heading = await page.locator( '.wrap h2' ).innerText();
+	const heading = await page.locator( '.wrap h2' ).last().innerText();
 	check( e, 'deleting a selection asks first', heading === 'Delete the 1 selected coupon permanently?', heading );
 	check( e, 'the question names the coupon', ( await page.locator( '.wrap ul.ul-disc' ).innerText() ).trim() === 'e2e-del-1' );
 	check( e, 'nothing is deleted before the answer', statuses()[ 'e2e-del-1' ] === 'publish' );
@@ -217,7 +224,7 @@ async function confirmationAndCancel( { e, page } ) {
 	const before = JSON.stringify( statuses() );
 	await page.goto( `${ TAB }&es_search=e2e-` );
 	await submitForm( page, page.locator( 'a.button', { hasText: 'Delete all 5 matching coupons permanently…' } ) );
-	const heading = await page.locator( '.wrap h2' ).innerText();
+	const heading = await page.locator( '.wrap h2' ).last().innerText();
 	check( e, 'the confirmation names the mode', heading === 'Delete all matching coupons permanently?', heading );
 	const body = await page.locator( '.wrap' ).innerText();
 	check( e, 'the confirmation states the count and the search', body.includes( '5 coupons that can no longer be used match.' ) && body.includes( 'Only codes that contain "e2e-".' ), body );

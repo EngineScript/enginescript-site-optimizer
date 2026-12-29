@@ -5,7 +5,7 @@
 const crypto = require( 'node:crypto' );
 const fs = require( 'node:fs' );
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, php, submitForm, fillLogin, axe, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, php, submitForm, fillLogin, axe, tabHelp, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=users`;
 // A new random password for the test users of each run.
@@ -79,20 +79,19 @@ async function notices( page ) {
 }
 
 /**
- * Press a button of the list form.
+ * Press a button of the list form, below the list.
  *
  * @param {import('@playwright/test').Page} page   Page.
  * @param {string}                          action Button value.
  */
 async function press( page, action ) {
-	await submitForm( page, page.locator( `button[name="es_optimizer_users_action"][value="${ action }"]` ) );
+	await submitForm( page, page.locator( `button[name="es_optimizer_users_action"][value="${ action }"]` ).last() );
 }
 
 // 1. The tab, its help, and the scan.
 async function scan( { e, page } ) {
 	await page.goto( TAB );
-	const help = await page.locator( '.wrap .description' ).first().innerText();
-	check( e, 'help explains what, effect, and performance', help.includes( 'What it does:' ) && help.includes( 'Effect on your site:' ) && help.includes( 'Performance:' ), help );
+	await tabHelp( page, e );
 	check( e, 'before a scan there is no mail check', ( await page.locator( 'input[type="submit"][value^="Check the next"]' ).count() ) === 0 );
 	await submitForm( page, page.locator( 'input[type="submit"][value="Scan users"]' ) );
 	check( e, 'the scan reports', ( await notices( page ) ).includes( 'The users were scanned.' ) );
@@ -102,6 +101,13 @@ async function scan( { e, page } ) {
 	check( e, 'the row names the signals', signals.includes( 'Domain ending often used for spam' ) && signals.includes( 'Website or link in the profile' ), signals );
 	await axe( page, e, 'Users tab' );
 	await narrowList( page, e, 'user list' );
+
+	const timezone = php( `$old = get_option('timezone_string'); update_option('timezone_string', 'America/New_York'); echo wp_json_encode($old);` );
+	await page.goto( TAB );
+	const registered = await rowOf( page, 'e2e-u-bot2' ).locator( 'td.column-registered' ).innerText();
+	const local = php( `echo wp_json_encode(get_date_from_gmt(get_user_by('login', 'e2e-u-bot2')->user_registered, 'Y-m-d H:i'));` );
+	check( e, 'the row shows the registration in the time zone of the site', registered === local, { registered, local } );
+	php( `update_option('timezone_string', '${ timezone }'); echo wp_json_encode(true);` );
 }
 
 // 2. The optional second step: checking whether uncommon mail domains can receive mail.
@@ -169,8 +175,9 @@ async function deleteBlocked( { e, page } ) {
 
 	await page.goto( `${ TAB }&view=blocked` );
 	await rowOf( page, 'e2e-u-bot1' ).locator( 'input[name="user_ids[]"]' ).check();
-	await page.locator( '#es-optimizer-users-confirm-delete' ).check();
-	await press( page, 'delete' );
+	// The box and the button above the list do the same as those below it, which the other steps use.
+	await page.locator( '#es-optimizer-users-confirm-delete-top' ).check();
+	await submitForm( page, page.locator( 'button[name="es_optimizer_users_action"][value="delete"]' ).first() );
 	check( e, 'the notice counts the deletion', ( await notices( page ) ).includes( '1 user was deleted permanently.' ) );
 	check( e, 'the user is gone', idOf( 'e2e-u-bot1' ) === 0 );
 }
@@ -192,7 +199,7 @@ async function markAsReal( { e, page } ) {
 // 7. Export: the selected users, or all in the list, as CSV that never starts a cell with a formula.
 async function exportCsv( { e, page } ) {
 	await page.goto( TAB );
-	const [ download ] = await Promise.all( [ page.waitForEvent( 'download' ), page.locator( 'button[name="es_optimizer_users_action"][value="export"]' ).click() ] );
+	const [ download ] = await Promise.all( [ page.waitForEvent( 'download' ), page.locator( 'button[name="es_optimizer_users_action"][value="export"]' ).first().click() ] );
 	// The path is the file Playwright saved the download to.
 	// nosemgrep: javascript_pathtraversal_rule-non-literal-fs-filename, gitlab.eslint.detect-non-literal-fs-filename
 	const csv = fs.readFileSync( await download.path(), 'utf8' );
