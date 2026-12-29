@@ -663,7 +663,7 @@ function es_optimizer_coupons_render_selection_confirmation( array $view, array 
 	$more  = $count - ES_SITE_OPTIMIZER_COUPONS_NAMED_IDS;
 
 	/* translators: %d: Number of coupons. */
-	echo '<h2>' . esc_html( sprintf( _n( 'Delete the %d selected coupon permanently?', 'Delete the %d selected coupons permanently?', $count, 'enginescript-site-optimizer' ), $count ) ) . '</h2>';
+	echo '<h2>' . esc_html( sprintf( _n( 'Delete the %d selected coupon permanently?', 'Delete the %d selected coupons permanently?', $count, 'enginescript-site-optimizer' ), $count ) ) . '</h2>'; /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 	echo '<ul class="ul-disc">';
 
 	foreach ( array_slice( $ids, 0, ES_SITE_OPTIMIZER_COUPONS_NAMED_IDS ) as $coupon_id ) {
