@@ -5,6 +5,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+
+- The Autoloaded Options, Post Meta, Used Coupons, and Users tabs open with a heading and one sentence that says what they are for. The long help text is closed until you open it, so the list is no longer far down the page.
+- The buttons for the selected rows are also above the list, not only below it, where a list of 500 coupons put them far away.
+- The columns of the lists are as wide as their content needs. Before, all were equally wide, and long names broke in the middle of words.
+- The button of the filters on the Used Coupons and Users tabs is called "Filter", and the one beside the post types "Show this post type". Before, each was called "Show".
+
 ### Fixed
 
 - The usage recording on the Autoloaded Options tab keeps only options that WordPress loads on every page, and page loads by other people at most once every 5 seconds, so visitors cannot slow the site down while it runs. Your own page loads are all counted.
@@ -15,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The mail-domain check stops after about 15 seconds and keeps every answer it has, also when a mail domain's name server does not answer; such a domain is tried last the next time.
 - "Delete the selected coupons permanently" on the Used Coupons tab now asks first, and names the coupons. Before, one click deleted them, and they cannot be restored.
 - On a narrow screen, the lists on the Autoloaded Options, Post Meta, Used Coupons, and Users tabs show the first column with a button that opens the others, each with its name, as WordPress's own lists do. Before, each row was a stack of values without names.
+- The Autoloaded Options, Post Meta, Used Coupons, and Users tabs no longer scroll sideways on a phone: long buttons wrap, and fields stay within the screen.
+- Large counts have a thousands separator everywhere on the tabs, such as "Move all 12,845 matching coupons to the Trash".
+- The "Registered" date on the Users tab is in the site's time zone and has the format of the other dates. The "Created" date on the Used Coupons tab is right on sites that are not in UTC; before, the time difference was applied twice.
+- The discount of a coupon has its unit, as in "Percentage discount: 10%", or the shop's currency.
 
 ## [2.7.0] - 2026-12-26
 

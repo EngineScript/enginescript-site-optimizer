@@ -257,6 +257,8 @@ $es_optimizer_test_coupon_doubles = array(
 		'percent'    => 'Percentage discount',
 		'fixed_cart' => 'Fixed cart discount',
 	),
+	// WooCommerce answers with markup, and with the currency's sign as an entity.
+	'wc_price'              => static fn ( float $price ): string => '<span class="amount"><bdi><span>&euro;</span>' . number_format( $price, 2 ) . '</bdi></span>',
 	// Scheduling: 'as_result' is the action ID Action Scheduler answers with (1 by default). As the real one does,
 	// it refuses a unique action while the same one is pending ('as_pending') or running ('as_running').
 	'as_enqueue_async_action' => static function ( string $hook, array $args = array(), string $group = '', bool $unique = false ): int {

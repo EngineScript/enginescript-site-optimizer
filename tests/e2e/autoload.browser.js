@@ -4,7 +4,7 @@
  * The environment variables are described in tests/e2e/README.md.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, narrowList, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=autoload`;
 const FLAGGED = { es_e2e_big: 'auto', es_e2e_on: 'on', es_e2e_yes: 'yes', es_e2e_auto_on: 'auto-on' };
@@ -62,8 +62,8 @@ async function tick( page, names ) {
 	}
 }
 
-async function submitChange( page ) {
-	await submitForm( page, page.locator( 'form:has(input[name="es_optimizer_autoload_action"]) input[type="submit"][name="submit"]' ) );
+async function submitChange( page, button = '#submit' ) {
+	await submitForm( page, page.locator( button ) );
 	return noticeText( page );
 }
 
@@ -77,7 +77,7 @@ async function tabAndHelp( { e, page } ) {
 	await page.goto( TAB );
 	const html = await page.content();
 	check( e, 'summary of the autoloaded total', /options are loaded on every page, .* in total\. WordPress's Site Health check warns above/.test( await page.locator( '#wpbody-content .wrap' ).innerText() ) );
-	check( e, 'help in three parts', html.includes( '<strong>What it does:</strong>' ) && html.includes( '<strong>Effect on your site:</strong>' ) && html.includes( '<strong>Performance:</strong>' ) );
+	await tabHelp( page, e );
 	check( e, 'uninstall notice absent while nothing is switched off', ! html.includes( 'When you delete Site Optimizer' ) );
 	await axe( page, e, 'Loaded on every page' );
 	await narrowList( page, e, 'option list' );
@@ -109,7 +109,7 @@ async function paging( { e, page } ) {
 async function switchOff( { e, page, state } ) {
 	await page.goto( `${ TAB }&s=es_e2e_` );
 	await tick( page, Object.keys( FLAGGED ) );
-	const off = await submitChange( page );
+	const off = await submitChange( page, '#es-optimizer-submit-top' );
 	check( e, 'switch-off notice', off.includes( '4 options are no longer loaded on every page.' ), off );
 	check( e, 'the site check passed', off.includes( 'The home page and the dashboard still load.' ), off );
 	for ( const name of Object.keys( FLAGGED ) ) {

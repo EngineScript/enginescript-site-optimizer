@@ -4,7 +4,7 @@
  * The environment variables are described in tests/e2e/README.md.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, narrowList, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=postmeta&es_post_type=product`;
 
@@ -91,8 +91,8 @@ async function tickKeys( page, keys ) {
 	}
 }
 
-async function submitList( page ) {
-	await submitForm( page, page.locator( 'form:has(input[name="es_optimizer_meta_action"][value="block"]), form:has(input[name="es_optimizer_meta_action"][value="unblock"])' ).locator( 'input[type="submit"][name="submit"]' ) );
+async function submitList( page, button = '#submit' ) {
+	await submitForm( page, page.locator( button ) );
 	return page.locator( '.notice' ).first().innerText();
 }
 
@@ -117,6 +117,7 @@ async function reproduce( { e, page } ) {
 async function scan( { e, page, state } ) {
 	await page.goto( TAB );
 	check( e, 'tab starts unscanned', ( await page.content() ).includes( 'Products have not been scanned yet.' ) );
+	await tabHelp( page, e );
 	check( e, 'scan notice', ( await pressButton( page, 'Scan Products' ) ).includes( 'The meta keys were scanned.' ) );
 	const subtitleRow = rowOf( page, 'old_subtitle' );
 	const owner = await subtitleRow.locator( '.column-owner' ).innerText();
@@ -158,8 +159,9 @@ async function blockWithConfirmation( { e, page } ) {
 	check( e, 'nothing blocked yet', JSON.stringify( blocked() ) === '[]', blocked() );
 
 	await tickKeys( page, [ 'old_subtitle', 'old_badge' ] );
-	await page.locator( '#es-optimizer-confirm-active' ).check();
-	const done = await submitList( page );
+	// The box and the button above the list do the same as those below it, which the other steps use.
+	await page.locator( '#es-optimizer-confirm-active-top' ).check();
+	const done = await submitList( page, '#es-optimizer-submit-top' );
 	check( e, 'confirmed: 4 keys blocked, with their companions', done.includes( '4 keys are blocked' ), done );
 	check( e, 'the site check passed through the second server', done.includes( 'still load.' ), done );
 	check( e, 'block list holds the keys and their companions', JSON.stringify( [ ...( blocked().product || [] ) ].sort() ) === JSON.stringify( [ '_old_badge', '_old_subtitle', 'old_badge', 'old_subtitle' ] ), blocked() );

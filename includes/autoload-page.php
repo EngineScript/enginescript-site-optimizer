@@ -551,10 +551,12 @@ function es_optimizer_autoload_render_result(): void {
  * Get the help text of the screen: what it does, its effect, and its performance.
  *
  * @since 2.5.0
- * @return array{what: string, effect: string, performance: string} Help text.
+ * @since 2.7.1 Adds a summary, which is always shown.
+ * @return array{summary: string, what: string, effect: string, performance: string} Help text.
  */
 function es_optimizer_autoload_get_help(): array {
 	return [
+		'summary'     => __( 'WordPress loads these options from the database on every page. Stop loading the ones that most pages do not need.', 'enginescript-site-optimizer' ),
 		'what'        => __( 'Lists the options that WordPress loads from the database on every page, largest first, and lets you stop loading the ones you select on every page. Only the option\'s autoload setting changes; its value stays in the database, and WordPress still reads it when code asks for it. WordPress does not record which plugin or theme created an option, so the "Probably from" column is an informed guess. To firm it up, search the installed code for the names on a page, or record which options pages actually read and which code reads them. The search also counts a name that code builds from a prefix, and locks an option that code checks against the autoloaded options. The recording starts when Site Optimizer loads, so reads made while plugins earlier in the alphabet load are not counted.', 'enginescript-site-optimizer' ),
 		'effect'      => __( 'Code that needs a switched-off option still gets it, so a site rarely breaks; after each change the plugin loads your home page and the dashboard, and undoes the change at once if either answers with a server error. The best candidates are large options that no recorded page reads, or that no installed plugin or theme contains: those were usually left behind by a removed plugin. A plugin can switch an option back on when it saves it, and the second list shows when that has happened. Options that WordPress and this plugin need are locked. If a site still breaks, WP-CLI can undo every change, even with all plugins skipped: see the plugin\'s FAQ.', 'enginescript-site-optimizer' ),
 		'performance' => __( 'Every page loads all of these options in one query, and with a persistent object cache, such as Redis, they are kept together in one cache entry, which a very large total can push past the cache server\'s size limit. A smaller total makes that load faster and lighter on memory. Each option you switch off that a page still needs costs that page one extra small query when no persistent object cache is in use. Recording adds a little work to each page while it runs, and the code search reads many files once, when you ask for it.', 'enginescript-site-optimizer' ),
@@ -574,8 +576,9 @@ function es_optimizer_autoload_render_tab(): void {
 
 	es_optimizer_autoload_render_result();
 	es_optimizer_autoload_render_uninstall_notice( $log );
-	es_optimizer_autoload_render_help();
+	es_optimizer_render_tab_help( __( 'Autoloaded Options', 'enginescript-site-optimizer' ), es_optimizer_autoload_get_help() );
 	es_optimizer_autoload_render_summary();
+	es_optimizer_render_list_title( __( 'Options', 'enginescript-site-optimizer' ) );
 	es_optimizer_autoload_render_views( $view['view'], count( $log ) );
 	es_optimizer_autoload_render_list( $view );
 }
@@ -634,28 +637,6 @@ function es_optimizer_autoload_render_uninstall_notice( array $log ): void {
 }
 
 /**
- * Print the screen's help: what it does, its effect, and its performance.
- *
- * @since 2.5.0
- */
-function es_optimizer_autoload_render_help(): void {
-	$help   = es_optimizer_autoload_get_help();
-	$labels = [
-		'what'        => __( 'What it does:', 'enginescript-site-optimizer' ),
-		'effect'      => __( 'Effect on your site:', 'enginescript-site-optimizer' ),
-		'performance' => __( 'Performance:', 'enginescript-site-optimizer' ),
-	];
-
-	echo '<div class="description">';
-
-	foreach ( $labels as $part => $label ) {
-		printf( '<p><strong>%1$s</strong> %2$s</p>', esc_html( $label ), esc_html( $help[ $part ] ) );
-	}
-
-	echo '</div>';
-}
-
-/**
  * Print the links between the tab's two lists.
  *
  * @since 2.5.0
@@ -665,8 +646,8 @@ function es_optimizer_autoload_render_help(): void {
 function es_optimizer_autoload_render_views( string $current, int $logged ): void {
 	$views = [
 		'loaded'  => [ es_optimizer_autoload_page_url(), __( 'Loaded on every page', 'enginescript-site-optimizer' ) ],
-		/* translators: %d: Number of options switched off by the plugin. */
-		'changed' => [ es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ), sprintf( __( 'Switched off by Site Optimizer (%d)', 'enginescript-site-optimizer' ), $logged ) ],
+		/* translators: %s: Number of options switched off by the plugin. */
+		'changed' => [ es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ), sprintf( __( 'Switched off by Site Optimizer (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $logged ) ) ],
 	];
 	$last = array_key_last( $views );
 
@@ -719,8 +700,8 @@ function es_optimizer_autoload_render_summary(): void {
 		echo esc_html(
 			sprintf(
 				/* translators: 1: Number of options, 2: Total size such as "412 KB", 3: Site Health's limit such as "781 KB". */
-				_n( '%1$d option is loaded on every page, %2$s in total. WordPress\'s Site Health check warns above %3$s.', '%1$d options are loaded on every page, %2$s in total. WordPress\'s Site Health check warns above %3$s.', $summary['count'], 'enginescript-site-optimizer' ),
-				$summary['count'],
+				_n( '%1$s option is loaded on every page, %2$s in total. WordPress\'s Site Health check warns above %3$s.', '%1$s options are loaded on every page, %2$s in total. WordPress\'s Site Health check warns above %3$s.', $summary['count'], 'enginescript-site-optimizer' ),
+				number_format_i18n( $summary['count'] ),
 				es_optimizer_autoload_format_bytes( $summary['bytes'] ),
 				es_optimizer_autoload_format_bytes( ES_SITE_OPTIMIZER_AUTOLOAD_HEALTH_LIMIT )
 			)
@@ -732,19 +713,26 @@ function es_optimizer_autoload_render_summary(): void {
 }
 
 /**
- * Print the opening of a change form: nonce, action, and the table's start.
+ * Print the opening of a change form: nonce, action, the button above the list, and the table's start.
  *
  * @since 2.5.0
- * @param string                $action  Action the form submits.
+ * @since 2.7.1 The $button parameter.
+ * @param string                $action   Action the form submits.
  * @param string                $form_url Address the form posts to.
- * @param array<string, string> $columns Column headings after the checkbox column, keyed by column ID.
+ * @param array<string, string> $columns  Column headings after the checkbox column, keyed by column ID.
+ * @param string                $button   Text of the button above the list, or an empty string for none.
  */
-function es_optimizer_autoload_open_form( string $action, string $form_url, array $columns ): void {
+function es_optimizer_autoload_open_form( string $action, string $form_url, array $columns, string $button ): void {
 	?>
 	<form method="post" action="<?php echo esc_url( $form_url ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?>">
 		<?php wp_nonce_field( 'es_optimizer_autoload' ); ?>
 		<input type="hidden" name="es_optimizer_autoload_action" value="<?php echo esc_attr( $action ); ?>" />
-		<table class="wp-list-table widefat fixed striped">
+		<?php
+		if ( '' !== $button ) {
+			es_optimizer_render_top_button( $button );
+		}
+		?>
+		<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title">
 			<thead>
 				<tr>
 					<td class="manage-column column-cb check-column">
@@ -830,7 +818,8 @@ function es_optimizer_autoload_render_loaded_table( array $view ): void {
 	$code    = es_optimizer_autoload_get_code_results( $sources );
 	$checked = es_optimizer_autoload_get_checked_names();
 	$columns = es_optimizer_autoload_loaded_columns( $usage );
-	es_optimizer_autoload_open_form( 'switch_off', es_optimizer_autoload_page_url( $args ), $columns );
+	$button  = __( 'Stop loading the selected options on every page', 'enginescript-site-optimizer' );
+	es_optimizer_autoload_open_form( 'switch_off', es_optimizer_autoload_page_url( $args ), $columns, [] === $page['rows'] ? '' : $button );
 
 	if ( [] === $page['rows'] ) {
 		es_optimizer_render_empty_row( $columns, __( 'No autoloaded options match.', 'enginescript-site-optimizer' ) );
@@ -844,15 +833,15 @@ function es_optimizer_autoload_render_loaded_table( array $view ): void {
 		</table>
 		<p>
 			<?php
-			submit_button( __( 'Stop loading the selected options on every page', 'enginescript-site-optimizer' ), 'primary', 'submit', false );
+			submit_button( $button, 'primary', 'submit', false );
 			echo ' ';
 			echo esc_html(
 				sprintf(
 					/* translators: 1: Current page number, 2: Number of pages, 3: Number of matching options. */
-					__( 'Page %1$d of %2$d (%3$d options).', 'enginescript-site-optimizer' ),
-					min( $paged, $pages ),
-					$pages,
-					$page['total']
+					__( 'Page %1$s of %2$s (%3$s options).', 'enginescript-site-optimizer' ),
+					number_format_i18n( min( $paged, $pages ) ),
+					number_format_i18n( $pages ),
+					number_format_i18n( $page['total'] )
 				)
 			);
 			es_optimizer_autoload_render_page_links( $paged, $pages, $search );
@@ -954,7 +943,7 @@ function es_optimizer_autoload_usage_label( int $read, int $pages ): string {
 	}
 
 	/* translators: 1: Pages that read the option, 2: Pages recorded. */
-	return sprintf( _n( '%1$d of %2$d recorded page', '%1$d of %2$d recorded pages', $pages, 'enginescript-site-optimizer' ), $read, $pages );
+	return sprintf( _n( '%1$s of %2$s recorded page', '%1$s of %2$s recorded pages', $pages, 'enginescript-site-optimizer' ), number_format_i18n( $read ), number_format_i18n( $pages ) );
 }
 
 /**
@@ -1043,9 +1032,9 @@ function es_optimizer_autoload_render_recording_panel( array $usage ): void {
 			esc_html(
 				sprintf(
 					/* translators: 1: Time the recording ends, 2: Pages recorded so far. */
-					_n( 'Recording which options pages read until %1$s: %2$d page so far.', 'Recording which options pages read until %1$s: %2$d pages so far.', $usage['pages'], 'enginescript-site-optimizer' ),
+					_n( 'Recording which options pages read until %1$s: %2$s page so far.', 'Recording which options pages read until %1$s: %2$s pages so far.', $usage['pages'], 'enginescript-site-optimizer' ),
 					es_optimizer_autoload_format_time( $until ),
-					$usage['pages']
+					number_format_i18n( $usage['pages'] )
 				)
 			)
 		);
@@ -1170,7 +1159,8 @@ function es_optimizer_autoload_render_changed_table(): void {
 		'state'    => __( 'Now', 'enginescript-site-optimizer' ),
 		'time'     => __( 'Switched off', 'enginescript-site-optimizer' ),
 	];
-	es_optimizer_autoload_open_form( 'switch_on', es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ), $columns );
+	$button  = __( 'Load the selected options on every page again', 'enginescript-site-optimizer' );
+	es_optimizer_autoload_open_form( 'switch_on', es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ), $columns, [] === $rows ? '' : $button );
 
 	if ( [] === $rows ) {
 		es_optimizer_render_empty_row( $columns, __( 'Site Optimizer has not switched off any option.', 'enginescript-site-optimizer' ) );
@@ -1194,7 +1184,7 @@ function es_optimizer_autoload_render_changed_table(): void {
 	?>
 			</tbody>
 		</table>
-		<p><?php submit_button( __( 'Load the selected options on every page again', 'enginescript-site-optimizer' ), 'primary', 'submit', false ); ?></p>
+		<p><?php submit_button( $button, 'primary', 'submit', false ); ?></p>
 	</form>
 	<?php
 }

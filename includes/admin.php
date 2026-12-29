@@ -541,7 +541,130 @@ function es_optimizer_add_settings_page(): void {
 		add_action( "load-{$hook}", 'es_optimizer_meta_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_coupons_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
+		add_action( "admin_print_styles-{$hook}", 'es_optimizer_add_page_styles' );
 	}
+}
+
+/**
+ * Get the widths of the lists' columns on a wide screen, in percent.
+ *
+ * WordPress makes the columns of such a list equally wide. A list's first column has no width here and
+ * takes what the others leave.
+ *
+ * @since 2.7.1
+ * @return array<string, int> Widths, keyed by column ID.
+ */
+function es_optimizer_get_column_widths(): array {
+	return [
+		// Autoloaded Options; "size" and "usage" are in other lists too.
+		'size'       => 8,
+		'usage'      => 10,
+		'autoload'   => 12,
+		'source'     => 28,
+		'previous'   => 12,
+		'state'      => 26,
+		'time'       => 13,
+		// Post Meta.
+		'posts'      => 9,
+		'empty'      => 8,
+		'owner'      => 18,
+		'recorded'   => 14,
+		'status'     => 12,
+		// Used Coupons.
+		'discount'   => 14,
+		'why'        => 10,
+		'used_by'    => 15,
+		'last_used'  => 11,
+		'created'    => 10,
+		'expires'    => 10,
+		// Users.
+		'email'      => 22,
+		'registered' => 13,
+		'score'      => 8,
+		'signals'    => 25,
+	];
+}
+
+/**
+ * Fit the lists, fields, and texts of the settings page to the screen.
+ *
+ * The plugin has no style sheet of its own: these few rules go with WordPress's, on this page alone.
+ *
+ * @since 2.7.1
+ */
+function es_optimizer_add_page_styles(): void {
+	$page   = '.settings_page_es-optimizer-settings .wrap ';
+	$widths = '';
+
+	foreach ( es_optimizer_get_column_widths() as $id => $width ) {
+		$widths .= " {$page}th.column-{$id} { box-sizing: border-box; width: {$width}%; }";
+	}
+
+	wp_add_inline_style(
+		'common',
+		implode(
+			"\n",
+			[
+				// Lines of text that the eye can follow back.
+				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p) { max-width: 80ch; }",
+				"{$page}.es-optimizer-help summary { cursor: pointer; }",
+				// In a filter, each label stands nearer to its own field than to the one before it.
+				"{$page}:is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) :is(select, [type=\"search\"], [type=\"text\"], [type=\"number\"], [type=\"checkbox\"] + label) { margin-inline-end: 16px; }",
+				"@media (min-width: 783px) {{$widths} {$page}.search-box { margin-inline-start: 16px; } }",
+				// WordPress centers a column of this name, but not its heading.
+				"{$page}td.column-posts { text-align: start; }",
+				// WordPress keeps a button's text on one line, and a select or textarea as wide as its content. The select
+				// of a filter leaves room for its margin.
+				"@media (max-width: 782px) { {$page}.button { height: auto; padding-block: 8px; line-height: 1.5; white-space: normal; } {$page}:is(select, textarea) { max-width: 100%; } {$page}:is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }",
+			]
+		)
+	);
+}
+
+/**
+ * Print the opening of a tab: its heading, what it is for, and the help text, closed until it is wanted.
+ *
+ * @since 2.7.1
+ * @param string                                                                    $title Heading.
+ * @param array{summary: string, what: string, effect: string, performance: string} $help  Help text.
+ */
+function es_optimizer_render_tab_help( string $title, array $help ): void {
+	$labels = [
+		'what'        => __( 'What it does:', 'enginescript-site-optimizer' ),
+		'effect'      => __( 'Effect on your site:', 'enginescript-site-optimizer' ),
+		'performance' => __( 'Performance:', 'enginescript-site-optimizer' ),
+	];
+
+	printf( '<h2>%1$s</h2><p>%2$s</p>', esc_html( $title ), esc_html( $help['summary'] ) );
+	echo '<details class="es-optimizer-help"><summary>' . esc_html__( 'What it does, its effect on your site, and its performance', 'enginescript-site-optimizer' ) . '</summary><div class="description">';
+
+	foreach ( $labels as $part => $label ) {
+		printf( '<p><strong>%1$s</strong> %2$s</p>', esc_html( $label ), esc_html( $help[ $part ] ) );
+	}
+
+	echo '</div></details>';
+}
+
+/**
+ * Print the heading of a tab's list, which also names the list's table.
+ *
+ * @since 2.7.1
+ * @param string $title Heading.
+ */
+function es_optimizer_render_list_title( string $title ): void {
+	printf( '<h2 id="es-optimizer-list-title">%s</h2>', esc_html( $title ) );
+}
+
+/**
+ * Print the button above a list that repeats the one below it, as WordPress's own lists do.
+ *
+ * @since 2.7.1
+ * @param string $label Text of the button.
+ */
+function es_optimizer_render_top_button( string $label ): void {
+	echo '<p>';
+	submit_button( $label, 'primary', 'submit', false, [ 'id' => 'es-optimizer-submit-top' ] );
+	echo '</p>';
 }
 
 /**

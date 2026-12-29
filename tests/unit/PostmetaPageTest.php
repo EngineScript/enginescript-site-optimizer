@@ -466,6 +466,30 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'No meta keys to show. Scan the post type, or record a save.', $page );
 		$this->assertStringContainsString( 'All keys (0)', $page );
 		$this->assertStringContainsString( '<label for="es-optimizer-meta-select-all">', $page );
+		$this->assertStringContainsString( 'value="Show this post type"', $page );
+		$this->assertStringContainsString( '<h2>Post Meta</h2><p>See which meta keys', $page );
+		$this->assertStringContainsString( '<h2 id="es-optimizer-list-title">Meta Keys</h2>', $page );
+		$this->assertStringNotContainsString( '-top"', $page, 'An empty list has no button above it.' );
+	}
+
+	/**
+	 * Large numbers have a separator, as they have in the list.
+	 *
+	 * @return void
+	 */
+	public function test_large_numbers_have_a_separator(): void {
+		$keys = array_map( fn ( int $index ): array => $this->key_row( 'key_' . $index ), range( 1, 1284 ) );
+		$this->keep_scan( 'post', $keys );
+		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_META_BLOCKED_OPTION ] = array( 'post' => array_column( $keys, 'key' ) );
+		$scan = es_optimizer_meta_get_scan( 'post' );
+		$this->assertIsArray( $scan );
+		$scan['posts'] = 1284302;
+
+		$this->assertStringContainsString( ': 1,284,302 posts with 1,284 different meta keys', $this->capture( static fn () => es_optimizer_meta_render_scan_panel( 'post', 'Posts', $scan ) ) );
+
+		$page = $this->tab( array( 'es_post_type' => 'post' ) );
+		$this->assertStringContainsString( 'All keys (1,284)', $page );
+		$this->assertStringContainsString( 'Page 1 of 13 (1,284 keys).', $page );
 	}
 
 	/**
@@ -511,11 +535,16 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->assertSame( 3, substr_count( $page, '<td class="check-column"></td>' ), 'Their empty cells are data cells, not headers without a name.' );
 		$this->assertStringNotContainsString( 'class="check-column"></th>', $page );
 		$this->assertStringContainsString( 'name="es_optimizer_meta_action" value="block"', $page );
-		$this->assertStringContainsString( 'id="es-optimizer-confirm-active" type="checkbox" name="confirm_active" value="1"', $page );
+		$this->assertStringContainsString( '<input id="es-optimizer-confirm-active" type="checkbox" name="confirm_active" value="1" />', $page );
+		$this->assertStringContainsString( '<label for="es-optimizer-confirm-active">', $page );
+		$this->assertStringContainsString( '<input id="es-optimizer-confirm-active-top" type="checkbox" name="confirm_active" value="1" />', $page );
+		$this->assertStringContainsString( '<label for="es-optimizer-confirm-active-top">', $page );
+		$this->assert_button_above_and_below( 'name="confirm_active"', $page );
+		$this->assert_button_above_and_below( 'value="Block the selected keys on new posts"', $page );
 		$this->assertStringContainsString( 'All keys (6)', $page );
 		$this->assertStringContainsString( 'Written by the recorded saves (3)', $page );
 		$this->assertStringContainsString( 'Blocked (2)', $page );
-		$this->assertStringContainsString( 'The last recording saw writes to 2 posts.', $page );
+		$this->assertStringContainsString( '<p>The last recording saw writes to 2 posts.</p>', $page );
 		$this->assertStringContainsString( 'value="Clear the recorded results"', $page );
 		$this->assertStringContainsString( 'Page 1 of 1 (6 keys).', $page );
 	}
@@ -535,7 +564,7 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'value="beta"', $blocked );
 		$this->assertStringNotContainsString( '<code>alpha</code>', $blocked );
 		$this->assertStringNotContainsString( 'confirm_active', $blocked );
-		$this->assertStringContainsString( 'value="Let the selected keys be added to new posts again"', $blocked );
+		$this->assert_button_above_and_below( 'value="Let the selected keys be added to new posts again"', $blocked );
 		$this->assertStringContainsString( 'class="current" aria-current="page">Blocked (1)</a></li></ul>', $blocked );
 
 		$recorded = $this->tab( array( 'es_post_type' => 'product', 'view' => 'recorded' ) );
@@ -581,8 +610,8 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_META_RECORDING_OPTION ] = ( time() + 300 ) . '|1';
 
 		$own = $this->tab();
-		$this->assertStringContainsString( 'Recording the saves you make until ', $own );
-		$this->assertStringContainsString( '0 posts written so far.', $own );
+		$this->assertStringContainsString( '<p>Recording the saves you make until ', $own );
+		$this->assertStringContainsString( '0 posts written so far. In another browser tab, add a new post and save or publish it, then reload this page.</p>', $own );
 		$this->assertStringContainsString( 'value="Stop recording"', $own );
 
 		$GLOBALS['es_optimizer_test']['user_id'] = 2;

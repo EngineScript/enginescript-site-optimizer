@@ -482,13 +482,37 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( '<label for="es-optimizer-select-all">', $page );
 		$this->assertStringContainsString( '<label for="es-optimizer-option-0"><span class="screen-reader-text">', $page );
 		$this->assertStringContainsString( '<p><strong>What it does:</strong> ', $page );
+		$this->assertStringContainsString( '<h2>Autoloaded Options</h2><p>WordPress loads these options', $page );
+		$this->assertStringContainsString( '<h2 id="es-optimizer-list-title">Options</h2>', $page );
+		$this->assert_button_above_and_below( 'value="Stop loading the selected options on every page"', $page );
+		$this->assertStringContainsString( 'name="submit" id="es-optimizer-submit-top"', $page );
 		$this->assertStringNotContainsString( 'When you delete Site Optimizer', $page, 'No uninstall notice without changes.' );
 
 		$this->store_log( array( 'x' => array( 'previous' => 'on', 'time' => 1 ) ) );
 		$this->assertStringContainsString( 'When you delete Site Optimizer, it first loads every option it switched off', $this->capture( 'es_optimizer_settings_page' ) );
 
 		$this->database( array() );
-		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="5">No autoloaded options match.</td></tr>', $this->capture( 'es_optimizer_settings_page' ) );
+		$empty = $this->capture( 'es_optimizer_settings_page' );
+		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="5">No autoloaded options match.</td></tr>', $empty );
+		$this->assertStringNotContainsString( 'id="es-optimizer-submit-top"', $empty, 'An empty list has no button above it.' );
+	}
+
+	/**
+	 * Large numbers have a separator, as sizes have.
+	 *
+	 * @return void
+	 */
+	public function test_large_numbers_have_a_separator(): void {
+		$database      = $this->database( array( $this->row( 'plugin_cache', 'on' ) ) );
+		$database->var = 128430;
+		$database->row = array( 'option_count' => 128430, 'option_bytes' => 1500 );
+		$_GET          = array( 'page' => 'es-optimizer-settings', 'tab' => 'autoload', 'paged' => '1002' );
+
+		$page = $this->capture( 'es_optimizer_settings_page' );
+		$this->assertStringContainsString( '128,430 options are loaded on every page', $page );
+		$this->assertStringContainsString( 'Page 1,002 of 1,285 (128,430 options).', $page );
+		$this->assertStringContainsString( 'Switched off by Site Optimizer (1,284)', $this->capture( static fn () => es_optimizer_autoload_render_views( 'loaded', 1284 ) ) );
+		$this->assertSame( '1,002 of 1,284 recorded pages', es_optimizer_autoload_usage_label( 1002, 1284 ) );
 	}
 
 	/**
@@ -520,10 +544,12 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( '<code>&lt;b&gt;gone&lt;/b&gt;</code>', $page );
 		$this->assertStringContainsString( 'Deleted by other code', $page );
 		$this->assertSame( 4, substr_count( $page, 'name="option_names[]"' ) );
-		$this->assertStringContainsString( 'Load the selected options on every page again', $page );
+		$this->assert_button_above_and_below( 'value="Load the selected options on every page again"', $page );
 
 		$this->store_log( array() );
-		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="6">Site Optimizer has not switched off any option.</td></tr>', $this->capture( 'es_optimizer_settings_page' ) );
+		$empty = $this->capture( 'es_optimizer_settings_page' );
+		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="6">Site Optimizer has not switched off any option.</td></tr>', $empty );
+		$this->assertStringNotContainsString( 'id="es-optimizer-submit-top"', $empty, 'An empty list has no button above it.' );
 
 		$this->database( null );
 		$this->store_log( array( 'x' => array( 'previous' => 'on', 'time' => 1 ) ) );

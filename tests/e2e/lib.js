@@ -167,8 +167,39 @@ async function countVisible( elements ) {
 }
 
 /**
- * Check a list on a narrow screen: its rows show the first column alone, the button of a row opens the
- * other columns with their names, and the list is not wider than the screen.
+ * Check that a tab's help text is closed at first and opens with a click.
+ *
+ * @param {import('@playwright/test').Page} page   Page with a data tab.
+ * @param {string}                          engine Browser engine.
+ * @return {Promise<string>} Help text.
+ */
+async function tabHelp( page, engine ) {
+	const text = page.locator( '.es-optimizer-help .description' );
+	check( engine, 'the help is closed at first', ! await text.isVisible() );
+	await page.locator( '.es-optimizer-help summary' ).click();
+	const opened = await text.innerText();
+	check( engine, 'help explains what, effect, and performance', [ 'What it does:', 'Effect on your site:', 'Performance:' ].every( ( part ) => opened.includes( part ) ), opened );
+	return opened;
+}
+
+/**
+ * Change the window's width, and wait until the page's styles go by it: WebKit applies them with its next frame.
+ *
+ * @param {import('@playwright/test').Page} page  Page.
+ * @param {number}                          width Width in pixels.
+ */
+async function setWidth( page, width ) {
+	await page.setViewportSize( { width, height: 800 } );
+	await page.waitForFunction( ( wanted ) => globalThis.matchMedia( `(width: ${ wanted }px)` ).matches, width );
+	await page.evaluate( () => new Promise( ( resolve ) => {
+		requestAnimationFrame( () => requestAnimationFrame( resolve ) );
+	} ) );
+}
+
+/**
+ * Check a list on the narrowest screen that shows all its columns, where the first one keeps enough room,
+ * and on a phone: its rows show the first column alone, the button of a row opens the other columns with
+ * their names, and the page does not scroll sideways.
  *
  * @param {import('@playwright/test').Page} page   Page with a list that has rows.
  * @param {string}                          engine Browser engine.
@@ -177,7 +208,10 @@ async function countVisible( elements ) {
 async function narrowList( page, engine, label ) {
 	const size = page.viewportSize();
 	const headings = await page.locator( '.wp-list-table thead th' ).allInnerTexts();
-	await page.setViewportSize( { width: 320, height: 800 } );
+	await setWidth( page, 783 );
+	const widths = await page.locator( '.wp-list-table thead th' ).evaluateAll( ( nodes ) => nodes.map( ( node ) => Math.round( node.getBoundingClientRect().width ) ) );
+	check( engine, `${ label }: the first column has room beside all the others`, widths[ 0 ] >= 100, widths );
+	await setWidth( page, 320 );
 
 	const row = page.locator( '.wp-list-table tbody tr' ).first();
 	const cells = row.locator( 'td[data-colname]' );
@@ -191,8 +225,8 @@ async function narrowList( page, engine, label ) {
 		await countVisible( cells ) === headings.length - 1 && JSON.stringify( names ) === JSON.stringify( headings.slice( 1 ).map( ( heading ) => `"${ heading }"` ) ),
 		{ names, headings },
 	);
-	const overflow = await page.locator( '.wp-list-table' ).evaluate( ( table ) => Math.max( ...[ table, ...table.querySelectorAll( '*' ) ].map( ( node ) => node.getBoundingClientRect().right ) ) - document.documentElement.clientWidth );
-	check( engine, `${ label }: nothing in the list is outside the screen`, overflow <= 0, overflow );
+	const overflow = await page.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth );
+	check( engine, `${ label }: the page does not scroll sideways`, overflow <= 0, overflow );
 	await axe( page, engine, `${ label } on a narrow screen` );
 	await page.setViewportSize( size );
 }
@@ -283,4 +317,4 @@ async function runEngines( name, engines, run, after ) {
 	process.exit( state.failures === 0 ? 0 : 1 );
 }
 
-module.exports = { BASE, check, wp, php, submitForm, fillLogin, axe, narrowList, rowOf, browse, pluginLogLines, runEngines };
+module.exports = { BASE, check, wp, php, submitForm, fillLogin, axe, tabHelp, narrowList, rowOf, browse, pluginLogLines, runEngines };
