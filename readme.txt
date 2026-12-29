@@ -3,7 +3,7 @@ Contributors: enginescript
 Tags: optimization, performance, cleanup
 Requires at least: 7.0
 Tested up to: 7.2
-Stable tag: 2.7.0
+Stable tag: 2.7.1
 Requires PHP: 8.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -119,7 +119,7 @@ No. The option removes WordPress's generator output from the page head and from 
 
 == Changelog ==
 
-= Unreleased =
+= 2.7.1 - 2026-12-29 =
 * The Autoloaded Options, Post Meta, Used Coupons, and Users tabs open with a heading and one sentence that says what they are for. The long help text is closed until you open it, so the list is no longer far down the page.
 * The buttons for the selected rows are also above the list, not only below it, where a list of 500 coupons put them far away.
 * The columns of the lists are as wide as their content needs. Before, all were equally wide, and long names broke in the middle of words.
