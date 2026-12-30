@@ -455,7 +455,7 @@ function es_optimizer_meta_get_check_message( string $check, int $undone ): stri
 		'ok' => __( 'The home page, the newest post of this type, the dashboard, and the "Add New" screen still load.', 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of keys. */
 		'failed' => sprintf( _n( 'After the change, a page answered with a server error, so the change was undone: %d key can be added again.', 'After the change, a page answered with a server error, so the change was undone: %d keys can be added again.', $undone, 'enginescript-site-optimizer' ), $undone ),
-		'unchecked' => __( 'The site could not be checked after the change, because it did not answer a request from itself, or its certificate could not be verified. Add a new post of this type and save it to check it yourself.', 'enginescript-site-optimizer' ),
+		'unchecked' => __( 'The site could not be checked after the change, because it did not answer a request from itself, its certificate could not be verified, or a page only redirected, to another site or in a loop. Add a new post of this type and save it to check it yourself.', 'enginescript-site-optimizer' ),
 		default => '',
 	};
 }

@@ -413,7 +413,9 @@ if ( ! es_optimizer_users_available() ) {
 	$flagged = array_keys( es_optimizer_users_get_scan()['users'] ?? [] );
 	$mine    = array_values( array_intersect( $flagged, $people ) );
 	sort( $mine );
-	$check( 'users: exactly the two bots are flagged', [ $bot_disposable, $bot_link ] === $mine, $mine );
+	// Without Sensei LMS nothing tells its student and learner from the bots.
+	$bots = $sensei ? [ $bot_disposable, $bot_link ] : [ $bot_disposable, $bot_link, $student, $learner ];
+	$check( 'users: exactly the bots are flagged', $bots === $mine, $mine );
 	$check( 'users: an editor is never listed', ! in_array( $editor, $flagged, true ) );
 	$check( 'users: an author, a commenter, and a customer with an order are never listed', [] === array_intersect( [ $author, $commenter, $buyer ], $flagged ) );
 	$check( 'users: a user marked as real and a normal Gmail user are not listed', [] === array_intersect( [ $real, $normal ], $flagged ) );

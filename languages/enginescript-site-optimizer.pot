@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T10:30:33+00:00\n"
+"POT-Creation-Date: 2026-12-29T23:08:29+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -395,7 +395,7 @@ msgid "Show more details"
 msgstr ""
 
 #: includes/admin.php:744
-#: includes/autoload-page.php:579
+#: includes/autoload-page.php:595
 msgid "Autoloaded Options"
 msgstr ""
 
@@ -473,7 +473,7 @@ msgid "Unknown action."
 msgstr ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:353
+#: includes/autoload-page.php:369
 #, php-format
 msgid "%d locked option was left as it is: WordPress or this plugin reads it on every page."
 msgid_plural "%d locked options were left as they are: WordPress or this plugin reads them on every page."
@@ -481,7 +481,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:355
+#: includes/autoload-page.php:371
 #, php-format
 msgid "%d option was left as it is: installed code checks whether it is loaded on every page, so switching it off would change what that code does."
 msgid_plural "%d options were left as they are: installed code checks whether they are loaded on every page, so switching them off would change what that code does."
@@ -489,7 +489,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:357
+#: includes/autoload-page.php:373
 #, php-format
 msgid "%d option no longer exists."
 msgid_plural "%d options no longer exist."
@@ -497,7 +497,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:359
+#: includes/autoload-page.php:375
 #, php-format
 msgid "%d option was already not loaded on every page."
 msgid_plural "%d options were already not loaded on every page."
@@ -505,7 +505,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:361
+#: includes/autoload-page.php:377
 #, php-format
 msgid "%d option could not be changed; it was left as it was."
 msgid_plural "%d options could not be changed; they were left as they were."
@@ -513,7 +513,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of entries.
-#: includes/autoload-page.php:363
+#: includes/autoload-page.php:379
 #, php-format
 msgid "%d entry was not a valid option name or was over the limit of 100 options per change."
 msgid_plural "%d entries were not valid option names or were over the limit of 100 options per change."
@@ -521,7 +521,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:365
+#: includes/autoload-page.php:381
 #, php-format
 msgid "%d option was not switched off by Site Optimizer, so it was left as it is."
 msgid_plural "%d options were not switched off by Site Optimizer, so they were left as they are."
@@ -529,19 +529,19 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:367
+#: includes/autoload-page.php:383
 #, php-format
 msgid "%d option had already been changed or deleted by other code; it was taken off the list without a change."
 msgid_plural "%d options had already been changed or deleted by other code; they were taken off the list without a change."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:368
+#: includes/autoload-page.php:384
 msgid "The list of changes could not be saved. Reload the page to see the current state."
 msgstr ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:454
+#: includes/autoload-page.php:470
 #, php-format
 msgid "%d option is loaded on every page again, with the setting it had before."
 msgid_plural "%d options are loaded on every page again, with the settings they had before."
@@ -549,290 +549,290 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:456
+#: includes/autoload-page.php:472
 #, php-format
 msgid "%d option is no longer loaded on every page."
 msgid_plural "%d options are no longer loaded on every page."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:472
+#: includes/autoload-page.php:488
 #: includes/postmeta-page.php:412
 #: includes/users-page.php:384
 msgid "Nothing was selected, so nothing was changed."
 msgstr ""
 
-#: includes/autoload-page.php:503
+#: includes/autoload-page.php:519
 msgid "The home page and the dashboard still load."
 msgstr ""
 
 #. translators: %d: Number of options.
-#: includes/autoload-page.php:505
+#: includes/autoload-page.php:521
 #, php-format
 msgid "After the change, the home page or the dashboard answered with a server error, so the change was undone: %d option is loaded on every page again."
 msgid_plural "After the change, the home page or the dashboard answered with a server error, so the change was undone: %d options are loaded on every page again."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:506
-msgid "The site could not be checked after the change, because it did not answer a request from itself, or its certificate could not be verified. Open the home page and the dashboard to check them yourself."
+#: includes/autoload-page.php:522
+msgid "The site could not be checked after the change, because it did not answer a request from itself, its certificate could not be verified, or a page only redirected, to another site or in a loop. Open the home page and the dashboard to check them yourself."
 msgstr ""
 
-#: includes/autoload-page.php:520
+#: includes/autoload-page.php:536
 msgid "Recording started. Load the pages you want to measure, on the front end and in the dashboard. Pages served from a page cache do not run WordPress, so they are not counted."
 msgstr ""
 
-#: includes/autoload-page.php:521
+#: includes/autoload-page.php:537
 #: includes/postmeta-page.php:351
 msgid "Recording stopped. The results are kept until you clear them or start a new recording."
 msgstr ""
 
-#: includes/autoload-page.php:522
+#: includes/autoload-page.php:538
 #: includes/postmeta-page.php:352
 msgid "The recorded results were cleared."
 msgstr ""
 
-#: includes/autoload-page.php:523
+#: includes/autoload-page.php:539
 #: includes/postmeta-page.php:353
 msgid "The recording could not be changed. Reload the page to see the current state."
 msgstr ""
 
-#: includes/autoload-page.php:559
+#: includes/autoload-page.php:575
 msgid "WordPress loads these options from the database on every page. Stop loading the ones that most pages do not need."
 msgstr ""
 
-#: includes/autoload-page.php:560
+#: includes/autoload-page.php:576
 msgid "Lists the options that WordPress loads from the database on every page, largest first, and lets you stop loading the ones you select on every page. Only the option's autoload setting changes; its value stays in the database, and WordPress still reads it when code asks for it. WordPress does not record which plugin or theme created an option, so the \"Probably from\" column is an informed guess. To firm it up, search the installed code for the names on a page, or record which options pages actually read and which code reads them. The search also counts a name that code builds from a prefix, and locks an option that code checks against the autoloaded options. The recording starts when Site Optimizer loads, so reads made while plugins earlier in the alphabet load are not counted."
 msgstr ""
 
-#: includes/autoload-page.php:561
+#: includes/autoload-page.php:577
 msgid "Code that needs a switched-off option still gets it, so a site rarely breaks; after each change the plugin loads your home page and the dashboard, and undoes the change at once if either answers with a server error. The best candidates are large options that no recorded page reads, or that no installed plugin or theme contains: those were usually left behind by a removed plugin. A plugin can switch an option back on when it saves it, and the second list shows when that has happened. Options that WordPress and this plugin need are locked. If a site still breaks, WP-CLI can undo every change, even with all plugins skipped: see the plugin's FAQ."
 msgstr ""
 
-#: includes/autoload-page.php:562
+#: includes/autoload-page.php:578
 msgid "Every page loads all of these options in one query, and with a persistent object cache, such as Redis, they are kept together in one cache entry, which a very large total can push past the cache server's size limit. A smaller total makes that load faster and lighter on memory. Each option you switch off that a page still needs costs that page one extra small query when no persistent object cache is in use. Recording adds a little work to each page while it runs, and the code search reads many files once, when you ask for it."
 msgstr ""
 
-#: includes/autoload-page.php:581
+#: includes/autoload-page.php:597
 msgid "Options"
 msgstr ""
 
-#: includes/autoload-page.php:634
+#: includes/autoload-page.php:650
 msgid "When you delete Site Optimizer, it first loads every option it switched off on every page again, with the setting each one had before. Deactivating the plugin changes nothing."
 msgstr ""
 
-#: includes/autoload-page.php:648
+#: includes/autoload-page.php:664
 msgid "Loaded on every page"
 msgstr ""
 
 #. translators: %s: Number of options switched off by the plugin.
-#: includes/autoload-page.php:650
+#: includes/autoload-page.php:666
 #, php-format
 msgid "Switched off by Site Optimizer (%s)"
 msgstr ""
 
-#: includes/autoload-page.php:654
+#: includes/autoload-page.php:670
 msgid "Autoloaded option lists"
 msgstr ""
 
-#: includes/autoload-page.php:695
+#: includes/autoload-page.php:711
 msgid "A persistent object cache is in use."
 msgstr ""
 
-#: includes/autoload-page.php:696
+#: includes/autoload-page.php:712
 msgid "No persistent object cache is in use."
 msgstr ""
 
 #. translators: 1: Number of options, 2: Total size such as "412 KB", 3: Site Health's limit such as "781 KB".
-#: includes/autoload-page.php:703
+#: includes/autoload-page.php:719
 #, php-format
 msgid "%1$s option is loaded on every page, %2$s in total. WordPress's Site Health check warns above %3$s."
 msgid_plural "%1$s options are loaded on every page, %2$s in total. WordPress's Site Health check warns above %3$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:740
+#: includes/autoload-page.php:756
 msgid "Select all options on this page"
 msgstr ""
 
 #. translators: %s: Option name.
-#: includes/autoload-page.php:764
+#: includes/autoload-page.php:780
 #, php-format
 msgid "Select %s"
 msgstr ""
 
-#: includes/autoload-page.php:821
+#: includes/autoload-page.php:837
 msgid "Stop loading the selected options on every page"
 msgstr ""
 
-#: includes/autoload-page.php:825
+#: includes/autoload-page.php:841
 msgid "No autoloaded options match."
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages, 3: Number of matching options.
-#: includes/autoload-page.php:841
+#: includes/autoload-page.php:857
 #, php-format
 msgid "Page %1$s of %2$s (%3$s options)."
 msgstr ""
 
-#: includes/autoload-page.php:863
-#: includes/autoload-page.php:1156
+#: includes/autoload-page.php:879
+#: includes/autoload-page.php:1172
 msgid "Option"
 msgstr ""
 
-#: includes/autoload-page.php:864
-#: includes/autoload-page.php:1157
+#: includes/autoload-page.php:880
+#: includes/autoload-page.php:1173
 #: includes/postmeta-page.php:916
 msgid "Size"
 msgstr ""
 
-#: includes/autoload-page.php:865
+#: includes/autoload-page.php:881
 msgid "Autoload setting"
 msgstr ""
 
-#: includes/autoload-page.php:869
+#: includes/autoload-page.php:885
 msgid "Read on"
 msgstr ""
 
-#: includes/autoload-page.php:872
+#: includes/autoload-page.php:888
 #: includes/postmeta-page.php:917
 msgid "Probably from"
 msgstr ""
 
-#: includes/autoload-page.php:910
+#: includes/autoload-page.php:926
 msgid "(locked)"
 msgstr ""
 
-#: includes/autoload-page.php:911
+#: includes/autoload-page.php:927
 msgid "(locked: installed code checks whether it is loaded on every page)"
 msgstr ""
 
-#: includes/autoload-page.php:942
+#: includes/autoload-page.php:958
 msgid "No recorded page"
 msgstr ""
 
 #. translators: 1: Pages that read the option, 2: Pages recorded.
-#: includes/autoload-page.php:946
+#: includes/autoload-page.php:962
 #, php-format
 msgid "%1$s of %2$s recorded page"
 msgid_plural "%1$s of %2$s recorded pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:961
+#: includes/autoload-page.php:977
 msgid "Search option names"
 msgstr ""
 
-#: includes/autoload-page.php:963
+#: includes/autoload-page.php:979
 #: includes/postmeta-page.php:874
 msgid "Search"
 msgstr ""
 
-#: includes/autoload-page.php:985
+#: includes/autoload-page.php:1001
 msgid "Search installed plugins and themes for the options on this page"
 msgstr ""
 
-#: includes/autoload-page.php:986
+#: includes/autoload-page.php:1002
 msgid "Reads their PHP files to find which one uses each option name, for up to 20 seconds. Results are kept for a day."
 msgstr ""
 
-#: includes/autoload-page.php:1003
+#: includes/autoload-page.php:1019
 msgid "Another code search is running. Search again when it has finished; it takes at most 20 seconds."
 msgstr ""
 
-#: includes/autoload-page.php:1012
+#: includes/autoload-page.php:1028
 msgid "The installed plugins and themes were searched for the options on this page."
 msgstr ""
 
-#: includes/autoload-page.php:1013
+#: includes/autoload-page.php:1029
 msgid "The search stopped after 20 seconds; the options it found are marked. Search again to continue with the rest."
 msgstr ""
 
 #. translators: 1: Time the recording ends, 2: Pages recorded so far.
-#: includes/autoload-page.php:1035
+#: includes/autoload-page.php:1051
 #, php-format
 msgid "Recording which options pages read until %1$s: %2$s page so far."
 msgid_plural "Recording which options pages read until %1$s: %2$s pages so far."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:1041
+#: includes/autoload-page.php:1057
 #: includes/postmeta-page.php:645
 msgid "Stop recording"
 msgstr ""
 
-#: includes/autoload-page.php:1047
+#: includes/autoload-page.php:1063
 msgid "Record which options pages read, and which plugin or theme reads each one: while recording, every page you load on the front end or in the dashboard is noted, and a page someone else loads at most once every 5 seconds, at a small cost per page."
 msgstr ""
 
-#: includes/autoload-page.php:1048
+#: includes/autoload-page.php:1064
 msgid "Record for 10 minutes"
 msgstr ""
 
-#: includes/autoload-page.php:1049
+#: includes/autoload-page.php:1065
 msgid "Record for 1 hour"
 msgstr ""
 
-#: includes/autoload-page.php:1052
+#: includes/autoload-page.php:1068
 #: includes/postmeta-page.php:657
 msgid "Clear the recorded results"
 msgstr ""
 
-#: includes/autoload-page.php:1117
+#: includes/autoload-page.php:1133
 #: includes/coupons-page.php:1116
 #: includes/postmeta-page.php:1044
 #: includes/users-page.php:868
 msgid "Previous page"
 msgstr ""
 
-#: includes/autoload-page.php:1121
+#: includes/autoload-page.php:1137
 #: includes/coupons-page.php:1120
 #: includes/postmeta-page.php:1048
 #: includes/users-page.php:872
 msgid "Next page"
 msgstr ""
 
-#: includes/autoload-page.php:1134
+#: includes/autoload-page.php:1150
 msgid "Not loaded on every page"
 msgstr ""
 
-#: includes/autoload-page.php:1135
+#: includes/autoload-page.php:1151
 msgid "Loaded on every page again by other code"
 msgstr ""
 
-#: includes/autoload-page.php:1136
+#: includes/autoload-page.php:1152
 msgid "Deleted by other code"
 msgstr ""
 
-#: includes/autoload-page.php:1137
+#: includes/autoload-page.php:1153
 msgid "Setting changed by other code"
 msgstr ""
 
-#: includes/autoload-page.php:1150
+#: includes/autoload-page.php:1166
 msgid "The current settings of these options could not be read. Reload the page to try again."
 msgstr ""
 
-#: includes/autoload-page.php:1158
+#: includes/autoload-page.php:1174
 msgid "Setting before"
 msgstr ""
 
-#: includes/autoload-page.php:1159
+#: includes/autoload-page.php:1175
 msgid "Now"
 msgstr ""
 
-#: includes/autoload-page.php:1160
+#: includes/autoload-page.php:1176
 msgid "Switched off"
 msgstr ""
 
-#: includes/autoload-page.php:1162
+#: includes/autoload-page.php:1178
 msgid "Load the selected options on every page again"
 msgstr ""
 
-#: includes/autoload-page.php:1166
+#: includes/autoload-page.php:1182
 msgid "Site Optimizer has not switched off any option."
 msgstr ""
 
-#: includes/autoload-page.php:1210
+#: includes/autoload-page.php:1226
 msgid "Site Optimizer has stopped some options from loading on every page. Deleting the plugin loads them on every page again, with the settings they had before. Deactivating it changes nothing."
 msgstr ""
 
@@ -1544,7 +1544,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: includes/postmeta-page.php:458
-msgid "The site could not be checked after the change, because it did not answer a request from itself, or its certificate could not be verified. Add a new post of this type and save it to check it yourself."
+msgid "The site could not be checked after the change, because it did not answer a request from itself, its certificate could not be verified, or a page only redirected, to another site or in a loop. Add a new post of this type and save it to check it yourself."
 msgstr ""
 
 #: includes/postmeta-page.php:495
