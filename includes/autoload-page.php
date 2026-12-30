@@ -162,6 +162,17 @@ function es_optimizer_autoload_is_own_url( string $url ): bool {
 }
 
 /**
+ * Check whether a response is a redirect.
+ *
+ * @since 2.7.1
+ * @param array<array-key, mixed> $response Response of wp_remote_get().
+ * @return bool Whether it is.
+ */
+function es_optimizer_autoload_is_redirect( array $response ): bool {
+	return in_array( (int) wp_remote_retrieve_response_code( $response ), [ 301, 302, 303, 307, 308 ], true );
+}
+
+/**
  * Get the address on this site that a response redirects to.
  *
  * @since 2.7.1
@@ -171,7 +182,7 @@ function es_optimizer_autoload_is_own_url( string $url ): bool {
  * @return string Address, or an empty string when the response is no redirect or leads to another site.
  */
 function es_optimizer_autoload_own_redirect( array|WP_Error $response, string $url ): string {
-	if ( is_wp_error( $response ) || ! in_array( (int) wp_remote_retrieve_response_code( $response ), [ 301, 302, 303, 307, 308 ], true ) ) {
+	if ( is_wp_error( $response ) || ! es_optimizer_autoload_is_redirect( $response ) ) {
 		return '';
 	}
 
@@ -208,7 +219,8 @@ function es_optimizer_autoload_request_page( string $url, array $args, int $redi
  * The login cookies must reach only this site. A request that carries them therefore verifies the
  * site's certificate, unless the https_local_ssl_verify filter turns that off, and follows no
  * redirect: WordPress would send them on to wherever it points. A dashboard that redirects has loaded.
- * Front-end requests follow only redirects that stay on this site.
+ * Front-end requests follow only redirects that stay on this site. When such a request still ends at a
+ * redirect, to another site or in a loop, no page was seen, so nothing can be said about it.
  *
  * @since 2.5.0
  * @param array<int, string> $front  Front-end addresses, requested without cookies and past the page cache.
@@ -252,6 +264,10 @@ function es_optimizer_autoload_check_pages( array $front, array $admin ): string
 
 		if ( (int) wp_remote_retrieve_response_code( $response ) >= 500 ) {
 			return 'failed';
+		}
+
+		if ( $redirects > 0 && es_optimizer_autoload_is_redirect( $response ) ) {
+			$status = 'unchecked';
 		}
 	}
 
@@ -503,7 +519,7 @@ function es_optimizer_autoload_get_check_message( string $check, int $undone ): 
 		'ok' => __( 'The home page and the dashboard still load.', 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of options. */
 		'failed' => sprintf( _n( 'After the change, the home page or the dashboard answered with a server error, so the change was undone: %d option is loaded on every page again.', 'After the change, the home page or the dashboard answered with a server error, so the change was undone: %d options are loaded on every page again.', $undone, 'enginescript-site-optimizer' ), $undone ),
-		'unchecked' => __( 'The site could not be checked after the change, because it did not answer a request from itself, or its certificate could not be verified. Open the home page and the dashboard to check them yourself.', 'enginescript-site-optimizer' ),
+		'unchecked' => __( 'The site could not be checked after the change, because it did not answer a request from itself, its certificate could not be verified, or a page only redirected, to another site or in a loop. Open the home page and the dashboard to check them yourself.', 'enginescript-site-optimizer' ),
 		default => '',
 	};
 }

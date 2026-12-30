@@ -126,7 +126,7 @@ No. The option removes WordPress's generator output from the page head and from 
 * The button of the filters on the Used Coupons and Users tabs is called "Filter", and the one beside the post types "Show this post type". Before, each was called "Show".
 * The usage recording on the Autoloaded Options tab keeps only options that WordPress loads on every page, and page loads by other people at most once every 5 seconds, so visitors cannot slow the site down while it runs. Your own page loads are all counted.
 * Only one code search runs at a time, on a network across all its sites. A second one says that another search is running.
-* The site check after a change requests only pages of the site itself: it leaves out a post whose address is on another site, and does not follow a redirect to one.
+* The site check after a change requests only pages of the site itself: it leaves out a post whose address is on another site, and does not follow a redirect to one. When the home page or a post only redirects, to another site or in a loop, the tab says that the site could not be checked.
 * The Used Coupons tab looks up only the three users it names for a used coupon, not everyone who used it.
 * The user scan no longer reads the text of profiles, only whether it contains a link, so very long texts cannot use up its memory.
 * The mail-domain check stops after about 15 seconds and keeps every answer it has, also when a mail domain's name server does not answer; such a domain is tried last the next time.

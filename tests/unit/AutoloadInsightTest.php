@@ -270,6 +270,22 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * A request that ends while the plugins load counts as a visitor's: WordPress cannot tell yet whose it is.
+	 *
+	 * @return void
+	 */
+	public function test_a_request_that_ends_early_asks_for_no_user(): void {
+		$GLOBALS['es_optimizer_test']['alloptions']   = array( 'seen' => 1 );
+		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options' );
+		$GLOBALS['es_optimizer_test']['not_done']     = array( 'plugins_loaded' );
+		es_optimizer_autoload_record_read( false, 'seen' );
+
+		es_optimizer_autoload_save_reads();
+		es_optimizer_autoload_save_reads();
+		$this->assertSame( 1, es_optimizer_autoload_get_usage()['pages'], 'Only one counts within the wait, as for a visitor.' );
+	}
+
+	/**
 	 * One code search runs at a time; a database without locks does not stop the search.
 	 *
 	 * @return void
@@ -324,6 +340,17 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * A redirect is one of the five statuses that send a browser to another address.
+	 *
+	 * @return void
+	 */
+	public function test_five_statuses_are_redirects(): void {
+		$redirects = array_filter( range( 200, 599 ), static fn ( int $status ): bool => es_optimizer_autoload_is_redirect( array( 'response' => array( 'code' => $status ) ) ) );
+
+		$this->assertSame( array( 301, 302, 303, 307, 308 ), array_values( $redirects ) );
+	}
+
+	/**
 	 * The site check follows redirects of front-end pages on the site itself, at most three, and none elsewhere.
 	 *
 	 * @return void
@@ -339,15 +366,16 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 		$is_home = static fn ( string $url ): bool => str_contains( $url, 'es-optimizer-check' );
 
 		$this->assertSame( array( 'failed', array( 'https://site.example/en/' ) ), $front( static fn ( string $url ): string|int => $is_home( $url ) ? '/en/' : 500 ) );
-		$this->assertSame( array( 'ok', array() ), $front( static fn (): string => 'http://169.254.169.254/latest/' ), 'A redirect to another address is not followed.' );
-		$this->assertSame( array( 'ok', array_fill( 0, 3, 'https://site.example/loop' ) ), $front( static fn (): string => '/loop' ) );
+		$this->assertSame( array( 'ok', array( 'https://site.example/en/' ) ), $front( static fn ( string $url ): string|int => $is_home( $url ) ? '/en/' : 200 ) );
+		$this->assertSame( array( 'unchecked', array() ), $front( static fn (): string => 'http://169.254.169.254/latest/' ), 'A redirect to another address is not followed, so no page was seen.' );
+		$this->assertSame( array( 'unchecked', array_fill( 0, 3, 'https://site.example/loop' ) ), $front( static fn (): string => '/loop' ), 'A loop shows no page either.' );
 
 		foreach ( $GLOBALS['es_optimizer_test']['requests'] as $request ) {
 			$this->assertSame( 0, $request[1]['redirection'], 'WordPress itself follows nothing.' );
 		}
 
 		$GLOBALS['es_optimizer_test']['requests'] = array();
-		es_optimizer_autoload_check_pages( array(), array( 'https://site.example/wp-admin/' ) );
+		$this->assertSame( 'ok', es_optimizer_autoload_check_pages( array(), array( 'https://site.example/wp-admin/' ) ), 'A dashboard that redirects has loaded.' );
 		$this->assertCount( 1, $GLOBALS['es_optimizer_test']['requests'], 'A request with login cookies follows no redirect at all.' );
 	}
 

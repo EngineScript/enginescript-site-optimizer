@@ -760,12 +760,14 @@ function es_optimizer_autoload_reader_from_file( string $file, array $roots ): ?
  *
  * Adding one rewrites the whole result. An administrator's own page loads always count; those of
  * other people count at most once every few seconds, so visitors cannot turn each request into that work.
+ * A request that ends while the plugins still load, such as one that a firewall plugin answers, counts
+ * as another person's: WordPress has not loaded its user functions yet, and asking for them is a fatal error.
  *
  * @since 2.7.1
  * @return bool Whether it may.
  */
 function es_optimizer_autoload_may_save_reads(): bool {
-	if ( current_user_can( 'manage_options' ) ) {
+	if ( did_action( 'plugins_loaded' ) > 0 && current_user_can( 'manage_options' ) ) {
 		return true;
 	}
 
