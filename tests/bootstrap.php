@@ -634,6 +634,18 @@ if ( ! function_exists( 'doing_action' ) ) {
 	}
 }
 
+if ( ! function_exists( 'did_action' ) ) {
+	/**
+	 * Count how often an action has run. A test names the actions that have not run yet.
+	 *
+	 * @param string $hook_name Hook name.
+	 * @return int
+	 */
+	function did_action( string $hook_name ): int {
+		return in_array( $hook_name, $GLOBALS['es_optimizer_test']['not_done'] ?? array(), true ) ? 0 : 1;
+	}
+}
+
 if ( ! function_exists( 'wp_validate_boolean' ) ) {
 	/**
 	 * Read a value as a boolean the way WordPress does.
