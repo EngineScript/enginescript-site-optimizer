@@ -656,8 +656,6 @@ class DisposableDomainTests(unittest.TestCase):
         self.assertEqual(disposable.TARGET.read_bytes(), ("\n".join(candidate) + "\n").encode())
         written = summary_file.read_text(encoding="utf-8")
         self.assertIn("1200 domains: 1 added and 1 removed", written)
-        self.assertIn("**Added:** `new.example`", written)
-        self.assertIn("**Removed:** `old0.example`", written)
         self.assertIn("CC0", written)
 
     def test_a_refused_list_leaves_the_shipped_one_alone(self) -> None:
@@ -668,9 +666,11 @@ class DisposableDomainTests(unittest.TestCase):
         self.assertIn("::error::The disposable-domain list was refused", output)
         self.assertEqual(disposable.TARGET.read_bytes(), before)
 
-    def test_long_changes_are_cut_short_in_the_summary(self) -> None:
-        text = disposable.summary([f"n{n}.example" for n in range(1300)], [])
-        self.assertIn("and 1250 more", text)
+    def test_the_summary_gives_the_totals_and_names_no_changed_domain(self) -> None:
+        candidate = [*self.current[100:], *(f"new{n}.example" for n in range(300))]
+        text = disposable.summary(candidate, self.current)
+        self.assertIn("1400 domains: 300 added and 100 removed", text)
+        self.assertNotIn(".example", text)
 
 
 if __name__ == "__main__":
