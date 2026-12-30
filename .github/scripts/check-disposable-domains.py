@@ -21,8 +21,6 @@ SOURCE_URL = (
 MINIMUM_DOMAINS = 1000
 # A new list may be at most this much shorter than the shipped one.
 MINIMUM_KEPT_SHARE = 0.9
-# Domains named in the pull request for each of "added" and "removed".
-SHOWN_DOMAINS = 50
 DOMAIN_PATTERN = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$")
 PROVIDERS_FUNCTION = re.compile(
     r"function es_optimizer_users_common_providers\(\): array \{\s*return \[(?P<body>.*?)\];",
@@ -98,27 +96,21 @@ def check(candidate: list[str], current: list[str], providers: set[str]) -> None
 
 
 def summary(candidate: list[str], current: list[str]) -> str:
-    """Describe the change for the pull request."""
-    added = sorted(set(candidate) - set(current))
-    removed = sorted(set(current) - set(candidate))
+    """Describe the change for the pull request; the domains themselves are in its diff."""
+    added = len(set(candidate) - set(current))
+    removed = len(set(current) - set(candidate))
     refused = (
         f"The check refused any line that is not a domain name, a list under {MINIMUM_DOMAINS} domains "
         f"or more than {round((1 - MINIMUM_KEPT_SHARE) * 100)}% shorter than the shipped one, and any "
         "common mail provider from `es_optimizer_users_common_providers()` or domain one belongs to, such as `co.uk`."
     )
     lines = [
-        f"The list now has {len(candidate)} domains: {len(added)} added and {len(removed)} removed.",
+        f"The list now has {len(candidate)} domains: {added} added and {removed} removed.",
         "",
         f"Source: <{SOURCE_URL}>, dedicated to the public domain (CC0 1.0).",
         "",
         refused,
     ]
-    for title, domains in (("Added", added), ("Removed", removed)):
-        if domains:
-            shown = ", ".join(f"`{domain}`" for domain in domains[:SHOWN_DOMAINS])
-            extra = len(domains) - SHOWN_DOMAINS
-            more = f" and {extra} more" if extra > 0 else ""
-            lines += ["", f"**{title}:** {shown}{more}"]
     return "\n".join(lines) + "\n"
 
 

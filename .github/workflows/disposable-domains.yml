@@ -87,8 +87,8 @@ jobs:
             echo
             cat "$RUNNER_TEMP/disposable-summary.md"
             echo
-            echo "Before merging, look over the added domains: a common mail provider among them would"
-            echo "flag every user of that provider. Repository-token-created PRs may not trigger checks;"
+            echo "Before merging, look over the added domains under \"Files changed\": a common mail provider"
+            echo "among them would flag every user of that provider. Repository-token-created PRs may not trigger checks;"
             echo "a maintainer must explicitly arrange validation."
             echo
             echo "---"
