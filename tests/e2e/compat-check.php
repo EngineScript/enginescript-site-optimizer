@@ -226,12 +226,23 @@ $before = $rows();
 $check( 'left behind: the file has every value', str_ends_with( $sql, "\n-- Complete: 2307 values.\n" ), substr( $sql, -60 ) );
 es_optimizer_leftovers_save_record( ES_SITE_OPTIMIZER_META_EXPORT_TRANSIENT, 'post', $digests );
 $check( 'left behind: the values are in the object cache', 4 === count( get_post_meta( $post, 'es_l_key' ) ) );
+// One value changes in each of the ways it can: none of the keys is deleted.
+$first = (int) $wpdb->get_var( "SELECT MIN(meta_id) FROM {$wpdb->postmeta} WHERE meta_key = 'es_l_many'" );
+$wpdb->update( $wpdb->postmeta, [ 'meta_value' => 'newer' ], [ 'meta_id' => $first ] );
+$newer   = $rows();
+$refused = es_optimizer_meta_delete_leftovers( 'post', $keys );
+$check( 'left behind: a value that changed since holds back every key', [] === $refused['changed'] && [ 'changed_since' => 1, 'held_back' => 2 ] === $refused['skipped'] && $newer === $rows(), $refused );
+$check( 'left behind: the file does not put the old value beside the newer one', '' === $import( $sql ) && $newer === $rows() );
+$wpdb->update( $wpdb->postmeta, [ 'meta_value' => 'v1' ], [ 'meta_id' => $first ] );
+$check( 'left behind: the values are the downloaded ones again', $before === $rows() );
+$check( 'left behind: none is deleted when the time is over', [ 'out_of_time' => 3 ] === es_optimizer_meta_delete_leftovers( 'post', $keys, 0.0 )['skipped'] && $before === $rows() );
 $deleted = es_optimizer_meta_delete_leftovers( 'post', $keys );
 $check( 'left behind: every value of the keys is deleted', $keys === $deleted['changed'] && 2307 === $deleted['values'] && [] === $deleted['skipped'], $deleted );
 $check( 'left behind: the object cache has none of them', [] === get_post_meta( $post, 'es_l_key' ) );
 $check( 'left behind: other keys and other post types are not touched', 4 === count( $rows() ) && [] === array_diff( $rows(), $before ), $rows() );
 $error = $import( $sql );
 $check( 'left behind: the SQL file puts back every meta value', '' === $error && $before === $rows(), $error );
+$check( 'left behind: a second import of the file adds nothing', '' === $import( $sql ) && $before === $rows() );
 $check( 'left behind: a restored value reads as before', get_post_meta( $post, 'es_l_key', true ) === $hard && [ 'a' => $hard ] === get_post_meta( $post, 'es_l_key' )[1] );
 foreach ( [ $post, $page ] as $id ) {
 	wp_delete_post( $id, true );

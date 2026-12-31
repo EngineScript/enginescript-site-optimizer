@@ -197,7 +197,8 @@ found in no plugin, no theme, and not in WordPress. Select the ones to delete.
 The next page shows their values, and for a meta key also where else its name
 is stored. Download the values as an SQL file, confirm that you saved it, and
 delete them. Nothing is deleted that you did not download first, or whose
-value has changed since.
+value has changed since. If one of the selected meta keys has changed, none of
+them is deleted, so the file always holds exactly what was deleted.
 
 The search reads PHP files. It cannot see a name that only the settings of a
 page builder, a script, or another system that reads the database uses, and it
@@ -210,13 +211,13 @@ look at the values before you delete them, and make a backup of the database.
 
 Import the SQL file you downloaded into the database of the same site, for
 example with `wp db import <file>`, and then run `wp cache flush`. An option
-that exists again by then keeps its current value. Import a post meta file
-only once, because a second import adds each value a second time. After
-options are deleted, the plugin loads the home page and the dashboard, and
-puts the options back at once if either answers with a server error. After
-meta values are deleted, it loads the home page, the newest post of the type,
-the dashboard, and the "Add New" screen, and tells you to import the file if
-one fails.
+that exists again by then keeps its current value. Post meta values that are
+still there, or were already put back, are left as they are too, so importing
+a file twice does no harm. After options are deleted, the plugin loads the
+home page and the dashboard, and puts the options back at once if either
+answers with a server error. After meta values are deleted, it loads the home
+page, the newest post of the type, the dashboard, and the "Add New" screen,
+and tells you to import the file if one fails.
 
 ## Development
 

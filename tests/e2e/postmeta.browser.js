@@ -327,19 +327,29 @@ async function leftBehind( { e, page } ) {
 	await axe( page, e, 'Before values are deleted' );
 	await narrowList( page, e, 'keys about to be deleted' );
 
-	const sql = await downloadBeforeDeletion( page, e, 'values', same );
+	// A value that changes after the download holds back every key: the file would not match what is deleted.
+	const old = await downloadBeforeDeletion( page, e, 'values', same );
 	php( `update_post_meta(${ made[ 0 ] }, 'es_e2e_gone_note', 'changed since'); echo wp_json_encode(true);` );
-	const deleted = await confirmDeletion( page );
-	check( e, 'left behind: deleted, and the site checked', deleted.includes( '3 meta keys were deleted from the posts of this type. Values deleted: 5.' ) && deleted.includes( 'the "Add New" screen still load.' ), deleted );
-	check( e, 'left behind: a value that changed after the download is kept', deleted.includes( '1 key was not deleted: its values have changed since you downloaded them.' ), deleted );
-	const after = metaLines( made );
-	check( e, 'left behind: the values are gone, and those of another post type are not', linesOf( after, 'es_e2e_gone_badge' ).join() === `${ made[ 3 ] }|es_e2e_gone_badge|on a post, not a product` && linesOf( after, HOSTILE ).length === 0 && linesOf( after, 'es_e2e_gone_note' ).join() === `${ made[ 0 ] }|es_e2e_gone_note|changed since`, after );
-	check( e, 'left behind: every other meta row is as it was', before.filter( ( line ) => ! keys.includes( line.split( '|' )[ 1 ] ) ).join() === after.filter( ( line ) => ! keys.includes( line.split( '|' )[ 1 ] ) ).join() );
-	check( e, 'left behind: the list was scanned again', ( await rowOf( page, 'es_e2e_gone_badge' ).count() ) === 0 && ( await rowOf( page, 'es_e2e_gone_note' ).count() ) === 1 );
+	const newer = metaLines( made );
+	const refused = await confirmDeletion( page );
+	check( e, 'left behind: a value that changed after the download holds back every key', refused.includes( '1 key was not deleted: its values have changed since you downloaded them.' ) && refused.includes( '3 other keys were not deleted either' ) && JSON.stringify( metaLines( made ) ) === JSON.stringify( newer ), refused );
+	check( e, 'left behind: importing the old file leaves the newer value alone and adds nothing', importSql( old ) === true && JSON.stringify( metaLines( made ) ) === JSON.stringify( newer ), metaLines( made ).filter( ( line ) => ! newer.includes( line ) ) );
 
-	php( `delete_post_meta(${ made[ 0 ] }, 'es_e2e_gone_note'); echo wp_json_encode(true);` );
+	await tickKeys( page, keys );
+	await submitForm( page, page.locator( '#es-optimizer-submit-top' ) );
+	const again = await page.locator( '#wpbody-content .wrap' ).innerText();
+	check( e, 'left behind: the page asks for a new download', again.includes( 'Delete 4 meta keys from Products?' ) && ! again.includes( 'You downloaded these values on ' ), again.slice( 0, 300 ) );
+	const sql = await downloadBeforeDeletion( page, e, 'values again', () => JSON.stringify( metaLines( made ) ) === JSON.stringify( newer ) );
+	const deleted = await confirmDeletion( page );
+	check( e, 'left behind: deleted, and the site checked', deleted.includes( '4 meta keys were deleted from the posts of this type. Values deleted: 6.' ) && deleted.includes( 'the "Add New" screen still load.' ), deleted );
+	const after = metaLines( made );
+	check( e, 'left behind: the values are gone, and those of another post type are not', linesOf( after, 'es_e2e_gone_badge' ).join() === `${ made[ 3 ] }|es_e2e_gone_badge|on a post, not a product` && linesOf( after, HOSTILE ).length === 0 && linesOf( after, 'es_e2e_gone_note' ).length === 0, after );
+	check( e, 'left behind: every other meta row is as it was', before.filter( ( line ) => ! keys.includes( line.split( '|' )[ 1 ] ) ).join() === after.filter( ( line ) => ! keys.includes( line.split( '|' )[ 1 ] ) ).join() );
+	check( e, 'left behind: the list was scanned again', ( await rowOf( page, 'es_e2e_gone_badge' ).count() ) === 0 && ( await rowOf( page, 'es_e2e_gone_note' ).count() ) === 0 );
+
 	check( e, 'left behind: the file can be imported', importSql( sql ) === true );
-	check( e, 'left behind: the import puts back every value', same(), metaLines( made ).filter( ( line ) => ! before.includes( line ) ) );
+	check( e, 'left behind: the import puts back every value', JSON.stringify( metaLines( made ) ) === JSON.stringify( newer ), metaLines( made ).filter( ( line ) => ! newer.includes( line ) ) );
+	check( e, 'left behind: a second import adds nothing', importSql( sql ) === true && JSON.stringify( metaLines( made ) ) === JSON.stringify( newer ), metaLines( made ) );
 }
 
 // 13. After a deletion that breaks a page, the notice names the file, and importing it repairs the page.

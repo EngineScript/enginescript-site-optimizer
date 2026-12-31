@@ -21,14 +21,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 const ES_SITE_OPTIMIZER_META_EXPORT_TRANSIENT = 'es_optimizer_meta_export';
 
 /**
- * Rows read or deleted by one query.
+ * Values read or deleted by one query.
  *
  * @since 2.8.0
  */
 const ES_SITE_OPTIMIZER_META_BATCH_ROWS = 1000;
 
 /**
- * Seconds after which no further key is deleted by the same request, and after which the database is no longer searched for names.
+ * Rows whose IDs and sizes are listed by one query.
+ *
+ * The database goes through all the values of a key for each list, however short the list is.
+ *
+ * @since 2.8.0
+ */
+const ES_SITE_OPTIMIZER_META_LIST_ROWS = 20000;
+
+/**
+ * Seconds that one request may take. Half of them is for the check before a deletion, or for the search of the database for names.
  *
  * @since 2.8.0
  */
@@ -90,7 +99,7 @@ function es_optimizer_meta_read_values( wpdb $database, string $post_type, strin
 				strtoupper( bin2hex( $key ) ),
 				$post_type,
 				$after,
-				ES_SITE_OPTIMIZER_META_BATCH_ROWS
+				ES_SITE_OPTIMIZER_META_LIST_ROWS
 			),
 			'ARRAY_A'
 		);
@@ -115,7 +124,7 @@ function es_optimizer_meta_read_values( wpdb $database, string $post_type, strin
 
 			$after = max( $ids );
 		}
-	} while ( $found >= ES_SITE_OPTIMIZER_META_BATCH_ROWS );
+	} while ( $found >= ES_SITE_OPTIMIZER_META_LIST_ROWS );
 }
 
 /**
@@ -123,7 +132,7 @@ function es_optimizer_meta_read_values( wpdb $database, string $post_type, strin
  *
  * @since 2.8.0
  * @param array<int, mixed> $sizes Database rows with the ID and size of each value.
- * @return array<int, non-empty-array<int, int>> Meta IDs, in groups of at most 1 MB of values. A larger value is alone in its group.
+ * @return array<int, non-empty-array<int, int>> Meta IDs, in groups of at most 1,000 values and 1 MB. A larger value is alone in its group.
  */
 function es_optimizer_meta_split_by_size( array $sizes ): array {
 	$groups = [];
@@ -133,8 +142,9 @@ function es_optimizer_meta_split_by_size( array $sizes ): array {
 	foreach ( array_filter( $sizes, is_array( ... ) ) as $row ) {
 		$bytes  = es_optimizer_autoload_to_int( $row['bytes'] ?? 0 );
 		$total += $bytes;
+		$full   = $total > ES_SITE_OPTIMIZER_LEFTOVERS_BATCH_BYTES || count( $groups[ $group ] ?? [] ) >= ES_SITE_OPTIMIZER_META_BATCH_ROWS;
 
-		if ( $total > ES_SITE_OPTIMIZER_LEFTOVERS_BATCH_BYTES && isset( $groups[ $group ] ) ) {
+		if ( $full && isset( $groups[ $group ] ) ) {
 			++$group;
 			$total = $bytes;
 		}
@@ -192,7 +202,8 @@ function es_optimizer_meta_digest_row( HashContext $digest, array $row ): void {
 /**
  * Write the SQL file with the values of some keys.
  *
- * The rows have no meta ID: the database gives them new ones, so a restored value never takes the place of another.
+ * The rows keep their meta IDs, and the import passes over an ID that the table still has. So it puts back
+ * what is missing, and never adds a second copy of a value that is still there or was already put back.
  *
  * @since 2.8.0
  * @param wpdb               $database  WordPress database.
@@ -204,7 +215,7 @@ function es_optimizer_meta_export_sql( wpdb $database, string $post_type, array 
 	$digests = [];
 	$count   = 0;
 
-	yield es_optimizer_leftovers_sql_head( $database, 'post meta of the post type "' . $post_type . '"', 'Import it only once: a second import adds each value a second time.' );
+	yield es_optimizer_leftovers_sql_head( $database, 'post meta of the post type "' . $post_type . '"', 'A value that is still there, or was already put back, is left as it is.' );
 
 	foreach ( $keys as $key ) {
 		$digest = hash_init( 'sha256' );
@@ -221,6 +232,7 @@ function es_optimizer_meta_export_sql( wpdb $database, string $post_type, array 
 			foreach ( $batch as $row ) {
 				es_optimizer_meta_digest_row( $digest, $row );
 				$rows[] = [
+					'meta_id'    => $row['id'],
 					'post_id'    => $row['post'],
 					'meta_key'   => $key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- A column of the SQL file, not a query.
 					'meta_value' => $row['value'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- A column of the SQL file, not a query.
@@ -229,7 +241,7 @@ function es_optimizer_meta_export_sql( wpdb $database, string $post_type, array 
 
 			if ( [] !== $rows ) {
 				$count += count( $rows );
-				yield es_optimizer_leftovers_sql_insert( $database, 'INSERT INTO', $database->postmeta, $rows );
+				yield es_optimizer_leftovers_sql_insert( $database, 'INSERT IGNORE INTO', $database->postmeta, $rows );
 			}
 		}
 
@@ -242,33 +254,36 @@ function es_optimizer_meta_export_sql( wpdb $database, string $post_type, array 
 }
 
 /**
- * Delete the values of keys that were left behind and downloaded, each key as a whole.
+ * Delete the values of keys that were left behind and downloaded: of all the keys, or of none.
+ *
+ * The downloaded file holds every one of them. If only some were deleted, the file would no longer match, and
+ * importing it could put an old value beside a newer one.
  *
  * @since 2.8.0
  * @param string $post_type Post type.
  * @param mixed  $keys      Requested meta keys.
- * @param float  $seconds   Seconds after which no further key is started.
+ * @param float  $seconds   Seconds after which no further key is checked.
  * @return array{changed: array<int, string>, skipped: array<string, int>, values: int} Keys deleted, the number skipped for each reason, and the number of values deleted.
  */
-function es_optimizer_meta_delete_leftovers( string $post_type, mixed $keys, float $seconds = ES_SITE_OPTIMIZER_META_DELETE_SECONDS ): array {
+function es_optimizer_meta_delete_leftovers( string $post_type, mixed $keys, float $seconds = ES_SITE_OPTIMIZER_META_DELETE_SECONDS / 2.0 ): array {
 	$result    = [
 		'changed' => [],
 		'skipped' => [],
 	];
-	$deadline  = microtime( true ) + $seconds;
 	$requested = es_optimizer_meta_normalize_keys( $keys, $result );
-	$leftovers = es_optimizer_meta_find_leftovers( $requested, $post_type, es_optimizer_meta_context( $post_type ) );
 	$digests   = es_optimizer_leftovers_get_record( ES_SITE_OPTIMIZER_META_EXPORT_TRANSIENT, $post_type )['digests'];
+	$refused   = es_optimizer_meta_check_leftovers( $post_type, $requested, $digests, $seconds );
 	$values    = 0;
 
-	es_optimizer_autoload_count_skipped( $result, 'not_leftover', count( $requested ) - count( $leftovers ) );
+	if ( [] !== $refused ) {
+		$result['skipped'] += $refused;
+		es_optimizer_autoload_count_skipped( $result, 'held_back', count( $requested ) - array_sum( $refused ) );
 
-	foreach ( $leftovers as $key ) {
-		$deleted = match ( true ) {
-			! isset( $digests[ $key ] ) => 'not_saved',
-			microtime( true ) >= $deadline => 'out_of_time',
-			default => es_optimizer_meta_delete_key( $post_type, $key, $digests[ $key ] ),
-		};
+		return $result + [ 'values' => 0 ];
+	}
+
+	foreach ( $requested as $key ) {
+		$deleted = es_optimizer_meta_delete_key( $post_type, $key, $digests[ $key ] );
 
 		if ( is_string( $deleted ) ) {
 			es_optimizer_autoload_count_skipped( $result, $deleted, 1 );
@@ -283,17 +298,46 @@ function es_optimizer_meta_delete_leftovers( string $post_type, mixed $keys, flo
 }
 
 /**
- * Delete the values of one key, when they are still the downloaded ones.
+ * Check, before anything is deleted, whether every key can be.
  *
- * Every value is read and compared first, and exactly the rows that were read are deleted.
+ * @since 2.8.0
+ * @param string                   $post_type Post type.
+ * @param array<int, string>       $keys      Meta keys.
+ * @param array<array-key, string> $digests   Digests of the downloaded values by key.
+ * @param float                    $seconds   Seconds after which no further key is checked.
+ * @return array<string, int> Number of keys that cannot be deleted, by reason; none when all can be.
+ */
+function es_optimizer_meta_check_leftovers( string $post_type, array $keys, array $digests, float $seconds ): array {
+	$deadline  = microtime( true ) + $seconds;
+	$leftovers = es_optimizer_meta_find_leftovers( $keys, $post_type, es_optimizer_meta_context( $post_type ) );
+	$reasons   = [];
+
+	foreach ( $keys as $key ) {
+		$found = match ( true ) {
+			! in_array( $key, $leftovers, true ) => 'not_leftover',
+			! isset( $digests[ $key ] ) => 'not_saved',
+			microtime( true ) >= $deadline => 'out_of_time',
+			default => es_optimizer_meta_read_downloaded( $post_type, $key, $digests[ $key ] ),
+		};
+
+		if ( is_string( $found ) ) {
+			$reasons[] = $found;
+		}
+	}
+
+	return array_count_values( $reasons );
+}
+
+/**
+ * Read which rows hold the values of a key, when they are still the downloaded ones.
  *
  * @since 2.8.0
  * @param string $post_type Post type.
  * @param string $key       Meta key.
  * @param string $expected  Digest of the downloaded values.
- * @return int|string Number of values deleted, or the reason why the key was skipped: 'changed_since' or 'delete_failed'.
+ * @return array<int, int>|string Post IDs by meta ID, or the reason why the key cannot be deleted: 'changed_since' or 'delete_failed'.
  */
-function es_optimizer_meta_delete_key( string $post_type, string $key, string $expected ): int|string {
+function es_optimizer_meta_read_downloaded( string $post_type, string $key, string $expected ): array|string {
 	$database = es_optimizer_autoload_db();
 	$digest   = hash_init( 'sha256' );
 	$posts    = [];
@@ -313,11 +357,28 @@ function es_optimizer_meta_delete_key( string $post_type, string $key, string $e
 		}
 	}
 
-	if ( ! hash_equals( $expected, hash_final( $digest ) ) ) {
-		return 'changed_since';
-	}
+	return hash_equals( $expected, hash_final( $digest ) ) ? $posts : 'changed_since';
+}
 
-	$deleted = 0;
+/**
+ * Delete the values of one key, when they are still the downloaded ones.
+ *
+ * Every value is read and compared first, and exactly the rows that were read are deleted.
+ *
+ * @since 2.8.0
+ * @param string $post_type Post type.
+ * @param string $key       Meta key.
+ * @param string $expected  Digest of the downloaded values.
+ * @return int|string Number of values deleted, or the reason why the key was skipped: 'changed_since' or 'delete_failed'.
+ */
+function es_optimizer_meta_delete_key( string $post_type, string $key, string $expected ): int|string {
+	$database = es_optimizer_autoload_db();
+	$posts    = es_optimizer_meta_read_downloaded( $post_type, $key, $expected );
+	$deleted  = 0;
+
+	if ( null === $database || is_string( $posts ) ) {
+		return is_string( $posts ) ? $posts : 'delete_failed';
+	}
 
 	foreach ( array_chunk( $posts, ES_SITE_OPTIMIZER_META_BATCH_ROWS, true ) as $chunk ) {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- WordPress deletes one row at a time, with two queries for each; the caches are cleared below. The IN list holds placeholders only.
@@ -498,11 +559,27 @@ function es_optimizer_meta_export( array $submission ): never {
 }
 
 /**
+ * Check whether the last download holds the values of exactly these keys.
+ *
+ * With more keys in it, the file would also hold values that are not deleted.
+ *
+ * @since 2.8.0
+ * @param array{time: int, digests: array<array-key, string>} $record Record of the download.
+ * @param array<int, string>                                  $keys   Meta keys.
+ * @return bool Whether it does.
+ */
+function es_optimizer_meta_file_matches( array $record, array $keys ): bool {
+	return count( $record['digests'] ) === count( $keys ) && es_optimizer_leftovers_are_saved( $record, $keys );
+}
+
+/**
  * Delete the selected keys, scan the post type again, and check that the site still loads.
+ *
+ * When nothing could be deleted, the download no longer counts, so that the next attempt starts with a new one.
  *
  * @since 2.8.0
  * @param array{action: string, post_type: string, keys: mixed, confirm: bool, saved: bool} $submission Submitted form.
- * @return string|null Address that shows the result, or null to ask again, when the box is not ticked or a value was not downloaded.
+ * @return string|null Address that shows the result, or null to ask again, when the box is not ticked or the download holds other keys.
  */
 function es_optimizer_meta_delete_and_check( array $submission ): ?string {
 	$post_type = $submission['post_type'];
@@ -513,11 +590,15 @@ function es_optimizer_meta_delete_and_check( array $submission ): ?string {
 	$keys      = es_optimizer_meta_normalize_keys( $submission['keys'], $request );
 	$record    = es_optimizer_leftovers_get_record( ES_SITE_OPTIMIZER_META_EXPORT_TRANSIENT, $post_type );
 
-	if ( ! $submission['saved'] || ! es_optimizer_leftovers_are_saved( $record, $keys ) ) {
+	if ( ! $submission['saved'] || ! es_optimizer_meta_file_matches( $record, $keys ) ) {
 		return null;
 	}
 
 	$result = es_optimizer_meta_delete_leftovers( $post_type, $keys );
+
+	if ( [] === $result['changed'] ) {
+		delete_transient( ES_SITE_OPTIMIZER_META_EXPORT_TRANSIENT );
+	}
 
 	if ( $result['values'] > 0 ) {
 		es_optimizer_meta_rescan( $post_type );
@@ -611,7 +692,7 @@ function es_optimizer_meta_render_delete_confirmation( array $selection, string 
 			'list'   => 'meta_keys',
 			'names'  => $keys,
 		],
-		es_optimizer_leftovers_are_saved( $record, $keys ) ? $record['time'] : 0,
+		es_optimizer_meta_file_matches( $record, $keys ) ? $record['time'] : 0,
 		$selection['refused']
 	);
 }
