@@ -471,6 +471,7 @@ function es_optimizer_uploads_render_scan_panel( ?array $scan, string $view ): v
 	if ( null === $scan ) {
 		echo '<p>' . esc_html__( 'The uploads folder has not been scanned yet.', 'enginescript-site-optimizer' ) . '</p>';
 		es_optimizer_uploads_render_scan_button( 'scan', __( 'Scan the uploads folder', 'enginescript-site-optimizer' ), $view );
+		es_optimizer_uploads_render_scan_note();
 		echo '</div>';
 
 		return;
@@ -485,7 +486,17 @@ function es_optimizer_uploads_render_scan_panel( ?array $scan, string $view ): v
 	}
 
 	es_optimizer_uploads_render_scan_button( 'scan', __( 'Scan again from the start', 'enginescript-site-optimizer' ), $view );
+	es_optimizer_uploads_render_scan_note();
 	echo '</div>';
+}
+
+/**
+ * Print the note beside the scan buttons that says how long a click takes.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_uploads_render_scan_note(): void {
+	echo '<span class="description">' . esc_html__( 'Each click scans for up to 15 seconds.', 'enginescript-site-optimizer' ) . '</span>';
 }
 
 /**
@@ -642,7 +653,7 @@ function es_optimizer_uploads_render_list_form( array $files, string $group ): v
 		<input type="hidden" name="es_view" value="<?php echo esc_attr( $group ); ?>" />
 		<?php
 		if ( [] !== $files ) {
-			es_optimizer_render_top_button( $label );
+			es_optimizer_render_top_button( $label, 'secondary' );
 		}
 		?>
 		<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title">
@@ -668,7 +679,7 @@ function es_optimizer_uploads_render_list_form( array $files, string $group ): v
 		<?php
 		if ( [] !== $files ) {
 			echo '<p>';
-			submit_button( $label, 'primary', '', false );
+			submit_button( $label, 'secondary', '', false );
 			echo '</p>';
 		}
 		?>
@@ -733,6 +744,18 @@ function es_optimizer_uploads_render_name_cell( string $file_id, string $path, s
 		esc_html__( 'View contents', 'enginescript-site-optimizer' ),
 		esc_html( $name )
 	);
+	es_optimizer_uploads_render_search_link( $name );
+	es_optimizer_render_row_toggle();
+	echo '</td>';
+}
+
+/**
+ * Print the link that searches the web for the name of a file.
+ *
+ * @since 2.8.0
+ * @param string $name File name, ready to show.
+ */
+function es_optimizer_uploads_render_search_link( string $name ): void {
 	printf(
 		'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s<span class="screen-reader-text"> %3$s %4$s</span></a>',
 		esc_url( 'https://www.google.com/search?q=' . rawurlencode( '"' . $name . '"' ) ),
@@ -741,8 +764,6 @@ function es_optimizer_uploads_render_name_cell( string $file_id, string $path, s
 		/* translators: Hidden accessibility text. */
 		esc_html__( '(opens in a new tab)', 'enginescript-site-optimizer' )
 	);
-	es_optimizer_render_row_toggle();
-	echo '</td>';
 }
 
 /**
@@ -841,7 +862,7 @@ function es_optimizer_uploads_render_page_links( string $group, int $paged, int 
 }
 
 /**
- * Print what a listed file contains, as plain text.
+ * Print a listed file: what it contains, as plain text, the search for its name, and the button that deletes it.
  *
  * @since 2.8.0
  * @param array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int} $file Listed file.
@@ -850,16 +871,17 @@ function es_optimizer_uploads_render_preview( array $file ): void {
 	$full = es_optimizer_uploads_locate( es_optimizer_uploads_folder()['path'], $file );
 	$from = max( 0, $file['offset'] - 200 );
 	$text = null === $full || is_link( $full ) ? null : es_optimizer_uploads_read( $full, $from, ES_SITE_OPTIMIZER_UPLOADS_PREVIEW_BYTES );
+	$name = es_optimizer_uploads_show_name( basename( $file['path'] ) );
 
-	es_optimizer_render_list_title(
-		sprintf(
-			/* translators: %s: File name. */
-			__( 'Contents of %s', 'enginescript-site-optimizer' ),
-			es_optimizer_uploads_show_name( basename( $file['path'] ) )
-		)
-	);
-	printf( '<p><a href="%1$s">%2$s</a></p>', esc_url( es_optimizer_uploads_page_url( [ 'view' => $file['group'] ] ) ), esc_html__( 'Back to the list', 'enginescript-site-optimizer' ) );
-	echo '<p><code>/' . esc_html( es_optimizer_uploads_show_name( $file['path'] ) ) . '</code>: ' . esc_html( es_optimizer_uploads_reason_label( $file['reason'] ) ) . '</p>';
+	/* translators: %s: File name. */
+	es_optimizer_render_list_title( sprintf( __( 'Contents of %s', 'enginescript-site-optimizer' ), $name ) );
+	printf( '<p><a href="%1$s">%2$s</a> | ', esc_url( es_optimizer_uploads_page_url( [ 'view' => $file['group'] ] ) ), esc_html__( 'Back to the list', 'enginescript-site-optimizer' ) );
+	es_optimizer_uploads_render_search_link( $name );
+	echo '</p><p><code>/' . esc_html( es_optimizer_uploads_show_name( $file['path'] ) ) . '</code>: ' . esc_html( es_optimizer_uploads_reason_label( $file['reason'] ) ) . '</p>';
+
+	if ( null !== $text ) {
+		es_optimizer_uploads_render_contents( $text, $from, $file['size'] );
+	}
 
 	if ( null === $text ) {
 		echo '<p>' . esc_html(
@@ -868,17 +890,46 @@ function es_optimizer_uploads_render_preview( array $file ): void {
 				? sprintf( __( 'This is a link, so its contents are not shown. It leads to: %s', 'enginescript-site-optimizer' ), es_optimizer_uploads_show_name( (string) readlink( $full ) ) )
 				: __( 'The file is gone, cannot be read, or has changed since the scan. Scan again.', 'enginescript-site-optimizer' )
 		) . '</p>';
-
-		return;
 	}
 
+	// A file that is gone or has changed cannot be deleted before the next scan.
+	if ( null !== $full ) {
+		es_optimizer_uploads_render_delete_button( $file );
+	}
+}
+
+/**
+ * Print the form that leads from the preview of a file to the confirmation of its deletion.
+ *
+ * @since 2.8.0
+ * @param array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int} $file Listed file.
+ */
+function es_optimizer_uploads_render_delete_button( array $file ): void {
+	echo '<form method="post" action="' . esc_url( es_optimizer_uploads_page_url( [ 'view' => $file['group'] ] ) ) . '"><p>';
+	wp_nonce_field( 'es_optimizer_uploads' );
+	echo '<input type="hidden" name="es_optimizer_uploads_action" value="delete" />';
+	echo '<input type="hidden" name="es_view" value="' . esc_attr( $file['group'] ) . '" />';
+	echo '<input type="hidden" name="file_ids[]" value="' . esc_attr( es_optimizer_uploads_id( $file['path'] ) ) . '" />';
+	submit_button( __( 'Delete this file', 'enginescript-site-optimizer' ), 'secondary', '', false );
+	echo '</p></form>';
+}
+
+/**
+ * Print a part of a file's contents, and which part it is.
+ *
+ * @since 2.8.0
+ * @param string $text Part of the contents.
+ * @param int    $from Byte at which it starts.
+ * @param int    $size Size of the file in bytes.
+ */
+function es_optimizer_uploads_render_contents( string $text, int $from, int $size ): void {
 	echo '<p>' . esc_html(
 		sprintf(
 			/* translators: 1: First byte shown, 2: Last byte shown, 3: Size of the file in bytes. */
 			__( 'Bytes %1$s to %2$s of %3$s, shown as text. Nothing in it runs. Dots stand for what is not text.', 'enginescript-site-optimizer' ),
 			number_format_i18n( min( $from + 1, $from + strlen( $text ) ) ),
 			number_format_i18n( $from + strlen( $text ) ),
-			number_format_i18n( $file['size'] )
+			number_format_i18n( $size )
 		)
 	) . '</p>';
 	// A long text scrolls in its box, which must then be reachable by keyboard.

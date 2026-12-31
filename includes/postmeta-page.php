@@ -911,7 +911,7 @@ function es_optimizer_meta_render_list( array $view, array $rows, int $total ): 
 		es_optimizer_meta_render_row( $row, $index, $view['view'], $total, $context );
 	}
 
-	es_optimizer_meta_close_form( $view, $paged, $pages, count( $matching ) );
+	es_optimizer_meta_close_form( $view, $paged, $pages, count( $matching ), count( $shown ) );
 }
 
 /**
@@ -1041,7 +1041,7 @@ function es_optimizer_meta_open_form( array $view, int $paged, int $shown ): voi
 		<?php
 		if ( $shown > 0 ) {
 			es_optimizer_meta_render_confirmation( $view['view'], 'es-optimizer-confirm-active-top' );
-			es_optimizer_render_top_button( es_optimizer_meta_button_label( $view['view'] ) );
+			es_optimizer_render_top_button( es_optimizer_meta_button_label( $view['view'] ), es_optimizer_meta_button_type( $view['view'] ) );
 		}
 		?>
 		<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title">
@@ -1108,23 +1108,43 @@ function es_optimizer_meta_button_label( string $current_list ): string {
 }
 
 /**
+ * Get the type of the buttons that change the selected keys: plain when they only lead to a confirmation.
+ *
+ * @since 2.8.0
+ * @param string $current_list Current list: 'all', 'recorded', 'blocked', or 'leftover'.
+ * @return string Type for submit_button().
+ */
+function es_optimizer_meta_button_type( string $current_list ): string {
+	return 'delete' === es_optimizer_meta_list_action( $current_list ) ? 'secondary' : 'primary';
+}
+
+/**
  * Print the end of the list's form: the confirmation, the button, and the page links.
  *
  * @since 2.5.0
+ * @since 2.8.0 The $shown parameter.
  * @param array{post_type: string, view: string, paged: int, search: string, find: bool} $view     View parameters.
  * @param int                                                                            $paged    Current page.
  * @param int                                                                            $pages    Number of pages.
  * @param int                                                                            $matching Number of matching keys.
+ * @param int                                                                            $shown    Number of keys on this page; an empty list has no button below it.
  */
-function es_optimizer_meta_close_form( array $view, int $paged, int $pages, int $matching ): void {
+function es_optimizer_meta_close_form( array $view, int $paged, int $pages, int $matching, int $shown ): void {
 	?>
 			</tbody>
 		</table>
-		<?php es_optimizer_meta_render_confirmation( $view['view'], 'es-optimizer-confirm-active' ); ?>
+		<?php
+		if ( $shown > 0 ) {
+			es_optimizer_meta_render_confirmation( $view['view'], 'es-optimizer-confirm-active' );
+		}
+		?>
 		<p>
 			<?php
-			submit_button( es_optimizer_meta_button_label( $view['view'] ), 'primary', 'submit', false );
-			echo ' ';
+			if ( $shown > 0 ) {
+				submit_button( es_optimizer_meta_button_label( $view['view'] ), es_optimizer_meta_button_type( $view['view'] ), 'submit', false );
+				echo ' ';
+			}
+
 			/* translators: 1: Current page number, 2: Number of pages, 3: Number of matching keys. */
 			echo esc_html( sprintf( __( 'Page %1$s of %2$s (%3$s keys).', 'enginescript-site-optimizer' ), number_format_i18n( $paged ), number_format_i18n( $pages ), number_format_i18n( $matching ) ) );
 			es_optimizer_meta_render_page_links( $view, $paged, $pages );

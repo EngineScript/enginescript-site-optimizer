@@ -502,7 +502,7 @@ final class AutoloadLeftoversTest extends EsOptimizerTestCase {
 		$_GET = array( 'page' => 'es-optimizer-settings', 'tab' => 'autoload', 'view' => 'leftover' );
 		$page = $this->capture( 'es_optimizer_settings_page' );
 
-		$this->assertStringContainsString( 'class="current" aria-current="page">Left behind (1)</a></li></ul>', $page );
+		$this->assertStringContainsString( 'class="current" aria-current="page">Left behind (1)</a></li>' . "\n" . '</ul>', $page );
 		$this->assertSame( 1, substr_count( $page, 'name="option_names[]"' ) );
 		$this->assertStringContainsString( 'name="es_optimizer_autoload_action" value="delete"', $page );
 		$this->assert_button_above_and_below( 'value="Delete the selected options"', $page );
@@ -523,7 +523,8 @@ final class AutoloadLeftoversTest extends EsOptimizerTestCase {
 		$page = $this->capture( 'es_optimizer_settings_page' );
 		$this->assertStringContainsString( 'No option is known to be left behind.', $page );
 		$this->assertStringContainsString( 'Page 1 of 1 (0 options).', $page );
-		$this->assertStringNotContainsString( 'id="es-optimizer-submit-top"', $page, 'An empty list has no button above it.' );
+		$this->assertStringNotContainsString( 'Delete the selected options', $page, 'An empty list has no button.' );
+		$this->assertSame( array( 'secondary' ), array_values( array_unique( $GLOBALS['es_optimizer_test']['buttons']['Delete the selected options'] ) ), 'It only leads to the confirmation.' );
 	}
 
 	/**

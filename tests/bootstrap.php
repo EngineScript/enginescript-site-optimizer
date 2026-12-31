@@ -903,14 +903,15 @@ if ( ! function_exists( 'submit_button' ) ) {
 	 * Print a submit button. Its ID is its name, unless the attributes hold another one.
 	 *
 	 * @param string                $text       Button text.
-	 * @param string                $type       Button type, ignored.
+	 * @param string                $type       Button type, which a test finds in 'buttons' under the text.
 	 * @param string                $name       Name, or an empty string for none.
 	 * @param bool                  $wrap       Whether to wrap it in a paragraph.
 	 * @param array<string, string> $attributes More attributes; only the ID is printed.
 	 * @return void
 	 */
 	function submit_button( string $text = 'Save Changes', string $type = 'primary', string $name = 'submit', bool $wrap = true, array $attributes = array() ): void {
-		unset( $type );
+		$GLOBALS['es_optimizer_test']['buttons'][ $text ][] = $type;
+
 		$names = array_filter(
 			array(
 				'name' => $name,

@@ -93,6 +93,10 @@ $es_optimizer_test_user_doubles = array(
 
 		return $ids;
 	},
+	// Reads the users in one go. A test looks at 'users_cached': the IDs of each call.
+	'cache_users'       => static function ( array $user_ids ): void {
+		$GLOBALS['es_optimizer_test']['users_cached'][] = $user_ids;
+	},
 	'clean_user_cache'  => static function ( int $user_id ): void {
 		unset( $user_id );
 	},

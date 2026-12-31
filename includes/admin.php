@@ -616,8 +616,35 @@ function es_optimizer_add_settings_page(): void {
 		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_uploads_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_support_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_drop_shown_results' );
 		add_action( "admin_print_styles-{$hook}", 'es_optimizer_add_page_styles' );
 	}
+}
+
+/**
+ * Have WordPress take the result of an action out of the address bar once the page shows it.
+ *
+ * Without this, reloading the page would show the result again.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_drop_shown_results(): void {
+	add_filter( 'removable_query_args', 'es_optimizer_filter_removable_args' );
+}
+
+/**
+ * Add the arguments that carry a result to the ones that WordPress takes out of the address.
+ *
+ * @since 2.8.0
+ * @SuppressWarnings("PHPMD.Superglobals") Reads only the names of the arguments: the reasons for skipping something differ from tool to tool.
+ * @param mixed $args Names of arguments.
+ * @return array<array-key, mixed> Names of arguments.
+ */
+function es_optimizer_filter_removable_args( mixed $args ): array {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads names only, and changes nothing.
+	$skipped = array_filter( array_keys( $_GET ), static fn ( int|string $name ): bool => str_starts_with( (string) $name, 'es_skipped_' ) );
+
+	return array_merge( is_array( $args ) ? $args : [], [ 'es_action', 'es_changed', 'es_check', 'es_checked', 'es_notice', 'es_undone', 'es_values' ], $skipped );
 }
 
 /**
@@ -699,17 +726,24 @@ function es_optimizer_add_page_styles(): void {
 				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p, .es-optimizer-support-notes p, .es-optimizer-result .description) { max-width: 80ch; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) summary { cursor: pointer; }",
-				// Names and contents of files can have long parts without a space.
-				"{$page}.column-file { overflow-wrap: anywhere; }",
+				// Names, codes, and the contents of files can have long parts without a space.
+				"{$page}:is(.column-file, .es-optimizer-selected, .es-optimizer-support-checks) { overflow-wrap: anywhere; }",
+				// On a narrow screen WordPress makes each row a flex box, whose first cell would stay as wide as its longest word.
+				"{$page}td.column-primary { min-width: 0; }",
+				// In a table, breaking anywhere would leave columns of single letters. A wide one scrolls in its own box.
+				"{$page}.es-optimizer-result .description { overflow-x: auto; overflow-wrap: break-word; }",
 				"{$page}.es-optimizer-preview { max-height: 60vh; overflow: auto; padding: 12px; border: 1px solid #c3c4c7; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }",
 				// In a filter, each label stands nearer to its own field than to the one before it.
 				"{$page}:is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) :is(select, [type=\"search\"], [type=\"text\"], [type=\"number\"], [type=\"checkbox\"] + label) { margin-inline-end: 16px; }",
+				"{$page}.es-optimizer-pair { display: inline-block; max-width: 100%; }",
+				// WordPress lines up a button with the text beside it only in a paragraph.
+				"{$page}form:has(+ .description) .button { vertical-align: baseline; }",
 				"@media (min-width: 783px) {{$widths} {$page}.search-box { margin-inline-start: 16px; } }",
 				// WordPress centers a column of this name, but not its heading.
 				"{$page}td.column-posts { text-align: start; }",
-				// WordPress keeps a button's text on one line, and a select or textarea as wide as its content. The select
-				// of a filter leaves room for its margin.
-				"@media (max-width: 782px) { {$page}.button { height: auto; padding-block: 8px; line-height: 1.5; white-space: normal; } {$page}:is(select, textarea) { max-width: 100%; } {$page}:is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }",
+				// WordPress keeps a button's text and a list link on one line, and a select or textarea as wide as its
+				// content. The select of a filter leaves room for its margin.
+				"@media (max-width: 782px) { {$page}.button { height: auto; padding-block: 8px; line-height: 1.5; white-space: normal; } {$page}.subsubsub li { white-space: normal; } {$page}.es-optimizer-pair { margin-block: 4px; } {$page}:is(select, textarea) { max-width: 100%; } {$page}:is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }",
 			]
 		)
 	);
@@ -763,11 +797,13 @@ function es_optimizer_render_list_title( string $title ): void {
  * Print the button above a list that repeats the one below it, as WordPress's own lists do.
  *
  * @since 2.7.1
+ * @since 2.8.0 The $type parameter.
  * @param string $label Text of the button.
+ * @param string $type  'primary', or 'secondary' for a button that only leads to a confirmation.
  */
-function es_optimizer_render_top_button( string $label ): void {
+function es_optimizer_render_top_button( string $label, string $type = 'primary' ): void {
 	echo '<p>';
-	submit_button( $label, 'primary', 'submit', false, [ 'id' => 'es-optimizer-submit-top' ] );
+	submit_button( $label, $type, 'submit', false, [ 'id' => 'es-optimizer-submit-top' ] );
 	echo '</p>';
 }
 
@@ -978,10 +1014,11 @@ function es_optimizer_render_link_row( string $name, array $links, string $curre
 
 	printf( '<nav aria-label="%s"><ul class="subsubsub">', esc_attr( $name ) );
 
-	// As in core's list views, the separator sits inside each item, so the list holds list items only.
+	// As in core's list views, the separator sits inside each item, so the list holds list items only, and the line
+	// break between two items is the space after it.
 	foreach ( $links as $key => [ $url, $text ] ) {
 		printf(
-			'<li><a href="%1$s"%2$s>%3$s</a>%4$s</li>',
+			'<li><a href="%1$s"%2$s>%3$s</a>%4$s</li>' . "\n",
 			esc_url( $url ),
 			$key === $current ? ' class="current" aria-current="page"' : '',
 			esc_html( $text ),

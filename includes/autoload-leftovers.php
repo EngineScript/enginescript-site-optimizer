@@ -479,7 +479,7 @@ function es_optimizer_autoload_render_leftover_table( array $view, array $source
 	$code    = es_optimizer_autoload_get_code_results( $sources );
 	$usage   = es_optimizer_autoload_get_usage();
 	$columns = es_optimizer_autoload_loaded_columns( $usage );
-	$button  = __( 'Delete the selected options', 'enginescript-site-optimizer' );
+	$button  = [] === $shown ? '' : __( 'Delete the selected options', 'enginescript-site-optimizer' );
 
 	es_optimizer_leftovers_render_find_form(
 		[
@@ -490,7 +490,7 @@ function es_optimizer_autoload_render_leftover_table( array $view, array $source
 		],
 		count( es_optimizer_leftovers_get_unsearched( es_optimizer_autoload_get_names_to_search(), $code ) )
 	);
-	es_optimizer_autoload_open_form( 'delete', es_optimizer_autoload_page_url( [ 'view' => 'leftover' ] ), $columns, [] === $shown ? '' : $button );
+	es_optimizer_autoload_open_form( 'delete', es_optimizer_autoload_page_url( [ 'view' => 'leftover' ] ), $columns, $button );
 
 	if ( [] === $shown ) {
 		es_optimizer_render_empty_row( $columns, __( 'No option is known to be left behind. Search the installed code to find out.', 'enginescript-site-optimizer' ) );
@@ -500,7 +500,7 @@ function es_optimizer_autoload_render_leftover_table( array $view, array $source
 		es_optimizer_autoload_render_loaded_row( $row, $index, $sources, $code[ $row['name'] ] ?? null, $usage );
 	}
 
-	es_optimizer_autoload_close_form( $button, $paged, $pages, count( $rows ), [ 'view' => 'leftover' ] );
+	es_optimizer_autoload_close_form( $button, $paged, $pages, count( $rows ), [ 'view' => 'leftover' ], 'secondary' );
 }
 
 /**

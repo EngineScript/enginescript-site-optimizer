@@ -698,6 +698,18 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertNull( es_optimizer_users_check_next_domains( static fn (): bool => true ), 'Nothing to check without a scan.' );
 	}
 
+	public function test_the_csv_export_reads_the_users_in_groups(): void {
+		$ids = range( 11, 1111 );
+
+		foreach ( $ids as $user_id ) {
+			$GLOBALS['es_optimizer_test']['users'][ $user_id ] = array( 'login' => 'user' . $user_id );
+		}
+
+		$rows = es_optimizer_users_csv_rows( $ids, array() );
+		$this->assertSame( array_map( strval( ... ), $ids ), array_column( array_slice( $rows, 1 ), 0 ), 'Every user is in the file once.' );
+		$this->assertSame( array( range( 11, 510 ), range( 511, 1010 ), range( 1011, 1111 ) ), $GLOBALS['es_optimizer_test']['users_cached'] );
+	}
+
 	public function test_the_csv_export_never_starts_a_cell_with_a_formula(): void {
 		$GLOBALS['es_optimizer_test']['users'] = array(
 			7 => array(
@@ -705,10 +717,15 @@ final class UsersTest extends EsOptimizerTestCase {
 				'email'      => '@bot@cheap.xyz',
 				'registered' => '2026-05-01 10:00:00',
 			),
+			8 => array(
+				'login'      => 'jane',
+				'email'      => 'jane@example.com',
+				'registered' => '2026-05-02 10:00:00',
+			),
 		);
 
 		$rows = es_optimizer_users_csv_rows(
-			array( 7, 99 ),
+			array( 7, 99, 8 ),
 			array(
 				7 => array(
 					'score'   => 5,
@@ -720,7 +737,8 @@ final class UsersTest extends EsOptimizerTestCase {
 
 		$this->assertSame( array( 'ID', 'Username', 'Email', 'Registered', 'Score', 'Signals', 'Blocked' ), $rows[0] );
 		$this->assertSame( array( '7', '\'=HYPERLINK("x")', '\'@bot@cheap.xyz', '2026-05-01 10:00:00', '5', 'disposable uncommon_provider', 'no' ), $rows[1] );
-		$this->assertCount( 2, $rows, 'A user who no longer exists is left out.' );
+		$this->assertSame( array( '8', 'jane', 'jane@example.com', '2026-05-02 10:00:00', '0', '', 'no' ), $rows[2], 'A user whom the last scan did not flag has no score.' );
+		$this->assertCount( 3, $rows, 'A user who no longer exists is left out.' );
 		$this->assertSame( "'-1", es_optimizer_users_csv_cell( '-1' ) );
 		$this->assertSame( 'plain', es_optimizer_users_csv_cell( 'plain' ) );
 	}

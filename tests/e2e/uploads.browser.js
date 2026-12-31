@@ -202,7 +202,7 @@ async function rows( { e, page } ) {
 	check( e, 'any other file shows a dash', await rowOf( page, 'page.html' ).locator( 'td.column-uploaded' ).innerText() === '–' );
 }
 
-// 3. The contents of a file are shown as text, from shortly before the code.
+// 3. The contents of a file are shown as text, from shortly before the code, and the file can be deleted from there.
 async function preview( { e, page } ) {
 	await page.goto( `${ TAB }&view=hidden` );
 	await rowOf( page, 'image.jpg' ).locator( 'a', { hasText: 'View contents' } ).click();
@@ -220,6 +220,10 @@ async function preview( { e, page } ) {
 	await page.locator( 'h2', { hasText: 'Contents of link.txt' } ).waitFor();
 	const link = await page.locator( '#wpbody-content .wrap' ).innerText();
 	check( e, 'the way back leads to the same list, and a link shows where it leads instead of the contents', link.includes( '/es-e2e/clean.txt' ) && await page.locator( '.es-optimizer-preview' ).count() === 0, link.slice( -300 ) );
+
+	await press( page, 'Delete this file' );
+	const question = await page.locator( '#wpbody-content .wrap' ).innerText();
+	check( e, 'the preview\'s delete button asks first, about that file alone', question.includes( 'Delete 1 file permanently?' ) && ( await listed( page ) ).join( '|' ) === 'link.txt' && onDisk( 'link.txt' ).every( Boolean ), question.slice( 0, 400 ) );
 }
 
 // 4. The box in the heading selects every file, and the keyboard one; without any, nothing happens.
@@ -236,6 +240,9 @@ async function selection( { e, page } ) {
 	await page.keyboard.press( 'Space' );
 	await press( page, 'Delete the selected files' );
 	check( e, 'without a selection nothing is deleted', ( await notices( page ) ).includes( 'Nothing was selected, so nothing was deleted.' ), await notices( page ) );
+	check( e, 'the message leaves the address', ! page.url().includes( 'es_notice' ), page.url() );
+	await page.reload();
+	check( e, 'so loading the page again does not repeat it', ! ( await notices( page ) ).includes( 'Nothing was selected' ), await notices( page ) );
 }
 
 // 5. Deleting asks first, warns that it is permanent, and needs the box.

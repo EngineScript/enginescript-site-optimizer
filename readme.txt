@@ -8,12 +8,13 @@ Requires PHP: 8.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Configure optional WordPress features and resource hints.
+Turn off WordPress features you do not need, set resource hints, and remove leftover data, used coupons, bot accounts, and suspicious files.
 
 == Description ==
 
-EngineScript Site Optimizer lets you disable selected WordPress features and configure resource hints.
-Choose the options that suit your site and check their effects on your theme and plugins.
+EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also shows until when the software of your server gets security fixes.
+
+Every setting starts turned off, and no tool changes anything until you tell it to. Choose what suits your site and check the effects on your theme and plugins.
 
 Key features:
 * Disable WordPress emojis
@@ -47,9 +48,13 @@ Key features:
 
 Compatibility depends on the features your theme and plugins use. All feature toggles start disabled. Enable options one at a time and check the affected pages, editor and admin screens.
 
+The tools change nothing until you use them, but some of them delete permanently. Options and post meta can be put back from the file that you download first. Files, users, and coupons that you delete permanently can only come back from a backup, so make one first.
+
 = Do I need technical knowledge to use this plugin? =
 
-No, the plugin has a simple interface where you can toggle features on and off.
+Not for the settings: each one says what it does and what it changes on your site, and you can turn it off again.
+
+The tools on the other tabs explain what they list and why. Delete something only when you know what it is. If you are not sure, leave it, or ask someone who knows your site.
 
 = Are settings shared across multisite? =
 
@@ -166,9 +171,15 @@ No. The option removes WordPress's generator output from the page head and from 
 * Delete the post meta that removed plugins and themes left behind: the Post Meta page has the same list for the meta keys of a post type, and deletes their values from the posts of that type. It also shows where else in the database the name of a key is stored.
 * Nothing is deleted that was not downloaded first, or whose value has changed since the download. If one of the selected meta keys has changed, none of them is deleted, so the file holds exactly what was deleted. Importing it puts back only what is missing.
 * Keep an option off: when a plugin lets an option you switched off load on every page again, an hourly check switches it off again. The list of switched-off options shows how often that happened.
+* The Users page opens faster with a long list, and so does the CSV export: the accounts are read together, not one by one.
+* The buttons that start a scan of the users say that it can take a while on a site with very many users.
 * The code search now also reads plugins and themes whose folder is a link, the folders beside the must-use plugins, and drop-ins such as `object-cache.php`. Before, a name that only such code uses was marked as probably left behind.
 * Kept results of the code search end when WordPress, a plugin, or a theme is updated, not only when one is added or removed.
 * The sign-up burst check on the Users tab works on sites that use SQLite.
+* The message about the result of an action no longer comes back when you reload the page.
+* On a phone, long coupon codes and usernames wrap, so the page no longer scrolls sideways, and each label of the coupon filter stays with its field.
+* A list without entries no longer has buttons for the selected entries below it.
+* Sizes below 1 KB have no decimal, as in "46 B".
 
 = 2.7.1 - 2026-12-29 =
 * The Autoloaded Options, Post Meta, Used Coupons, and Users tabs open with a heading and one sentence that says what they are for. The long help text is closed until you open it, so the list is no longer far down the page.

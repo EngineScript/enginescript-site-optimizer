@@ -1170,25 +1170,30 @@ function es_optimizer_users_marked( string $meta_key ): array {
 function es_optimizer_users_csv_rows( array $user_ids, array $flagged ): array {
 	$rows = [ [ 'ID', 'Username', 'Email', 'Registered', 'Score', 'Signals', 'Blocked' ] ];
 
-	foreach ( $user_ids as $user_id ) {
-		$user = get_userdata( $user_id );
+	foreach ( array_chunk( $user_ids, 500 ) as $group ) {
+		// Two queries read all users of the group and their meta, instead of two per user.
+		cache_users( $group );
 
-		if ( ! $user instanceof WP_User ) {
-			continue;
+		foreach ( $group as $user_id ) {
+			$user = get_userdata( $user_id );
+
+			if ( ! $user instanceof WP_User ) {
+				continue;
+			}
+
+			$rows[] = array_map(
+				es_optimizer_users_csv_cell( ... ),
+				[
+					(string) $user_id,
+					$user->user_login,
+					$user->user_email,
+					$user->user_registered,
+					(string) ( $flagged[ $user_id ]['score'] ?? 0 ),
+					implode( ' ', $flagged[ $user_id ]['signals'] ?? [] ),
+					es_optimizer_users_is_blocked( $user_id ) ? 'yes' : 'no',
+				]
+			);
 		}
-
-		$rows[] = array_map(
-			es_optimizer_users_csv_cell( ... ),
-			[
-				(string) $user_id,
-				$user->user_login,
-				$user->user_email,
-				$user->user_registered,
-				(string) ( $flagged[ $user_id ]['score'] ?? 0 ),
-				implode( ' ', $flagged[ $user_id ]['signals'] ?? [] ),
-				es_optimizer_users_is_blocked( $user_id ) ? 'yes' : 'no',
-			]
-		);
 	}
 
 	return $rows;

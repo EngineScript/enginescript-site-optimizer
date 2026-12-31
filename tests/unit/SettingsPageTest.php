@@ -33,6 +33,47 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * On the plugin's page, WordPress takes the result of an action out of the address, whatever the tool skipped; other arguments stay.
+	 *
+	 * @return void
+	 */
+	public function test_results_leave_the_address(): void {
+		es_optimizer_add_settings_page();
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'load-settings_page_es-optimizer-settings', 'es_optimizer_drop_shown_results' ) );
+		$this->assertFalse( es_optimizer_test_hook_priority( 'removable_query_args', 'es_optimizer_filter_removable_args' ), 'Other screens keep their addresses.' );
+
+		es_optimizer_drop_shown_results();
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'removable_query_args', 'es_optimizer_filter_removable_args' ) );
+
+		$own  = array( 'es_action', 'es_changed', 'es_check', 'es_checked', 'es_notice', 'es_undone', 'es_values' );
+		$_GET = array( 'page' => 'es-optimizer-settings', 'view' => 'blocked', 7 => 'x', 'es_skipped_unlisted' => '2', 'es_search' => 'a', 'not_es_skipped_x' => '1', 'es_skipped_role' => '1' );
+		$this->assertSame( array_merge( array( 'settings-updated' ), $own, array( 'es_skipped_unlisted', 'es_skipped_role' ) ), es_optimizer_filter_removable_args( array( 'settings-updated' ) ) );
+
+		$_GET = array();
+		$this->assertSame( $own, es_optimizer_filter_removable_args( null ), 'Another plugin may return anything from the filter.' );
+	}
+
+	/**
+	 * Every result that a tool puts into the address is one that WordPress takes out again.
+	 *
+	 * @return void
+	 */
+	public function test_every_result_argument_is_known(): void {
+		$removed = es_optimizer_filter_removable_args( array() );
+		$keep    = array( 'es_post_type', 'es_find', 'es_file', 'es_confirm', 'es_search', 'es_prefix', 'es_author', 'es_expired', 'es_last_used', 'es_one_time', 'es_never_used', 'es_signal', 'es_min_score' );
+		$found   = array();
+
+		foreach ( (array) glob( dirname( __DIR__, 2 ) . '/includes/*.php' ) as $file ) {
+			preg_match_all( "/'(es_[a-z_]+)'\s*=>/", (string) file_get_contents( $file ), $names );
+			$found = array_merge( $found, $names[1] );
+		}
+
+		$found = array_filter( array_unique( $found ), static fn ( string $name ): bool => ! str_starts_with( $name, 'es_optimizer_' ) );
+		$this->assertContains( 'es_values', $found );
+		$this->assertSame( array(), array_values( array_diff( $found, $removed, $keep ) ), 'An argument that is new belongs either to the results or to the ones that stay.' );
+	}
+
+	/**
 	 * The page's few style rules go with WordPress's own stylesheet, on this page alone, and apply to nothing outside it.
 	 *
 	 * @return void
@@ -54,6 +95,13 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap td.column-posts { text-align: start; }' . "\n", $css );
 		$this->assertStringContainsString( ':is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }', $css );
 		$this->assertStringContainsString( '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap .button { height: auto; ', $css );
+
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.column-file, .es-optimizer-selected, .es-optimizer-support-checks) { overflow-wrap: anywhere; }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap td.column-primary { min-width: 0; }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .es-optimizer-result .description { overflow-x: auto; overflow-wrap: break-word; }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .es-optimizer-pair { display: inline-block; max-width: 100%; }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap form:has(+ .description) .button { vertical-align: baseline; }' . "\n", $css );
+		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap .subsubsub li { white-space: normal; } .settings_page_es-optimizer-settings .wrap .es-optimizer-pair { margin-block: 4px; } ', $css );
 
 		// Every rule starts at the page: a brace that opens one follows its selector, which begins with the page's class.
 		preg_match_all( '/(?:^|[{}])\s*+([^{}@][^{}]*)\{/', $css, $rules );
@@ -323,8 +371,8 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$html = $tabs( 'autoload' );
 		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Database</a>', $html );
 		$this->assertStringContainsString( '<nav aria-label="Tools on this tab"><ul class="subsubsub"><li><a href="', $html );
-		$this->assertStringContainsString( 'tab=autoload" class="current" aria-current="page">Autoloaded Options</a> |</li><li>', $html );
-		$this->assertStringContainsString( 'tab=postmeta">Post Meta</a></li></ul></nav>', $html );
+		$this->assertStringContainsString( 'tab=autoload" class="current" aria-current="page">Autoloaded Options</a> |</li>' . "\n" . '<li>', $html, 'The line break is the space after the separator.' );
+		$this->assertStringContainsString( 'tab=postmeta">Post Meta</a></li>' . "\n" . '</ul></nav>', $html );
 
 		$html = $tabs( 'postmeta' );
 		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="true">Database</a>', $html, 'The tab is the current one, but its link leads to another page.' );

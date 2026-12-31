@@ -839,7 +839,7 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 
 		$_GET = array( 'page' => 'es-optimizer-settings', 'tab' => 'postmeta', 'es_post_type' => 'product', 'view' => 'leftover' );
 		$page = $this->capture( 'es_optimizer_settings_page' );
-		$this->assertStringContainsString( 'class="current" aria-current="page">Left behind (1)</a></li></ul>', $page );
+		$this->assertStringContainsString( 'class="current" aria-current="page">Left behind (1)</a></li>' . "\n" . '</ul>', $page );
 		$this->assertSame( 1, substr_count( $page, 'name="meta_keys[]"' ) );
 		$this->assertStringContainsString( 'name="meta_keys[]" value="old_key"', $page );
 		$this->assertStringContainsString( 'name="es_optimizer_meta_action" value="delete"', $page );
@@ -859,6 +859,8 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 		$page = $this->capture( 'es_optimizer_settings_page' );
 		$this->assertStringContainsString( 'No key is known to be left behind.', $page );
 		$this->assertStringContainsString( 'Page 1 of 1 (0 keys).', $page );
+		$this->assertStringNotContainsString( 'Delete the values of the selected keys', $page, 'An empty list has no button.' );
+		$this->assertSame( array( 'secondary' ), array_values( array_unique( $GLOBALS['es_optimizer_test']['buttons']['Delete the values of the selected keys'] ) ), 'It only leads to the confirmation.' );
 	}
 
 	/**

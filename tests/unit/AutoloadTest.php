@@ -488,7 +488,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( '<td class="check-column"></td>', $page, 'Its empty cell is a data cell, not a header without a name.' );
 		$this->assertStringNotContainsString( 'class="check-column"></th>', $page );
 		$this->assertStringContainsString( '<code>rewrite_rules</code> <span class="description">(locked)</span>', $page );
-		$this->assertStringContainsString( '2 options are loaded on every page, 1500 B in total.', $page );
+		$this->assertStringContainsString( '2 options are loaded on every page, 1.5 KB in total.', $page );
 		$this->assertStringContainsString( 'name="es_optimizer_autoload_action" value="switch_off"', $page );
 		$this->assertStringContainsString( 'name="_wpnonce" value="nonce-es_optimizer_autoload"', $page );
 		$this->assertStringContainsString( '<label for="es-optimizer-select-all">', $page );
@@ -506,7 +506,21 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->database( array() );
 		$empty = $this->capture( 'es_optimizer_settings_page' );
 		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="5">No autoloaded options match.</td></tr>', $empty );
-		$this->assertStringNotContainsString( 'id="es-optimizer-submit-top"', $empty, 'An empty list has no button above it.' );
+		$this->assertStringNotContainsString( 'Stop loading the selected options', $empty, 'An empty list has no button.' );
+		$this->assertMatchesRegularExpression( '#</table>\s*<p>\s*Page 1 of 1 \(0 options\)\.\s*</p>\s*</form>#', $empty );
+		$this->assertSame( array( 'primary' ), array_values( array_unique( $GLOBALS['es_optimizer_test']['buttons']['Stop loading the selected options on every page'] ) ), 'It acts at once.' );
+	}
+
+	/**
+	 * Sizes have one decimal, whole bytes have none.
+	 *
+	 * @return void
+	 */
+	public function test_sizes(): void {
+		$this->assertSame(
+			array( '0 B', '46 B', '1,023 B', '1.0 KB', '1.5 KB', '0 B' ),
+			array_map( es_optimizer_autoload_format_bytes( ... ), array( 0, 46, 1023, 1024, 1536, -1 ) )
+		);
 	}
 
 	/**
@@ -549,7 +563,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'name="es_optimizer_autoload_action" value="switch_on"', $page );
 		$this->assertMatchesRegularExpression( '/<form method="post" action="[^"]*tab=autoload&amp;view=changed"/', $page, 'The form comes back to this list.' );
 		$this->assertStringContainsString( '<td class="column-name column-primary"><code>still_off</code><button type="button" class="toggle-row"><span class="screen-reader-text">Show more details</span></button></td>', $page );
-		$this->assertStringContainsString( '<td class="column-size" data-colname="Size">2048 B</td><td class="column-previous" data-colname="Setting before">auto</td><td class="column-state" data-colname="Now">Not loaded on every page</td>', $page );
+		$this->assertStringContainsString( '<td class="column-size" data-colname="Size">2.0 KB</td><td class="column-previous" data-colname="Setting before">auto</td><td class="column-state" data-colname="Now">Not loaded on every page</td>', $page );
 		$this->assert_cells_name_their_columns( $page );
 		$this->assertStringContainsString( 'Loaded on every page again by other code', $page );
 		$this->assertStringContainsString( 'Setting changed by other code', $page );
@@ -563,7 +577,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->store_log( array() );
 		$empty = $this->capture( 'es_optimizer_settings_page' );
 		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="6">Site Optimizer has not switched off any option.</td></tr>', $empty );
-		$this->assertSame( 1, substr_count( $empty, 'value="switch_on"' ), 'An empty list has no button above it.' );
+		$this->assertStringNotContainsString( 'name="es_optimizer_autoload_action"', $empty, 'An empty list has no buttons.' );
 
 		$this->database( null );
 		$this->store_log( array( 'x' => array( 'previous' => 'on', 'time' => 1 ) ) );

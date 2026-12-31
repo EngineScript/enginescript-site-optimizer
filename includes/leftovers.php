@@ -267,13 +267,13 @@ function es_optimizer_leftovers_render_steps( array $form, int $saved, bool $ref
 	}
 
 	es_optimizer_leftovers_open_form( $form, 'delete_export' );
-	submit_button( __( 'Download the values', 'enginescript-site-optimizer' ), 'primary', '', false );
+	submit_button( __( 'Download the values', 'enginescript-site-optimizer' ), 'secondary', '', false );
 	echo '</form>';
 	echo '<h3>' . esc_html__( '2. Delete them', 'enginescript-site-optimizer' ) . '</h3>';
 	es_optimizer_leftovers_open_form( $form, 'delete_confirmed' );
 	echo '<p><input id="es-optimizer-confirm-saved" type="checkbox" name="confirm_saved" value="1" required /> ';
 	echo '<label for="es-optimizer-confirm-saved">' . esc_html__( 'I have saved the downloaded file.', 'enginescript-site-optimizer' ) . '</label></p><p>';
-	submit_button( __( 'Delete the values permanently', 'enginescript-site-optimizer' ), 'secondary', '', false );
+	submit_button( __( 'Delete the values permanently', 'enginescript-site-optimizer' ), 'primary', '', false );
 	printf( ' <a href="%1$s" class="button">%2$s</a></p></form>', esc_url( $form['url'] ), esc_html__( 'Cancel', 'enginescript-site-optimizer' ) );
 }
 

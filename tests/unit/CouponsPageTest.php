@@ -240,7 +240,7 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( array(), $GLOBALS['es_optimizer_test']['coupon_deletes'] ?? array() );
 		$this->assertArrayHasKey( 8, $GLOBALS['es_optimizer_test']['coupons'] );
 		$this->assertStringContainsString( '<h2>Delete the 2 selected coupons permanently?</h2>', $html );
-		$this->assertStringContainsString( '<li>&lt;b&gt;spring&lt;/b&gt;</li><li>#9</li></ul>', $html, 'A post that is not a coupon is named by its ID.' );
+		$this->assertStringContainsString( '<ul class="ul-disc es-optimizer-selected"><li>&lt;b&gt;spring&lt;/b&gt;</li><li>#9</li></ul>', $html, 'A post that is not a coupon is named by its ID.' );
 		$this->assertStringContainsString( '<p>Deleted coupons cannot be restored. Orders keep the codes and discounts they used.</p>', $html );
 		$this->assertStringContainsString( 'name="es_optimizer_coupons_action" value="delete_confirmed"', $html );
 		$this->assertStringContainsString( '<input type="hidden" name="coupon_ids[]" value="8" /><input type="hidden" name="coupon_ids[]" value="9" />', $html );
@@ -591,11 +591,31 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( array( array( 'post', array( 12, 13 ) ) ), $GLOBALS['es_optimizer_test']['meta_cache'], 'The meta of the page is read in one go.' );
 	}
 
+	public function test_each_field_of_the_filter_stays_with_its_label(): void {
+		$GLOBALS['es_optimizer_test']['users'] = array( 7 => 'janedoe' );
+		$this->database( array( $this->row( 12, 'welcome' ) ), 1 )->col = array( '7' );
+		$form = explode( '</form>', explode( 'class="es-optimizer-coupons-filter">', $this->capture( 'es_optimizer_coupons_render_tab' ) )[1] )[0];
+
+		preg_match_all( '#<span class="es-optimizer-pair">(.*?)</span>#s', $form, $pairs );
+		$this->assertGreaterThanOrEqual( 7, count( $pairs[1] ) );
+
+		foreach ( $pairs[1] as $pair ) {
+			$this->assertSame( 1, preg_match_all( '#<label for="([^"]+)">#', $pair, $labels ), $pair );
+			$this->assertSame( 1, preg_match_all( '#<(?:input|select)\b[^>]* id="([^"]+)"|<(?:input|select) id="([^"]+)"#', $pair ), $pair );
+			$this->assertStringContainsString( ' id="' . $labels[1][0] . '"', $pair );
+		}
+
+		$this->assertSame( substr_count( $form, '<label' ), count( $pairs[1] ), 'No label stands alone.' );
+		preg_match_all( '#<label for="[^"]+">([^<]+)</label>#', $form, $labels );
+		$this->assertSame( array( 'Code contains', 'Code starts with', 'Created by', 'Expired', 'Last order', 'One-time coupons only', 'Never used', 'Coupons per page' ), $labels[1] );
+	}
+
 	public function test_an_empty_list_says_so_and_offers_no_removal_of_all(): void {
 		$html = $this->capture( 'es_optimizer_coupons_render_tab' );
 
 		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="9">No coupon matches: every coupon can still be used, or the filter leaves none.</td></tr>', $html );
-		$this->assertSame( 1, substr_count( $html, 'value="trash"' ), 'An empty list has no buttons above it.' );
+		$this->assertStringNotContainsString( 'value="trash"', $html, 'An empty list has no buttons.' );
+		$this->assertStringNotContainsString( 'value="delete"', $html );
 		$this->assertStringNotContainsString( 'es_confirm=', $html );
 	}
 
@@ -735,7 +755,9 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 			'es_expired'    => 'any',
 			'es_last_used'  => '24',
 			'es_never_used' => '1',
+			'es_one_time'   => '1',
 			'es_author'     => '3',
+			'per_page'      => '100',
 		);
 		$this->database( array(), 0 )->col = array( '3' );
 		$GLOBALS['es_optimizer_test']['users'] = array( 3 => 'generator' );
@@ -749,6 +771,10 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( '<option value="24" selected=\'selected\'>More than 24 months ago</option>', $html );
 		$this->assertStringContainsString( '<option value="3" selected=\'selected\'>generator</option>', $html );
 		$this->assertStringContainsString( 'id="es-optimizer-coupons-never-used" type="checkbox" name="es_never_used" value="1" checked=\'checked\'', $html );
+		$this->assertStringContainsString( 'id="es-optimizer-coupons-one-time" type="checkbox" name="es_one_time" value="1" checked=\'checked\'', $html );
+		$this->assertSame( 1, preg_match( '#<select id="es-optimizer-coupons-per-page" name="per_page">(.*?)</select>#s', $html, $sizes ) );
+		$this->assertSame( array( '20', '50', '100', '200', '500' ), preg_match_all( '#<option value="(\d+)"#', $sizes[1], $values ) ? $values[1] : array() );
+		$this->assertStringContainsString( '<option value="100" selected=\'selected\'>100</option>', $sizes[1] );
 		$this->assertSame( 1, substr_count( $html, '<option value="any"' ), 'Only the expiry filter offers "at any time".' );
 	}
 
