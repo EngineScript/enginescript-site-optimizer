@@ -36,7 +36,11 @@ final class UploadsPageTest extends EsOptimizerTestCase {
 	 * @return void
 	 */
 	protected function tearDown(): void {
-		array_map( unlink( ... ), (array) glob( $this->folder . '/{,.}[!.]*', GLOB_BRACE ) );
+		foreach ( array_diff( (array) scandir( $this->folder ), array( '.', '..' ) ) as $name ) {
+			// nosemgrep: php.lang.security.unlink-use.unlink-use
+			unlink( $this->folder . '/' . $name );
+		}
+
 		rmdir( $this->folder );
 		unset( $GLOBALS['wpdb'], $_SERVER['REQUEST_METHOD'] );
 		$_POST = array();
@@ -693,6 +697,7 @@ final class UploadsPageTest extends EsOptimizerTestCase {
 			$this->page( array( 'es_file' => $file_id ) )
 		);
 
+		// nosemgrep: php.lang.security.unlink-use.unlink-use
 		unlink( $this->folder . '/a.php' );
 		$this->assertStringEndsWith( $start . '<p>The file is gone, cannot be read, or has changed since the scan. Scan again.</p>', $this->page( array( 'es_file' => $file_id ) ) );
 

@@ -220,14 +220,14 @@ function es_optimizer_uploads_list_names( string $base, string $folder, string $
 function es_optimizer_uploads_scan_entry( array &$scan, string $base, string $path, string $name ): void {
 	$full = $base . '/' . $path;
 
-	// A linked folder is not scanned: it may lead to the rest of the site, or back to itself.
-	if ( is_dir( $full ) && is_link( $full ) ) {
-		++$scan['links'];
-
-		return;
-	}
-
 	if ( is_dir( $full ) ) {
+		// A linked folder is not scanned: it may lead to the rest of the site, or back to itself.
+		if ( is_link( $full ) ) {
+			++$scan['links'];
+
+			return;
+		}
+
 		$scan['pending'][] = [ $path, '' ];
 
 		return;
@@ -328,10 +328,25 @@ function es_optimizer_uploads_get_scan(): ?array {
 		$scan['pending'][] = [ rawurldecode( es_optimizer_autoload_to_string( $entry[0] ?? '' ) ), rawurldecode( es_optimizer_autoload_to_string( $entry[1] ?? '' ) ) ];
 	}
 
-	foreach ( array_filter( $kept['found'], is_array( ... ) ) as $file ) {
+	$scan['found'] = es_optimizer_uploads_read_found( $kept['found'] );
+
+	return $scan;
+}
+
+/**
+ * Read the files of a scan that was kept.
+ *
+ * @since 2.8.0
+ * @param array<array-key, mixed> $kept Files as they were kept.
+ * @return array<string, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}> Files by ID.
+ */
+function es_optimizer_uploads_read_found( array $kept ): array {
+	$found = [];
+
+	foreach ( array_filter( $kept, is_array( ... ) ) as $file ) {
 		$path = rawurldecode( es_optimizer_autoload_to_string( $file['path'] ?? '' ) );
 
-		$scan['found'][ es_optimizer_uploads_id( $path ) ] = [
+		$found[ es_optimizer_uploads_id( $path ) ] = [
 			'path'     => $path,
 			'group'    => es_optimizer_autoload_to_string( $file['group'] ?? '' ),
 			'reason'   => es_optimizer_autoload_to_string( $file['reason'] ?? '' ),
@@ -342,7 +357,7 @@ function es_optimizer_uploads_get_scan(): ?array {
 		];
 	}
 
-	return $scan;
+	return $found;
 }
 
 /**

@@ -29,6 +29,7 @@ if ( ! function_exists( 'wp_delete_file' ) ) {
 	function wp_delete_file( string $file ): bool {
 		$GLOBALS['es_optimizer_test']['deleted_files'][] = $file;
 
+		// nosemgrep: php.lang.security.unlink-use.unlink-use
 		return empty( $GLOBALS['es_optimizer_test']['fail_delete_file'] ) && unlink( $file );
 	}
 }

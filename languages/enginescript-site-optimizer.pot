@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T05:42:13+00:00\n"
+"POT-Creation-Date: 2026-12-31T06:29:58+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -1321,7 +1321,7 @@ msgstr ""
 #: includes/coupons-page.php:632
 #: includes/coupons-page.php:662
 #: includes/leftovers.php:277
-#: includes/uploads-page.php:956
+#: includes/uploads-page.php:951
 msgid "Cancel"
 msgstr ""
 
@@ -2601,38 +2601,38 @@ msgid "Bytes %1$s to %2$s of %3$s, shown as text. Nothing in it runs. Dots stand
 msgstr ""
 
 #. translators: %s: Number of files.
-#: includes/uploads-page.php:919
+#: includes/uploads-page.php:917
 #, php-format
 msgid "Delete %s file permanently?"
 msgid_plural "Delete %s files permanently?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/uploads-page.php:925
+#: includes/uploads-page.php:920
 msgid "Nothing was deleted. Tick the box first."
 msgstr ""
 
-#: includes/uploads-page.php:928
+#: includes/uploads-page.php:923
 msgid "This cannot be undone."
 msgstr ""
 
-#: includes/uploads-page.php:929
+#: includes/uploads-page.php:924
 msgid "The files do not go to a trash: only a backup can bring them back. If a plugin or a page uses one of them, that part of the site stops working."
 msgstr ""
 
-#: includes/uploads-page.php:937
+#: includes/uploads-page.php:932
 msgid "A file with a date under \"Uploaded\" is in the Media Library. Deleting it here leaves its entry there without a file; delete it in the Media Library to remove both."
 msgstr ""
 
-#: includes/uploads-page.php:941
+#: includes/uploads-page.php:936
 msgid "If one of these files is harmful, someone has probably got into this site, and deleting the file does not close the way in. Also update WordPress, the plugins, and the themes, check the administrators on the Users screen, change the passwords, and ask your host for help or restore a backup from before the break-in."
 msgstr ""
 
-#: includes/uploads-page.php:954
+#: includes/uploads-page.php:949
 msgid "I understand that these files are deleted permanently."
 msgstr ""
 
-#: includes/uploads-page.php:955
+#: includes/uploads-page.php:950
 msgid "Delete the files permanently"
 msgstr ""
 

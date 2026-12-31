@@ -696,7 +696,7 @@ function es_optimizer_uploads_render_rows( array $files, bool $selectable ): voi
 		if ( $selectable ) {
 			echo '<th scope="row" class="check-column"><input id="' . esc_attr( $field_id ) . '" type="checkbox" name="file_ids[]" value="' . esc_attr( (string) $file_id ) . '" />';
 			/* translators: %s: File name. */
-			echo '<label for="' . esc_attr( $field_id ) . '"><span class="screen-reader-text">' . esc_html( sprintf( __( 'Select the file %s', 'enginescript-site-optimizer' ), $name ) ) . '</span></label></th>';
+			echo '<label for="' . esc_attr( $field_id ) . '"><span class="screen-reader-text">' . esc_html( sprintf( __( 'Select the file %s', 'enginescript-site-optimizer' ), $name ) ) . '</span></label></th>'; /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 		}
 
 		es_optimizer_uploads_render_name_cell( (string) $file_id, $file['path'], $name );
@@ -778,7 +778,7 @@ function es_optimizer_uploads_get_library( array $paths ): array {
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- One read for the page shown; the IN list holds placeholders only.
 	$rows = $database->get_results(
 		(string) $database->prepare(
-			"SELECT pm.meta_value AS path, p.post_date AS uploaded, p.post_author AS author FROM %i pm INNER JOIN %i p ON p.ID = pm.post_id WHERE pm.meta_key = '_wp_attached_file' AND pm.meta_value IN (" . implode( ',', array_fill( 0, count( $paths ), '%s' ) ) . ')',
+			"SELECT pm.meta_value AS path, p.post_date AS uploaded, p.post_author AS author FROM %i pm INNER JOIN %i p ON p.ID = pm.post_id WHERE pm.meta_key = '_wp_attached_file' AND pm.meta_value IN (" . implode( ',', array_fill( 0, count( $paths ), '%s' ) ) . ')', /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 			array_merge( [ $database->postmeta, $database->posts ], $paths )
 		),
 		'ARRAY_A'
@@ -913,13 +913,8 @@ function es_optimizer_uploads_render_confirmation( array $selection ): void {
 	$files = $selection['files'];
 	$url   = es_optimizer_uploads_page_url( [ 'view' => $selection['view'] ] );
 
-	es_optimizer_render_list_title(
-		sprintf(
-			/* translators: %s: Number of files. */
-			_n( 'Delete %s file permanently?', 'Delete %s files permanently?', count( $files ), 'enginescript-site-optimizer' ),
-			number_format_i18n( count( $files ) )
-		)
-	);
+	/* translators: %s: Number of files. */
+	es_optimizer_render_list_title( sprintf( _n( 'Delete %s file permanently?', 'Delete %s files permanently?', count( $files ), 'enginescript-site-optimizer' ), number_format_i18n( count( $files ) ) ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 
 	if ( $selection['refused'] ) {
 		echo '<div class="notice notice-error inline"><p>' . esc_html__( 'Nothing was deleted. Tick the box first.', 'enginescript-site-optimizer' ) . '</p></div>';

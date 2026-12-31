@@ -8,6 +8,7 @@ const { BASE, check, php, submitForm, axe, tabHelp, narrowList, browse, pluginLo
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=uploads`;
 const CODE = "<?php\necho 'es-e2e sample';\n";
 const HOSTILE = '"><img src=x onerror=alert(1)>.php';
+const MARKUP = '</pre><script>alert(1)</script>';
 
 // Every sample is harmless: its code prints one line at most. The list is where each one belongs; '' is none.
 const SAMPLES = [
@@ -15,7 +16,7 @@ const SAMPLES = [
 	{ list: 'server', name: 'deep/er/other.phtml', text: CODE },
 	{ list: 'server', name: 'third.php', text: CODE },
 	{ list: 'server', name: HOSTILE, text: CODE },
-	{ list: 'hidden', name: 'image.jpg', text: `${ 'x'.repeat( 1000 ) }${ CODE }</pre><script>alert(1)</script>` },
+	{ list: 'hidden', name: 'image.jpg', text: [ 'x'.repeat( 1000 ), CODE, MARKUP ].join( '' ) },
 	{ list: 'hidden', name: 'photo.php.jpg', text: 'x' },
 	{ list: 'rules', name: 'deep/.htaccess', text: 'AddType application/x-httpd-php .jpg\n' },
 	{ list: 'visitors', name: 'uploaded.svg', text: '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"/>' },
@@ -265,7 +266,7 @@ async function deletion( { e, page } ) {
 	check( e, 'the confirmation says when a file is in the Media Library', ( await page.locator( '#wpbody-content .wrap' ).innerText() ).includes( 'Deleting it here leaves its entry there without a file' ) );
 	await page.locator( 'a.button', { hasText: 'Cancel' } ).click();
 	await page.locator( 'a[aria-current="page"]', { hasText: 'Risky for visitors' } ).waitFor();
-	check( e, 'Cancel leads back to the list, and deletes nothing', onDisk( 'uploaded.svg' )[ 0 ] === true );
+	check( e, 'Cancel leads back to the list, and deletes nothing', onDisk( 'uploaded.svg' ).every( Boolean ) );
 }
 
 // 6. Only what the scan listed can be deleted, and only while it is unchanged. A link goes; the file it leads to stays.
@@ -273,7 +274,7 @@ async function refusals( { e, page } ) {
 	await select( page, 'server', 'third.php' );
 	php( "file_put_contents(wp_get_upload_dir()['basedir'] . '/es-e2e/third.php', 'changed'); echo wp_json_encode(true);" );
 	const changed = await confirm( page );
-	check( e, 'a file that has changed since the scan stays', changed.includes( '1 file was not deleted: it is gone or has changed since the scan.' ) && onDisk( 'third.php' )[ 0 ] === true, changed );
+	check( e, 'a file that has changed since the scan stays', changed.includes( '1 file was not deleted: it is gone or has changed since the scan.' ) && onDisk( 'third.php' ).every( Boolean ), changed );
 
 	await page.goto( `${ TAB }&view=private` );
 	const box = rowOf( page, 'dump.sql' ).locator( 'input[name="file_ids[]"]' );

@@ -57,6 +57,8 @@ final class UploadsTest extends EsOptimizerTestCase {
 	private function remove( string $path ): void {
 		foreach ( array_diff( (array) scandir( $path ), array( '.', '..' ) ) as $name ) {
 			$inner = $path . '/' . $name;
+			// The folder is one that the test created.
+			// nosemgrep: php.lang.security.unlink-use.unlink-use
 			is_dir( $inner ) && ! is_link( $inner ) ? $this->remove( $inner ) : unlink( $inner );
 		}
 
@@ -686,7 +688,9 @@ final class UploadsTest extends EsOptimizerTestCase {
 
 		file_put_contents( $longer, self::CODE . ' ' );
 		touch( $newer, time() - 1000 );
+		// nosemgrep: php.lang.security.unlink-use.unlink-use
 		unlink( $gone );
+		// nosemgrep: php.lang.security.unlink-use.unlink-use
 		unlink( $folder );
 		mkdir( $folder );
 
