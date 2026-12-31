@@ -174,7 +174,7 @@ function es_optimizer_validate_options( mixed $input ): array {
 		return $valid;
 	}
 
-	foreach ( es_optimizer_get_boolean_option_keys() as $checkbox ) {
+	foreach ( es_optimizer_get_submitted_checkboxes( $input ) as $checkbox ) {
 		$valid[ $checkbox ] = wp_validate_boolean( $input[ $checkbox ] ?? false ) ? 1 : 0;
 	}
 
@@ -202,6 +202,27 @@ function es_optimizer_validate_options( mixed $input ): array {
 	es_optimizer_confirm_save_beside_warnings();
 
 	return $valid;
+}
+
+/**
+ * Get the checkboxes that a submission decides on.
+ *
+ * The form of a tab names its tab: a checkbox that is absent was not ticked when it is on that tab, and
+ * keeps its stored value when it is not. Input that names no tab, such as an option set in PHP, is taken
+ * as a whole.
+ *
+ * @since 2.8.0
+ * @param array<array-key, mixed> $input Submitted options.
+ * @return array<int, string> Option keys.
+ */
+function es_optimizer_get_submitted_checkboxes( array $input ): array {
+	$checkboxes = es_optimizer_get_boolean_option_keys();
+
+	if ( ! array_key_exists( 'tab', $input ) ) {
+		return $checkboxes;
+	}
+
+	return array_intersect( $checkboxes, is_string( $input['tab'] ) ? es_optimizer_get_tab_options( $input['tab'] ) : [] );
 }
 
 /**

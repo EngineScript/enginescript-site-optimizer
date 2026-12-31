@@ -724,10 +724,10 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 
 	public function test_the_settings_page_offers_the_tab_while_woocommerce_is_active(): void {
 		$_GET = array( 'tab' => 'coupons' );
-		$this->assertSame( 'coupons', es_optimizer_get_settings_tab() );
+		$html = $this->capture( 'es_optimizer_settings_page' );
 
-		$html = $this->capture( static fn () => es_optimizer_render_settings_tabs( 'coupons' ) );
-		$this->assertStringContainsString( 'tab=coupons" class="nav-tab nav-tab-active" aria-current="page">Used Coupons</a>', $html );
+		$this->assertStringContainsString( 'tab=coupons" class="nav-tab nav-tab-active" aria-current="page">WooCommerce</a>', $html );
+		$this->assertStringContainsString( '<h2>Used Coupons</h2>', $html );
 	}
 
 	public function test_the_filter_form_offers_every_filter_with_labels(): void {

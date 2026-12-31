@@ -30,23 +30,26 @@ function es_optimizer_init_settings(): void {
 }
 
 /**
- * Register all settings sections and fields.
+ * Register all settings sections and fields, each for the form of its tab.
  *
  * @since 2.0.0
  */
 function es_optimizer_register_settings_sections(): void {
-	$page = 'es-optimizer-settings';
+	$pages = [];
 
-	foreach ( es_optimizer_get_settings_sections() as $section_id => $section_title ) {
+	foreach ( es_optimizer_get_settings_sections() as $section_id => $section ) {
+		$pages[ $section_id ] = 'es-optimizer-settings-' . $section['tab'];
 		add_settings_section(
 			$section_id,
-			esc_html( $section_title ),
+			esc_html( $section['title'] ),
 			'__return_null',
-			$page
+			$pages[ $section_id ]
 		);
 	}
 
 	foreach ( es_optimizer_get_settings_fields() as $field ) {
+		$page = $pages[ $field['section'] ] ?? '';
+
 		if ( 'textarea' === $field['type'] ) {
 			es_optimizer_register_textarea_field( $page, $field['section'], $field['option'], $field['title'], $field['description'] );
 			continue;
@@ -57,16 +60,34 @@ function es_optimizer_register_settings_sections(): void {
 }
 
 /**
- * Get settings section labels.
+ * Get the settings sections, with the tab that shows each one and its heading.
  *
  * @since 2.0.0
- * @return array<string, string> Section labels keyed by section ID.
+ * @since 2.8.0 Returns the tab of each section too.
+ * @return array<string, array{tab: string, title: string}> Tab and heading keyed by section ID.
  */
 function es_optimizer_get_settings_sections(): array {
 	return [
-		'es_optimizer_performance'         => __( 'Performance Optimizations', 'enginescript-site-optimizer' ),
-		'es_optimizer_header_cleanup'      => __( 'Header Cleanup', 'enginescript-site-optimizer' ),
-		'es_optimizer_additional_features' => __( 'Additional Features', 'enginescript-site-optimizer' ),
+		'es_optimizer_assets'         => [
+			'tab'   => 'frontend',
+			'title' => __( 'Scripts and Styles', 'enginescript-site-optimizer' ),
+		],
+		'es_optimizer_page_head'      => [
+			'tab'   => 'frontend',
+			'title' => __( 'Page Head', 'enginescript-site-optimizer' ),
+		],
+		'es_optimizer_resource_hints' => [
+			'tab'   => 'frontend',
+			'title' => __( 'Resource Hints', 'enginescript-site-optimizer' ),
+		],
+		'es_optimizer_admin_area'     => [
+			'tab'   => 'services',
+			'title' => __( 'Admin Area', 'enginescript-site-optimizer' ),
+		],
+		'es_optimizer_services'       => [
+			'tab'   => 'services',
+			'title' => __( 'Services', 'enginescript-site-optimizer' ),
+		],
 	];
 }
 
@@ -78,44 +99,57 @@ function es_optimizer_get_settings_sections(): array {
  */
 function es_optimizer_get_settings_fields(): array {
 	return array_merge(
-		es_optimizer_get_performance_settings_fields(),
-		es_optimizer_get_header_cleanup_settings_fields(),
-		es_optimizer_get_additional_settings_fields()
+		es_optimizer_get_asset_settings_fields(),
+		es_optimizer_get_page_head_settings_fields(),
+		es_optimizer_get_resource_hint_settings_fields(),
+		es_optimizer_get_service_settings_fields()
 	);
 }
 
 /**
- * Get performance settings field definitions.
+ * Get the options that the form of a tab holds.
  *
- * @since 2.0.0
+ * @since 2.8.0
+ * @param string $tab Tab key.
+ * @return array<int, string> Option names; none for a tab without a form.
+ */
+function es_optimizer_get_tab_options( string $tab ): array {
+	$sections = array_filter( es_optimizer_get_settings_sections(), static fn ( array $section ): bool => $section['tab'] === $tab );
+	$fields   = array_filter( es_optimizer_get_settings_fields(), static fn ( array $field ): bool => isset( $sections[ $field['section'] ] ) );
+
+	return array_column( $fields, 'option' );
+}
+
+/**
+ * Get the field definitions of the scripts and styles that WordPress adds to pages.
+ *
+ * @since 2.8.0
  * @return array<int, array{type: string, section: string, option: string, title: string, description: string}>
  */
-function es_optimizer_get_performance_settings_fields(): array {
-	$section = 'es_optimizer_performance';
+function es_optimizer_get_asset_settings_fields(): array {
+	$section = 'es_optimizer_assets';
 
 	return [
 		es_optimizer_get_checkbox_field_definition( $section, 'disable_emojis', __( 'Disable WordPress Emojis', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( $section, 'remove_jquery_migrate', __( 'Remove jQuery Migrate', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( $section, 'disable_classic_theme_styles', __( 'Disable Classic Theme Styles', 'enginescript-site-optimizer' ) ),
-		es_optimizer_get_checkbox_field_definition( $section, 'heartbeat_control', __( 'Limit Heartbeat', 'enginescript-site-optimizer' ) ),
-		es_optimizer_get_checkbox_field_definition( $section, 'disable_remote_patterns', __( 'Disable Pattern Directory Patterns', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( $section, 'remove_recent_comments_style', __( 'Remove Recent Comments Style', 'enginescript-site-optimizer' ) ),
 	];
 }
 
 /**
- * Get header cleanup settings field definitions.
+ * Get the field definitions of the tags and links in the page head.
  *
- * @since 2.0.0
+ * @since 2.8.0
  * @return array<int, array{type: string, section: string, option: string, title: string, description: string}>
  */
-function es_optimizer_get_header_cleanup_settings_fields(): array {
-	$section = 'es_optimizer_header_cleanup';
+function es_optimizer_get_page_head_settings_fields(): array {
+	$section = 'es_optimizer_page_head';
 
 	return [
 		es_optimizer_get_checkbox_field_definition( $section, 'remove_wp_version', __( 'Remove WordPress Version', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( $section, 'remove_rsd_link', __( 'Remove RSD Link', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( $section, 'remove_shortlink', __( 'Remove Shortlink', 'enginescript-site-optimizer' ) ),
-		es_optimizer_get_checkbox_field_definition( $section, 'remove_recent_comments_style', __( 'Remove Recent Comments Style', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( $section, 'remove_rest_api_link', __( 'Remove REST API Link', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( $section, 'remove_oembed_links', __( 'Remove oEmbed Discovery Links', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( $section, 'remove_feed_links', __( 'Remove Feed Links', 'enginescript-site-optimizer' ) ),
@@ -123,18 +157,15 @@ function es_optimizer_get_header_cleanup_settings_fields(): array {
 }
 
 /**
- * Get additional settings field definitions.
+ * Get the field definitions of the resource hints.
  *
- * @since 2.0.0
+ * @since 2.8.0
  * @return array<int, array{type: string, section: string, option: string, title: string, description: string}>
  */
-function es_optimizer_get_additional_settings_fields(): array {
-	$section = 'es_optimizer_additional_features';
+function es_optimizer_get_resource_hint_settings_fields(): array {
+	$section = 'es_optimizer_resource_hints';
 
 	return [
-		es_optimizer_get_checkbox_field_definition( $section, 'disable_jetpack_ads', __( 'Disable Jetpack Promotions', 'enginescript-site-optimizer' ) ),
-		es_optimizer_get_checkbox_field_definition( $section, 'disable_post_via_email', __( 'Disable Post via Email', 'enginescript-site-optimizer' ) ),
-		es_optimizer_get_checkbox_field_definition( $section, 'disable_ai_features', __( 'Disable WordPress AI Support', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( $section, 'enable_preconnect', __( 'Enable Preconnect', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_textarea_field_definition(
 			$section,
@@ -149,6 +180,22 @@ function es_optimizer_get_additional_settings_fields(): array {
 			__( 'DNS Prefetch Domains', 'enginescript-site-optimizer' ),
 			__( 'DNS prefetch performs only a DNS lookup of the domain name; ports do not affect the hint. Enter one HTTPS domain per line without file paths, query parameters, fragments, or credentials. Invalid lines are removed on save; an all-invalid list is cleared. Domain checks do not verify DNS destinations.', 'enginescript-site-optimizer' ) . ' ' . es_optimizer_get_domain_list_limits_description()
 		),
+	];
+}
+
+/**
+ * Get the field definitions of the admin area and of the services that WordPress runs.
+ *
+ * @since 2.8.0
+ * @return array<int, array{type: string, section: string, option: string, title: string, description: string}>
+ */
+function es_optimizer_get_service_settings_fields(): array {
+	return [
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_admin_area', 'heartbeat_control', __( 'Limit Heartbeat', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_admin_area', 'disable_remote_patterns', __( 'Disable Pattern Directory Patterns', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_admin_area', 'disable_jetpack_ads', __( 'Disable Jetpack Promotions', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_services', 'disable_post_via_email', __( 'Disable Post via Email', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_services', 'disable_ai_features', __( 'Disable WordPress AI Support', 'enginescript-site-optimizer' ) ),
 	];
 }
 
@@ -535,7 +582,7 @@ function es_optimizer_add_settings_page(): void {
 		'es_optimizer_settings_page'
 	);
 
-	// The Autoloaded Options, Post Meta, Used Coupons, and Users tabs post their changes back to this page.
+	// The Autoloaded Options, Post Meta, Used Coupons, and Users pages post their changes back to this screen.
 	if ( is_string( $hook ) && '' !== $hook ) {
 		add_action( "load-{$hook}", 'es_optimizer_autoload_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_meta_handle_request' );
@@ -723,66 +770,160 @@ function es_optimizer_render_empty_row( array $columns, string $text ): void {
 }
 
 /**
- * Get the tab of the settings page that is shown.
+ * Get the pages of the settings screen that apply to this site: the forms with settings, and the tools.
  *
- * @since 2.5.0
- * @SuppressWarnings("PHPMD.Superglobals") Reads only which tab to show, reduced to one of the known values.
- * @return string 'settings', 'autoload', 'postmeta', 'coupons' (only while WooCommerce is active), or 'users' (only on single sites).
- */
-function es_optimizer_get_settings_tab(): string {
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only choice of tab.
-	$tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
-
-	return in_array( $tab, array_keys( es_optimizer_get_extra_tabs() ), true ) ? $tab : 'settings';
-}
-
-/**
- * Get the tabs beside Settings that apply to this site, with their address and label.
+ * The address names the page, not its tab, so a tool that moves to another tab keeps its address.
  *
- * @since 2.6.0
- * @return array<string, array{0: string, 1: string}> Address and label by tab key.
+ * @since 2.8.0
+ * @return array<string, array{tab: string, label: string, url: string, render: Closure(): void}> Tab, label, address, and the function that prints the page, by page key.
  */
-function es_optimizer_get_extra_tabs(): array {
-	$tabs = [
-		'autoload' => [ es_optimizer_autoload_page_url(), __( 'Autoloaded Options', 'enginescript-site-optimizer' ) ],
-		'postmeta' => [ es_optimizer_meta_page_url(), __( 'Post Meta', 'enginescript-site-optimizer' ) ],
+function es_optimizer_get_settings_pages(): array {
+	$address = admin_url( 'options-general.php?page=es-optimizer-settings' );
+	$pages   = [
+		'frontend' => [
+			'tab'    => 'frontend',
+			'label'  => __( 'Front End', 'enginescript-site-optimizer' ),
+			'url'    => $address,
+			'render' => es_optimizer_render_frontend_page( ... ),
+		],
+		'services' => [
+			'tab'    => 'services',
+			'label'  => __( 'Admin & Services', 'enginescript-site-optimizer' ),
+			'url'    => $address . '&tab=services',
+			'render' => es_optimizer_render_services_page( ... ),
+		],
+		'autoload' => [
+			'tab'    => 'database',
+			'label'  => __( 'Autoloaded Options', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_autoload_page_url(),
+			'render' => es_optimizer_autoload_render_tab( ... ),
+		],
+		'postmeta' => [
+			'tab'    => 'database',
+			'label'  => __( 'Post Meta', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_meta_page_url(),
+			'render' => es_optimizer_meta_render_tab( ... ),
+		],
+		'security' => [
+			'tab'    => 'security',
+			'label'  => __( 'Security', 'enginescript-site-optimizer' ),
+			'url'    => $address . '&tab=security',
+			'render' => es_optimizer_render_security_page( ... ),
+		],
 	];
 
 	if ( es_optimizer_coupons_available() ) {
-		$tabs['coupons'] = [ es_optimizer_coupons_page_url(), __( 'Used Coupons', 'enginescript-site-optimizer' ) ];
+		$pages['coupons'] = [
+			'tab'    => 'woocommerce',
+			'label'  => __( 'Used Coupons', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_coupons_page_url(),
+			'render' => es_optimizer_coupons_render_tab( ... ),
+		];
 	}
 
-	// The tab shows names and email addresses, as the Users screen does.
+	// The page shows names and email addresses, as the Users screen does.
 	if ( es_optimizer_users_available() && current_user_can( 'list_users' ) ) {
-		$tabs['users'] = [ es_optimizer_users_page_url(), __( 'Users', 'enginescript-site-optimizer' ) ];
+		$pages['users'] = [
+			'tab'    => 'users',
+			'label'  => __( 'Users', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_users_page_url(),
+			'render' => es_optimizer_users_render_tab( ... ),
+		];
 	}
 
-	return $tabs;
+	return $pages;
 }
 
 /**
- * Print the tabs of the settings page.
+ * Get the page of the settings screen that is shown.
+ *
+ * @since 2.8.0
+ * @SuppressWarnings("PHPMD.Superglobals") Reads only which page to show, reduced to one of the known values.
+ * @param array<string, array<string, mixed>> $pages Pages that apply to this site, by page key.
+ * @return string Page key; 'frontend' for any other value.
+ */
+function es_optimizer_get_current_page_key( array $pages ): string {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only choice of page.
+	$page = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+
+	return isset( $pages[ $page ] ) ? $page : 'frontend';
+}
+
+/**
+ * Print the tabs of the settings screen, and below them the pages of the current tab when it has more than one.
+ *
+ * A tab leads to its first page. A tab without a page on this site is not shown.
  *
  * @since 2.5.0
- * @param string $current Tab shown.
+ * @since 2.8.0 Takes the pages, and prints the second row of links.
+ * @param array<string, array{tab: string, label: string, url: string, render: Closure(): void}> $pages   Pages that apply to this site, by page key.
+ * @param string                                                                                 $current Key of the page shown.
  */
-function es_optimizer_render_settings_tabs( string $current ): void {
-	$tabs = [ 'settings' => [ admin_url( 'options-general.php?page=es-optimizer-settings' ), __( 'Settings', 'enginescript-site-optimizer' ) ] ] + es_optimizer_get_extra_tabs();
+function es_optimizer_render_settings_tabs( array $pages, string $current ): void {
+	$tabs   = [
+		'frontend'    => __( 'Front End', 'enginescript-site-optimizer' ),
+		'services'    => __( 'Admin & Services', 'enginescript-site-optimizer' ),
+		'database'    => __( 'Database', 'enginescript-site-optimizer' ),
+		'woocommerce' => 'WooCommerce',
+		'users'       => __( 'Users', 'enginescript-site-optimizer' ),
+		'security'    => __( 'Security', 'enginescript-site-optimizer' ),
+	];
+	$beside = [];
 
 	printf( '<nav class="nav-tab-wrapper" aria-label="%s">', esc_attr__( 'Site Optimizer sections', 'enginescript-site-optimizer' ) );
 
-	foreach ( $tabs as $key => [ $url, $label ] ) {
-		$active = $key === $current;
+	foreach ( $tabs as $tab => $label ) {
+		$on_tab = array_filter( $pages, static fn ( array $page ): bool => $page['tab'] === $tab );
+		$first  = array_key_first( $on_tab );
+
+		if ( null === $first ) {
+			continue;
+		}
+
+		$active = isset( $on_tab[ $current ] );
+		$beside = $active ? $on_tab : $beside;
 		printf(
 			'<a href="%1$s" class="nav-tab%2$s"%3$s>%4$s</a>',
-			esc_url( $url ),
+			esc_url( $on_tab[ $first ]['url'] ),
 			$active ? ' nav-tab-active' : '',
-			$active ? ' aria-current="page"' : '',
+			// On another page of the tab, the tab is the current one of the row, but its link leads elsewhere.
+			$active ? ' aria-current="' . ( $first === $current ? 'page' : 'true' ) . '"' : '',
 			esc_html( $label )
 		);
 	}
 
 	echo '</nav>';
+
+	if ( count( $beside ) > 1 ) {
+		es_optimizer_render_link_row( __( 'Tools on this tab', 'enginescript-site-optimizer' ), array_map( static fn ( array $page ): array => [ $page['url'], $page['label'] ], $beside ), $current );
+	}
+}
+
+/**
+ * Print a row of links, such as the ones between the lists of a tool.
+ *
+ * @since 2.8.0
+ * @param string                                     $name    Name of the row for screen readers.
+ * @param array<string, array{0: string, 1: string}> $links   Address and text by key.
+ * @param string                                     $current Key of the current link.
+ */
+function es_optimizer_render_link_row( string $name, array $links, string $current ): void {
+	$last = array_key_last( $links );
+
+	printf( '<nav aria-label="%s"><ul class="subsubsub">', esc_attr( $name ) );
+
+	// As in core's list views, the separator sits inside each item, so the list holds list items only.
+	foreach ( $links as $key => [ $url, $text ] ) {
+		printf(
+			'<li><a href="%1$s"%2$s>%3$s</a>%4$s</li>',
+			esc_url( $url ),
+			$key === $current ? ' class="current" aria-current="page"' : '',
+			esc_html( $text ),
+			$key === $last ? '' : ' |'
+		);
+	}
+
+	echo '</ul></nav><div class="clear"></div>';
 }
 
 /**
@@ -795,32 +936,14 @@ function es_optimizer_settings_page(): void {
 		wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'enginescript-site-optimizer' ) );
 	}
 
-	$tab = es_optimizer_get_settings_tab();
+	$pages   = es_optimizer_get_settings_pages();
+	$current = es_optimizer_get_current_page_key( $pages );
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Site Optimizer Settings', 'enginescript-site-optimizer' ); ?></h1>
 		<?php
-		es_optimizer_render_settings_tabs( $tab );
-
-		if ( 'autoload' === $tab ) {
-			es_optimizer_autoload_render_tab();
-		}
-
-		if ( 'postmeta' === $tab ) {
-			es_optimizer_meta_render_tab();
-		}
-
-		if ( 'coupons' === $tab ) {
-			es_optimizer_coupons_render_tab();
-		}
-
-		if ( 'users' === $tab ) {
-			es_optimizer_users_render_tab();
-		}
-
-		if ( 'settings' === $tab ) {
-			es_optimizer_render_settings_form();
-		}
+		es_optimizer_render_settings_tabs( $pages, $current );
+		$pages[ $current ]['render']();
 		?>
 
 		<hr>
@@ -841,17 +964,51 @@ function es_optimizer_settings_page(): void {
 }
 
 /**
- * Print the settings form.
+ * Print the settings of what WordPress adds to the pages that visitors see.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_render_frontend_page(): void {
+	es_optimizer_render_settings_form( 'frontend', __( 'Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints.', 'enginescript-site-optimizer' ) );
+}
+
+/**
+ * Print the settings of the admin area and of the services that WordPress runs.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_render_services_page(): void {
+	es_optimizer_render_settings_form( 'services', __( 'Choose which background requests, prompts, and services of WordPress to limit or turn off.', 'enginescript-site-optimizer' ) );
+}
+
+/**
+ * Print the page that the security tools will be on.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_render_security_page(): void {
+	printf( '<h2>%1$s</h2><p>%2$s</p>', esc_html__( 'Security', 'enginescript-site-optimizer' ), esc_html__( 'Tools that check the uploaded files and the server software of this site will be on this tab.', 'enginescript-site-optimizer' ) );
+}
+
+/**
+ * Print the settings form of a tab.
+ *
+ * The form names its tab, so that saving it does not switch off the settings of another tab: a browser
+ * leaves out a checkbox that is not ticked, just like one that is not on the page.
  *
  * @since 2.5.0
+ * @since 2.8.0 Each tab has its own form.
+ * @param string $tab     Tab key.
+ * @param string $summary What the settings are for.
  */
-function es_optimizer_render_settings_form(): void {
+function es_optimizer_render_settings_form( string $tab, string $summary ): void {
 	?>
-	<p><?php esc_html_e( 'Select which optimizations you want to enable and customize the resource hint domains.', 'enginescript-site-optimizer' ); ?></p>
+	<p><?php echo esc_html( $summary ); ?></p>
 	<form method="post" action="options.php">
+		<input type="hidden" name="es_optimizer_options[tab]" value="<?php echo esc_attr( $tab ); ?>" />
 		<?php
 		settings_fields( 'es_optimizer_settings' );
-		do_settings_sections( 'es-optimizer-settings' );
+		do_settings_sections( 'es-optimizer-settings-' . $tab );
 		submit_button( __( 'Save Changes', 'enginescript-site-optimizer' ) );
 		?>
 	</form>

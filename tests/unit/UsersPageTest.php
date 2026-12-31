@@ -357,7 +357,8 @@ final class UsersPageTest extends EsOptimizerTestCase {
 		$html = $this->capture( 'es_optimizer_users_render_tab' );
 
 		$this->assertStringContainsString( '<div class="notice notice-warning inline"><p>1 user is blocked. Deleting Site Optimizer unblocks it; deactivating it lets it log in while the plugin is inactive.</p></div>', $html );
-		$this->assertStringContainsString( 'Blocked users (1)', $html );
+		$this->assertStringContainsString( 'tab=users&amp;view=blocked" class="current" aria-current="page">Blocked users (1)</a>', $html );
+		$this->assertStringContainsString( 'tab=users&amp;view=real">Marked as real (0)</a>', $html );
 		$this->assertStringContainsString( '<td class="column-status" data-colname="Status">Blocked</td>', $html );
 		$this->assertStringContainsString( 'id="es-optimizer-users-confirm-delete" type="checkbox" name="es_confirm_delete" value="1"', $html );
 		$this->assertStringContainsString( '<label for="es-optimizer-users-confirm-delete">', $html );
@@ -370,16 +371,18 @@ final class UsersPageTest extends EsOptimizerTestCase {
 
 	public function test_the_settings_page_offers_the_tab_on_single_sites_only(): void {
 		$_GET = array( 'tab' => 'users' );
-		$this->assertSame( 'users', es_optimizer_get_settings_tab() );
-		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options' );
-		$this->assertSame( 'settings', es_optimizer_get_settings_tab(), 'Without list_users, names and addresses stay hidden, as on the Users screen.' );
-		$this->assertStringNotContainsString( 'tab=users', $this->capture( static fn () => es_optimizer_render_settings_tabs( 'settings' ) ) );
-		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options', 'list_users' );
-		$this->assertStringContainsString( 'tab=users" class="nav-tab nav-tab-active" aria-current="page">Users</a>', $this->capture( static fn () => es_optimizer_render_settings_tabs( 'users' ) ) );
+		$this->assertStringContainsString( 'tab=users" class="nav-tab nav-tab-active" aria-current="page">Users</a>', $this->capture( 'es_optimizer_settings_page' ) );
 
-		$GLOBALS['es_optimizer_test']['multisite'] = true;
-		$this->assertSame( 'settings', es_optimizer_get_settings_tab() );
-		$this->assertStringNotContainsString( 'tab=users', $this->capture( static fn () => es_optimizer_render_settings_tabs( 'settings' ) ) );
+		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options' );
+		$page = $this->capture( 'es_optimizer_settings_page' );
+		$this->assertStringContainsString( 'name="es_optimizer_options[tab]" value="frontend"', $page, 'Without list_users, names and addresses stay hidden, as on the Users screen.' );
+		$this->assertStringNotContainsString( 'tab=users', $page );
+
+		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options', 'list_users' );
+		$GLOBALS['es_optimizer_test']['multisite']    = true;
+		$page = $this->capture( 'es_optimizer_settings_page' );
+		$this->assertStringContainsString( 'name="es_optimizer_options[tab]" value="frontend"', $page );
+		$this->assertStringNotContainsString( 'tab=users', $page );
 	}
 
 	public function test_the_plugins_screen_warns_while_users_are_blocked(): void {

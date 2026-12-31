@@ -140,7 +140,7 @@ async function listedWithPrefix( page, prefix ) {
 // 1. The tab, its help, and an axe-core scan of the list.
 async function tabAndHelp( { e, page } ) {
 	await page.goto( SETTINGS );
-	check( e, 'the settings page has a Used Coupons tab', await page.locator( 'a.nav-tab', { hasText: 'Used Coupons' } ).count() === 1 );
+	check( e, 'the settings page has a WooCommerce tab', await page.locator( 'a.nav-tab', { hasText: 'WooCommerce' } ).count() === 1 );
 	await page.goto( TAB );
 	const help = await tabHelp( page, e );
 	check( e, 'help says orders keep their coupons', help.includes( 'Orders are not changed' ), help );
@@ -337,7 +337,7 @@ async function hiddenWithoutWooCommerce( { e, page } ) {
 	wp( 'plugin', 'deactivate', 'woocommerce' );
 	try {
 		await page.goto( SETTINGS );
-		check( e, 'no Used Coupons tab without WooCommerce', await page.locator( 'a.nav-tab', { hasText: 'Used Coupons' } ).count() === 0 );
+		check( e, 'no WooCommerce tab without WooCommerce', await page.locator( 'a.nav-tab', { hasText: 'WooCommerce' } ).count() === 0 );
 		await page.goto( TAB );
 		check( e, 'the tab address falls back to the settings', await page.locator( 'form[action="options.php"]' ).count() === 1 );
 	} finally {

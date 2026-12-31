@@ -4,7 +4,7 @@
  * and which options pages actually read while a recording runs.
  *
  * WordPress records no owner for an option and nothing about its use, so the
- * Autoloaded Options tab gathers this evidence on request.
+ * Autoloaded Options page gathers this evidence on request.
  *
  * @package EngineScript_Site_Optimizer
  */

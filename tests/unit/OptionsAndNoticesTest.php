@@ -145,6 +145,30 @@ final class OptionsAndNoticesTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * Saving the form of a tab decides on the options of that tab, and leaves those of the other tab as they are.
+	 *
+	 * @return void
+	 */
+	public function test_a_form_saves_its_own_tab_only(): void {
+		$stored = array( 'remove_rsd_link' => 1, 'enable_preconnect' => 1, 'preconnect_domains' => 'https://kept.example.org', 'heartbeat_control' => 1, 'disable_ai_features' => 1 );
+		$this->store_options( $stored );
+		$changes = static fn ( mixed $input ): array => array_diff_assoc( es_optimizer_validate_options( $input ), es_optimizer_get_options() );
+
+		$this->assertSame( array( 'disable_post_via_email' => 1, 'heartbeat_control' => 0 ), $changes( array( 'tab' => 'services', 'disable_ai_features' => '1', 'disable_post_via_email' => '1' ) ) );
+		$this->assertSame( array( 'remove_rsd_link' => 0 ), $changes( array( 'tab' => 'frontend', 'enable_preconnect' => '1', 'preconnect_domains' => 'https://kept.example.org' ) ) );
+		$this->assertSame( array( 'remove_rsd_link' => 0, 'enable_preconnect' => 0 ), $changes( array( 'tab' => 'frontend', 'disable_post_via_email' => '1' ) ), 'A checkbox of another tab is ignored.' );
+
+		foreach ( array( '', 'security', 'unknown', array( 'services' ), null, 1 ) as $tab ) {
+			$this->assertSame( array(), $changes( array( 'tab' => $tab, 'disable_emojis' => '1' ) ), 'A tab without a form changes nothing.' );
+		}
+
+		// WordPress runs the sanitizer again on its own result when it stores the option for the first time.
+		$saved = es_optimizer_validate_options( array( 'tab' => 'services', 'heartbeat_control' => '1' ) );
+		$this->assertArrayNotHasKey( 'tab', $saved );
+		$this->assertSame( $saved, es_optimizer_validate_options( $saved ) );
+	}
+
+	/**
 	 * A save with a rejected line confirms itself under the native setting and code (CR-UI-001).
 	 *
 	 * @return void

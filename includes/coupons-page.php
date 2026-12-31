@@ -1,6 +1,6 @@
 <?php
 /**
- * The Used Coupons tab of Settings > Site Optimizer, shown only when WooCommerce is active.
+ * The Used Coupons page of Settings > Site Optimizer, shown only when WooCommerce is active.
  *
  * @package EngineScript_Site_Optimizer
  */
@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Get the address of the Used Coupons tab, with the given query arguments.
+ * Get the address of the Used Coupons page, with the given query arguments.
  *
  * @since 2.5.0
  * @param array<string, int|string> $args Query arguments.
@@ -405,7 +405,7 @@ function es_optimizer_coupons_get_help(): array {
 }
 
 /**
- * Render the Used Coupons tab of the settings page.
+ * Render the Used Coupons page of the settings screen.
  *
  * The settings page checks the capability before it prints any tab.
  *
