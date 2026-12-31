@@ -10,7 +10,7 @@
  */
 
 /**
- * The options, posts, and postmeta tables in memory.
+ * The options, posts, postmeta, and usermeta tables in memory.
  */
 class Es_Optimizer_Test_Sqlite extends wpdb {
 
@@ -61,6 +61,7 @@ class Es_Optimizer_Test_Sqlite extends wpdb {
 		$this->sqlite->exec( 'CREATE TABLE wp_options (option_id INTEGER PRIMARY KEY AUTOINCREMENT, option_name TEXT COLLATE NOCASE UNIQUE, option_value TEXT, autoload TEXT)' );
 		$this->sqlite->exec( 'CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY AUTOINCREMENT, post_type TEXT, post_status TEXT, post_name TEXT, post_content TEXT)' );
 		$this->sqlite->exec( 'CREATE TABLE wp_postmeta (meta_id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER, meta_key TEXT COLLATE NOCASE, meta_value TEXT)' );
+		$this->sqlite->exec( 'CREATE TABLE wp_usermeta (umeta_id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, meta_key TEXT COLLATE NOCASE, meta_value TEXT)' );
 	}
 
 	/**
@@ -280,6 +281,20 @@ class Es_Optimizer_Test_Sqlite extends wpdb {
 		$this->query( $this->prepare( 'INSERT INTO wp_postmeta (post_id, meta_key, meta_value) VALUES (%d, %s, ', $post_id, $key ) . ( null === $value ? 'NULL' : $this->prepare( '%s', $value ) ) . ')' );
 
 		return $this->sqlite->lastInsertRowID();
+	}
+
+	/**
+	 * Store a user, in the usermeta table and for get_userdata().
+	 *
+	 * @param int                 $user_id    User ID.
+	 * @param string              $login      Login name.
+	 * @param array<string, bool> $caps       Roles and rights.
+	 * @param string              $registered Registration date.
+	 * @return void
+	 */
+	public function add_test_user( int $user_id, string $login, array $caps, string $registered = '2026-01-01 00:00:00' ): void {
+		$this->insert( 'wp_usermeta', array( 'user_id' => (string) $user_id, 'meta_key' => 'wp_capabilities', 'meta_value' => serialize( $caps ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- As WordPress stores it.
+		$GLOBALS['es_optimizer_test']['users'][ $user_id ] = array( 'login' => $login, 'email' => $login . '@site.example', 'registered' => $registered, 'caps' => $caps );
 	}
 
 	/**

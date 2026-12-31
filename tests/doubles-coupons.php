@@ -103,6 +103,20 @@ if ( ! class_exists( 'WP_User' ) ) {
 		public $caps;
 
 		/**
+		 * Roles.
+		 *
+		 * @var array<int, string>
+		 */
+		public $roles = array();
+
+		/**
+		 * Rights of the roles, with the ones granted to the user alone over them.
+		 *
+		 * @var array<string, bool>
+		 */
+		public $allcaps = array();
+
+		/**
 		 * Build the user.
 		 *
 		 * @param string              $login      Login name.
@@ -117,6 +131,14 @@ if ( ! class_exists( 'WP_User' ) ) {
 			$this->user_email      = $email;
 			$this->user_registered = $registered;
 			$this->caps            = $caps;
+			$roles                 = wp_roles()->roles;
+
+			foreach ( array_keys( array_intersect_key( $caps, $roles ) ) as $role ) {
+				$this->roles[] = $role;
+				$this->allcaps = array_merge( $this->allcaps, $roles[ $role ]['capabilities'] );
+			}
+
+			$this->allcaps = array_merge( $this->allcaps, $caps );
 		}
 	}
 }
@@ -236,9 +258,14 @@ $es_optimizer_test_coupon_doubles = array(
 
 		return array();
 	},
-	// A test lists the coupon IDs the user may not delete in 'cannot_delete'.
+	// A test lists the coupon IDs the user may not delete in 'cannot_delete', or, to judge by the user's rights, the rights that the site switches off in 'rights_off'.
 	'user_can'              => static function ( int $user_id, string $capability, int $post_id = 0 ): bool {
 		$GLOBALS['es_optimizer_test']['user_can'][] = array( $user_id, $capability, $post_id );
+
+		if ( isset( $GLOBALS['es_optimizer_test']['rights_off'] ) ) {
+			// WordPress decides by the stored rights, and by what the site switches off.
+			return ! empty( get_userdata( $user_id )->allcaps[ $capability ] ) && ! in_array( $capability, $GLOBALS['es_optimizer_test']['rights_off'], true );
+		}
 
 		return $user_id > 0 && ! in_array( $post_id, $GLOBALS['es_optimizer_test']['cannot_delete'] ?? array(), true );
 	},

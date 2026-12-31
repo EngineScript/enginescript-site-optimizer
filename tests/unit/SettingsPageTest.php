@@ -88,7 +88,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'inline', 'common' ), array( $action, $handle ) );
 		$this->assertSame( substr_count( $css, '{' ), substr_count( $css, '}' ) );
 		$this->assertStringContainsString( '@media (min-width: 783px) { .settings_page_es-optimizer-settings .wrap th.column-size { box-sizing: border-box; width: 8%; } ', $css );
-		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap th.column-dates { box-sizing: border-box; width: 35%; } .settings_page_es-optimizer-settings .wrap .search-box { margin-inline-start: 16px; } }' . "\n", $css );
+		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap th.column-passwords { box-sizing: border-box; width: 28%; } .settings_page_es-optimizer-settings .wrap .search-box { margin-inline-start: 16px; } }' . "\n", $css );
 		$this->assertStringContainsString( '.settings_page_es-optimizer-settings .wrap :is(.es-optimizer-help, ', $css );
 		$this->assertStringContainsString( ' { max-width: 80ch; }', $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }' . "\n", $css );
@@ -96,8 +96,10 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( ':is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }', $css );
 		$this->assertStringContainsString( '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap .button { height: auto; ', $css );
 
-		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.column-file, .es-optimizer-selected, .es-optimizer-support-checks) { overflow-wrap: anywhere; }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.column-file, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks) { overflow-wrap: anywhere; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap td.column-primary { min-width: 0; }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap td.column-primary:first-child ~ td { flex: 0 1 100%; } }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .column-passwords ul { margin: 0; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .es-optimizer-result .description { overflow-x: auto; overflow-wrap: break-word; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .es-optimizer-pair { display: inline-block; max-width: 100%; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap form:has(+ .description) .button { vertical-align: baseline; }' . "\n", $css );
@@ -133,6 +135,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			es_optimizer_uploads_columns(),
 			es_optimizer_core_columns(),
 			es_optimizer_support_columns(),
+			es_optimizer_access_columns(),
 		);
 		$used   = array();
 
@@ -169,7 +172,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			$this->capture( static fn () => es_optimizer_render_tab_help( 'A <tab>', $help ) )
 		);
 
-		foreach ( array( 'es_optimizer_autoload_get_help', 'es_optimizer_meta_get_help', 'es_optimizer_coupons_get_help', 'es_optimizer_users_get_help', 'es_optimizer_get_menu_shortcuts_help', 'es_optimizer_uploads_get_help', 'es_optimizer_core_get_help', 'es_optimizer_support_get_help' ) as $get_help ) {
+		foreach ( array( 'es_optimizer_autoload_get_help', 'es_optimizer_meta_get_help', 'es_optimizer_coupons_get_help', 'es_optimizer_users_get_help', 'es_optimizer_get_menu_shortcuts_help', 'es_optimizer_uploads_get_help', 'es_optimizer_core_get_help', 'es_optimizer_access_get_help', 'es_optimizer_support_get_help' ) as $get_help ) {
 			$texts = $get_help();
 			$this->assertSame( array( 'summary', 'what', 'effect', 'performance' ), array_keys( $texts ) );
 			$this->assertLessThan( 150, strlen( $texts['summary'] ), 'The part that is always shown is short.' );
@@ -393,7 +396,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$_GET = array();
 		$this->assertSame( 'frontend', $page() );
 
-		foreach ( array( 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads', 'corefiles', 'support' ) as $key ) {
+		foreach ( array( 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads', 'corefiles', 'access', 'support' ) as $key ) {
 			$_GET = array( 'tab' => $key );
 			$this->assertSame( $key, $page() );
 		}

@@ -12,7 +12,7 @@ Turn off WordPress features you do not need, set resource hints, and remove left
 
 == Description ==
 
-EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also compares the files of WordPress with the official ones, and shows until when the software of your server gets security fixes.
+EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also compares the files of WordPress with the official ones, lists the accounts that can change the site, and shows until when the software of your server gets security fixes.
 
 Every setting starts turned off, and no tool changes anything until you tell it to. Choose what suits your site and check the effects on your theme and plugins.
 
@@ -35,6 +35,7 @@ Key features:
 * Users (single sites): find accounts that are probably bots, block them, and delete blocked ones
 * Uploads Scan: find files in the uploads folder that do not belong there, such as PHP files, disguised files, and backups, look at them, and delete them
 * WordPress Files: compare the files of WordPress with the official ones, to find files that were changed, added, or lost, and repair WordPress with its own button
+* Who Controls This Site: see every account that can change the site, also one that is hidden or whose role looks harmless, with its application passwords
 * Software Support: see until when the makers of your PHP, database, web server, object cache server, and operating system fix security problems, and run the checks of Site Health and WooCommerce in one place
 
 == Installation ==
@@ -151,6 +152,12 @@ The page, on the Security tab, has three lists. For changed or missing files, ma
 
 A changed file or unknown program code can mean that someone has got into the site. Repairing the files does not close the way in, so also update everything, change all passwords, and ask your host for help. An empty list does not prove that a site is clean: the page does not look into plugins, themes, `wp-config.php`, or the database, and someone who can change the files of a site can also change this plugin. On the server, `wp core verify-checksums` does the same check without it.
 
+= What do I do when the page Who Controls This Site lists an account I do not know? =
+
+First ask the people who work on the site, and your host, because hosts and agencies often add an account for support. If nobody knows it, someone has probably got in: delete the account on the Users screen, change the passwords of the other accounts in the list, revoke the application passwords that nobody needs, update everything, and check the files with the Uploads Scan and WordPress Files pages.
+
+The page marks what is unusual: an account that WordPress's own list of users leaves out, a role such as Subscriber or Editor that has been given more rights, and rights that belong to one account alone. A mark is a reason to look, not a proof, because some plugins and hosts do this on purpose. WordPress keeps no history of logins, so the page cannot show when somebody last logged in.
+
 = Which other servers does the plugin contact? =
 
 None on its own. Some buttons and links do, when an administrator uses them:
@@ -181,6 +188,7 @@ No. The option removes WordPress's generator output from the page head and from 
 * The settings page has new tabs, grouped by what they are about: Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
 * The settings are on two tabs, Front End and Admin & Services. Saving one of them does not change the settings on the other.
 * Software support: the Security tab shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates ship with the plugin and come from endoflife.date. A button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page. Site Health gets a test that warns when the support of your server software has ended, and its warning about autoloaded options links to the Autoloaded Options page.
+* Who controls this site: the Security tab lists every account that can change your site: the administrators, and every other account that can change code, switch plugins or themes, change the settings, or manage accounts. Each row shows what the account can do, its role, when it was registered, and its application passwords with their last use. The page searches the database itself, so it also finds an account that something hides from the Users screen, and marks it, as it marks rights that do not fit the role. It changes nothing: each account links to WordPress's own screen. On a network it also lists the super administrators, and is for network administrators.
 * WordPress files: the Security tab compares the files of WordPress with the official list that WordPress.org publishes for your version, when you click a button. It lists files that were changed, files that are not part of WordPress, and files that are missing. Each row says why the file is listed, and has a link that searches Google for its name; another link shows the contents. Files that are not part of WordPress can be deleted after a confirmation. This is permanent. When files were changed or are missing, the page shows WordPress's own button that installs the same version again. Site Health shows the last result. On a network the check is for network administrators.
 * Uploads scan: the Security tab finds files in the uploads folder that do not belong there: PHP and other program code, files that hide what they are, files that change the rules of the server, web pages and programs that can harm visitors, and backups, logs, and keys that should not be public. Each row says why the file is listed and when it was uploaded, modified, and changed on the disk, and has links that show its contents and search Google for its name. You can select files one by one or all on a page, and delete them after a confirmation. This is permanent. On a network the scan is for network administrators.
 * Menu shortcuts: the Admin & Services tab has a list of links you can add to the admin menu, one by one or all at once. They open screens that WordPress and WooCommerce have, but that have no menu item: all patterns, navigation menus, templates, template parts, styles, the Customizer, plugin upload, plugin updates, the Site Health information, and the WooCommerce logs. All are off at first, and people see only the links to screens they may open.

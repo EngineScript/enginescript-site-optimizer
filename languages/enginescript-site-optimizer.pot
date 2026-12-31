@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T20:22:11+00:00\n"
+"POT-Creation-Date: 2026-12-31T21:53:55+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -32,6 +32,170 @@ msgstr ""
 #. Author of the plugin
 #: enginescript-site-optimizer.php
 msgid "EngineScript"
+msgstr ""
+
+#: includes/access-page.php:38
+msgid "See every account that can change this site, to find one that should not be able to."
+msgstr ""
+
+#: includes/access-page.php:39
+msgid "Lists the administrators, and every other account that can change code, switch plugins or themes, change the settings, or manage accounts. It searches the database itself, so it also finds an account whose role looks harmless, or that something hides from the Users screen. It cannot see rights that a plugin gives only while a page loads. Editors are not listed, but they can put scripts in posts, so give that role only to people you trust."
+msgstr ""
+
+#: includes/access-page.php:40
+msgid "None: it only shows the accounts. To change one, follow its link to WordPress's own screen."
+msgstr ""
+
+#: includes/access-page.php:41
+msgid "Visitors do not wait for it. The accounts are read when you open this page, and nothing is kept."
+msgstr ""
+
+#: includes/access-page.php:54
+msgid "Everything, on every site of the network"
+msgstr ""
+
+#: includes/access-page.php:58
+msgid "Install, change, and delete code"
+msgstr ""
+
+#: includes/access-page.php:59
+msgid "Switch plugins or themes"
+msgstr ""
+
+#: includes/access-page.php:60
+msgid "Change the settings"
+msgstr ""
+
+#: includes/access-page.php:61
+msgid "Manage accounts"
+msgstr ""
+
+#: includes/access-page.php:66
+msgid "Everything"
+msgstr ""
+
+#: includes/access-page.php:67
+msgid "Nothing now, because this site switches its rights off"
+msgstr ""
+
+#: includes/access-page.php:86
+msgid "Super administrator"
+msgstr ""
+
+#: includes/access-page.php:89
+msgid "No role"
+msgstr ""
+
+#: includes/access-page.php:101
+msgid "Something hides this account from the Users screen."
+msgstr ""
+
+#: includes/access-page.php:102
+msgid "Its role normally has no such rights."
+msgstr ""
+
+#: includes/access-page.php:103
+msgid "It has rights of its own, beside its role."
+msgstr ""
+
+#: includes/access-page.php:116
+msgid "Never used."
+msgstr ""
+
+#. translators: %s: Date and time.
+#: includes/access-page.php:118
+#, php-format
+msgid "Last used %s."
+msgstr ""
+
+#. translators: 1: Date and time, 2: IP address.
+#: includes/access-page.php:120
+#, php-format
+msgid "Last used %1$s from %2$s."
+msgstr ""
+
+#. translators: %s: Date and time.
+#: includes/access-page.php:124
+#, php-format
+msgid "Created %s."
+msgstr ""
+
+#: includes/access-page.php:133
+#: includes/admin.php:946
+msgid "Who Controls This Site"
+msgstr ""
+
+#: includes/access-page.php:137
+msgid "The accounts could not be read from the database. Try again."
+msgstr ""
+
+#: includes/access-page.php:154
+msgid "Account"
+msgstr ""
+
+#: includes/access-page.php:155
+msgid "What it can do"
+msgstr ""
+
+#: includes/access-page.php:156
+msgid "Role"
+msgstr ""
+
+#: includes/access-page.php:157
+#: includes/users-page.php:658
+msgid "Registered"
+msgstr ""
+
+#: includes/access-page.php:158
+msgid "Application passwords"
+msgstr ""
+
+#: includes/access-page.php:174
+msgid "Accounts that can change this site"
+msgstr ""
+
+#. translators: %s: Number of accounts.
+#: includes/access-page.php:176
+#, php-format
+msgid "%s account."
+msgid_plural "%s accounts, the newest first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/access-page.php:182
+msgid "No accounts were found."
+msgstr ""
+
+#: includes/access-page.php:206
+msgid "(you)"
+msgstr ""
+
+#: includes/access-page.php:254
+msgid "You may not see them"
+msgstr ""
+
+#: includes/access-page.php:282
+msgid "WordPress keeps no history of logins, so this page cannot say when somebody last logged in. The use of an application password is recorded, at most once a day."
+msgstr ""
+
+#: includes/access-page.php:283
+msgid "With an application password, an app or another site can act as the account, without its normal password. Open the account to revoke one."
+msgstr ""
+
+#: includes/access-page.php:284
+msgid "If you do not know an account"
+msgstr ""
+
+#: includes/access-page.php:285
+msgid "Ask the people who work on this site, and your host. If nobody knows it, someone has probably got in. Delete the account on the Users screen, change the passwords of the other accounts in this list, update WordPress, the plugins, and the themes, and check the files with the other tools on this tab."
+msgstr ""
+
+#: includes/access-page.php:289
+msgid "Open the Users screen of the network"
+msgstr ""
+
+#: includes/access-page.php:289
+msgid "Open the Users screen"
 msgstr ""
 
 #: includes/admin.php:78
@@ -374,22 +538,22 @@ msgid "Lookups are cheap, so a longer list does little harm, but each entry only
 msgstr ""
 
 #: includes/admin.php:406
-#: includes/admin.php:773
+#: includes/admin.php:782
 msgid "What it does:"
 msgstr ""
 
 #: includes/admin.php:407
-#: includes/admin.php:774
+#: includes/admin.php:783
 msgid "Effect on your site:"
 msgstr ""
 
 #: includes/admin.php:408
-#: includes/admin.php:775
+#: includes/admin.php:784
 msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:604
-#: includes/admin.php:1080
+#: includes/admin.php:1098
 msgid "Site Optimizer Settings"
 msgstr ""
 
@@ -398,85 +562,85 @@ msgstr ""
 msgid "Site Optimizer"
 msgstr ""
 
-#: includes/admin.php:778
+#: includes/admin.php:787
 msgid "What it does, its effect on your site, and its performance"
 msgstr ""
 
-#: includes/admin.php:849
+#: includes/admin.php:858
 msgid "Show more details"
 msgstr ""
 
-#: includes/admin.php:876
-#: includes/admin.php:973
+#: includes/admin.php:885
+#: includes/admin.php:991
 msgid "Front End"
 msgstr ""
 
-#: includes/admin.php:882
-#: includes/admin.php:974
+#: includes/admin.php:891
+#: includes/admin.php:992
 msgid "Admin & Services"
 msgstr ""
 
-#: includes/admin.php:888
+#: includes/admin.php:897
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:894
+#: includes/admin.php:903
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:903
+#: includes/admin.php:912
 #: includes/coupons-page.php:420
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:913
-#: includes/admin.php:977
+#: includes/admin.php:922
+#: includes/admin.php:995
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:922
+#: includes/admin.php:931
 #: includes/uploads-page.php:368
 msgid "Uploads Scan"
 msgstr ""
 
-#: includes/admin.php:928
+#: includes/admin.php:937
 #: includes/core-files-page.php:265
 msgid "WordPress Files"
 msgstr ""
 
-#: includes/admin.php:937
+#: includes/admin.php:955
 #: includes/support-page.php:145
 msgid "Software Support"
 msgstr ""
 
-#: includes/admin.php:975
+#: includes/admin.php:993
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:978
+#: includes/admin.php:996
 #: includes/core-files-page.php:684
 #: includes/support-page.php:384
 msgid "Security"
 msgstr ""
 
-#: includes/admin.php:982
+#: includes/admin.php:1000
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:1007
+#: includes/admin.php:1025
 msgid "Tools on this tab"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages.
-#: includes/admin.php:1053
+#: includes/admin.php:1071
 #, php-format
 msgid "Page %1$s of %2$s."
 msgstr ""
 
-#: includes/admin.php:1056
+#: includes/admin.php:1074
 #: includes/autoload-page.php:1232
 #: includes/coupons-page.php:1132
 #: includes/postmeta-page.php:1175
@@ -484,7 +648,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: includes/admin.php:1060
+#: includes/admin.php:1078
 #: includes/autoload-page.php:1236
 #: includes/coupons-page.php:1136
 #: includes/postmeta-page.php:1179
@@ -492,53 +656,53 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: includes/admin.php:1073
+#: includes/admin.php:1091
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:1088
+#: includes/admin.php:1106
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:1090
+#: includes/admin.php:1108
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:1094
+#: includes/admin.php:1112
 #: includes/uploads-page.php:775
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1109
+#: includes/admin.php:1127
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1118
+#: includes/admin.php:1136
 msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu."
 msgstr ""
 
-#: includes/admin.php:1140
+#: includes/admin.php:1158
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1198
+#: includes/admin.php:1216
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1200
+#: includes/admin.php:1218
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1206
+#: includes/admin.php:1224
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1208
+#: includes/admin.php:1226
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1227
+#: includes/admin.php:1245
 msgid "Settings"
 msgstr ""
 
@@ -1078,11 +1242,11 @@ msgstr ""
 msgid "%s (inactive plugin)"
 msgstr ""
 
-#: includes/bootstrap.php:106
+#: includes/bootstrap.php:108
 msgid "Support of the server software"
 msgstr ""
 
-#: includes/bootstrap.php:113
+#: includes/bootstrap.php:115
 msgid "WordPress files"
 msgstr ""
 
@@ -3427,10 +3591,6 @@ msgstr ""
 
 #: includes/users-page.php:657
 msgid "Email"
-msgstr ""
-
-#: includes/users-page.php:658
-msgid "Registered"
 msgstr ""
 
 #: includes/users-page.php:659

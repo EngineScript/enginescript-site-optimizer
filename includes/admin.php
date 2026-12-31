@@ -700,6 +700,10 @@ function es_optimizer_get_column_widths(): array {
 		'version'    => 15,
 		'support'    => 25,
 		'dates'      => 35,
+		// Who Controls This Site; "registered" is in the list of users too.
+		'powers'     => 20,
+		'role'       => 15,
+		'passwords'  => 28,
 	];
 }
 
@@ -724,13 +728,18 @@ function es_optimizer_add_page_styles(): void {
 			"\n",
 			[
 				// Lines of text that the eye can follow back.
-				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p, .es-optimizer-support-notes p, .es-optimizer-result .description) { max-width: 80ch; }",
+				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p, .es-optimizer-support-notes p, .es-optimizer-access-notes p, .es-optimizer-result .description) { max-width: 80ch; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) summary { cursor: pointer; }",
 				// Names, codes, and the contents of files can have long parts without a space.
-				"{$page}:is(.column-file, .es-optimizer-selected, .es-optimizer-support-checks) { overflow-wrap: anywhere; }",
+				"{$page}:is(.column-file, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks) { overflow-wrap: anywhere; }",
 				// On a narrow screen WordPress makes each row a flex box, whose first cell would stay as wide as its longest word.
 				"{$page}td.column-primary { min-width: 0; }",
+				// There it gives the other cells a line of their own from the third on, as if every list had checkboxes.
+				"@media (max-width: 782px) { {$page}td.column-primary:first-child ~ td { flex: 0 1 100%; } }",
+				"{$page}.column-passwords ul { margin: 0; }",
+				// Its name is too long for the narrow screen, where WordPress would cut it off.
+				"@media (max-width: 782px) { {$page}td.column-passwords { min-height: 48px; } {$page}.wp-list-table tr:not(.inline-edit-row):not(.no-items) td.column-passwords::before { white-space: normal; } }",
 				// In a table, breaking anywhere would leave columns of single letters. A wide one scrolls in its own box.
 				"{$page}.es-optimizer-result .description { overflow-x: auto; overflow-wrap: break-word; }",
 				"{$page}.es-optimizer-preview { max-height: 60vh; overflow: auto; padding: 12px; border: 1px solid #c3c4c7; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }",
@@ -928,6 +937,15 @@ function es_optimizer_get_settings_pages(): array {
 			'label'  => __( 'WordPress Files', 'enginescript-site-optimizer' ),
 			'url'    => es_optimizer_core_page_url(),
 			'render' => es_optimizer_core_render_tab( ... ),
+		];
+	}
+
+	if ( es_optimizer_access_available() ) {
+		$pages['access'] = [
+			'tab'    => 'security',
+			'label'  => __( 'Who Controls This Site', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_access_page_url(),
+			'render' => es_optimizer_access_render_tab( ... ),
 		];
 	}
 
