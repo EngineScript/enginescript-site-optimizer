@@ -4,7 +4,7 @@
  * post is saved, and a reversible block that stops chosen keys from being added
  * to posts that do not have them yet.
  *
- * Existing meta values are never changed or deleted. A blocked key can still be
+ * Nothing in this file changes or deletes an existing meta value. A blocked key can still be
  * updated on a post that already has it; only adding it to a post is refused.
  *
  * @package EngineScript_Site_Optimizer

@@ -74,6 +74,9 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$lists  = array(
 			es_optimizer_autoload_loaded_columns( $usage ),
 			array_fill_keys( array( 'name', 'size', 'previous', 'state', 'time' ), '' ),
+			// The confirmations of both deletions.
+			array_fill_keys( array( 'name', 'size', 'autoload', 'usage', 'newest' ), '' ),
+			array_fill_keys( array( 'key', 'posts', 'size', 'newest', 'mention' ), '' ),
 			es_optimizer_meta_columns(),
 			es_optimizer_coupons_columns(),
 			es_optimizer_users_columns(),

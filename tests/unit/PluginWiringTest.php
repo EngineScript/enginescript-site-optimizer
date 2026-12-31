@@ -40,7 +40,7 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			$this->assertNotContains( $function, $GLOBALS['es_optimizer_test_load_time_functions'], 'Admin page code is loaded only in the admin area.' );
 		}
 		$this->assertEmpty( $GLOBALS['es_optimizer_test_activation_hooks'] ?? array(), 'Activation needs no callback: settings stay virtual until a save.' );
-		$this->assertEmpty( $GLOBALS['es_optimizer_test_deactivation_hooks'] ?? array(), 'Deactivation needs no callback: settings are kept.' );
+		$this->assertSame( array( ES_SITE_OPTIMIZER_FILE => array( 'es_optimizer_autoload_unschedule_keep' ) ), $GLOBALS['es_optimizer_test_deactivation_hooks'], 'Deactivation ends the hourly check, and keeps the settings.' );
 		$this->assertSame( dirname( __DIR__, 2 ) . DIRECTORY_SEPARATOR . 'enginescript-site-optimizer.php', ES_SITE_OPTIMIZER_FILE );
 	}
 

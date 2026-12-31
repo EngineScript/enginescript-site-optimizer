@@ -1,8 +1,8 @@
 <?php
 /**
  * Check both data-changing features against a real database: the autoloaded options round
- * trip and the post meta block, with hard names, checksums of every option value and meta row,
- * and LIKE escaping. Run with `wp eval-file` on MariaDB, MySQL, or SQLite; it cleans up after
+ * trip, the post meta block, and the deletion of what removed plugins left behind with the import
+ * of its SQL file, with hard names, checksums of every option value and meta row, and LIKE escaping. Run with `wp eval-file` on MariaDB, MySQL, or SQLite; it cleans up after
  * itself. Prints PASS or FAIL lines and exits with an error when any check fails.
  */
 
@@ -111,6 +111,135 @@ foreach ( [ $a, $b, $c, $auto, $group, $field ] as $id ) {
 }
 remove_filter( 'add_post_metadata', 'es_optimizer_meta_filter_add', 20 );
 delete_transient( 'es_optimizer_meta_scan' );
+
+// ---------- Left behind: export, deletion, and import ----------
+wp_set_current_user( (int) ( get_users( [ 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ] )[0] ?? 0 ) );
+$run    = static function ( Generator $parts ): array {
+	$sql = '';
+	foreach ( $parts as $part ) {
+		$sql .= $part;
+	}
+
+	return [ $sql, $parts->getReturn() ];
+};
+$import = static function ( string $sql ) use ( $wpdb ): string {
+	$error = '';
+	if ( $wpdb->dbh instanceof mysqli ) {
+		// The whole file at once, as from a database client.
+		$more = $wpdb->dbh->multi_query( $sql );
+		while ( $more && $wpdb->dbh->more_results() ) {
+			$more = $wpdb->dbh->next_result();
+		}
+		$error = $wpdb->dbh->error;
+	} else {
+		// SQLite takes one statement at a time.
+		foreach ( preg_split( "/;\n(?=\n?INSERT |SET |\n--)/", $sql ) as $statement ) {
+			if ( 1 === preg_match( '/^(INSERT|SET)/m', $statement ) && false === $wpdb->query( $statement ) ) {
+				$error = $wpdb->last_error;
+			}
+		}
+	}
+	wp_cache_flush();
+
+	return $error;
+};
+$search = static function ( array $names ): bool {
+	$done = false;
+	for ( $i = 0; $i < 10 && ! $done; $i++ ) {
+		$done = es_optimizer_autoload_search_and_keep( $names, es_optimizer_autoload_get_sources() );
+	}
+
+	return $done;
+};
+$hard   = "It's \"100%\" %s \\ \\n \u{1F600};\n-- no comment\r\n\t<b>&amp;";
+
+$left  = [ "es_l_quote'\"" => $hard, 'es_l_pct%_x' => [ 'a' => $hard, 'o' => (object) [ 'b' => 1.5 ] ], 'es_l_ü' => '', 'es_l_big' => str_repeat( "a%b'c\\", 250000 ) ];
+$names = array_keys( $left );
+foreach ( $left as $name => $value ) {
+	delete_option( $name );
+	add_option( $name, $value, '', true );
+}
+add_option( 'es_l_pctAx', 'decoy', '', true );
+$rows   = static fn (): array => $wpdb->get_results( 'SELECT option_name, option_value, autoload FROM ' . $wpdb->options . " WHERE option_name LIKE 'es\\_l\\_%' ORDER BY option_name", ARRAY_A );
+$before = $rows();
+$check( 'left behind: the test options are stored', 5 === count( $before ), count( $before ) );
+$check( 'left behind: the code search ends', $search( $names ) );
+$found = array_column( es_optimizer_autoload_get_leftovers( es_optimizer_autoload_get_sources() ), 'name' );
+$check( 'left behind: options in no installed code are found, largest first', 'es_l_big' === $found[0] && [] === array_diff( $names, $found ) && ! in_array( 'es_l_pctAx', $found, true ), $found );
+[ $sql, $digests ] = $run( es_optimizer_autoload_export_sql( $wpdb, $names ) );
+es_optimizer_leftovers_save_record( ES_SITE_OPTIMIZER_AUTOLOAD_EXPORT_TRANSIENT, 'options', $digests );
+$deleted = es_optimizer_autoload_delete_leftovers( $names );
+$check( 'left behind: options are deleted, a similar name is not', $names === $deleted['changed'] && [ 'es_l_pctAx' ] === array_column( $rows(), 'option_name' ), $deleted['skipped'] );
+$check( 'left behind: the undo puts back every value and flag', 4 === es_optimizer_autoload_undelete( $deleted['rows'], $deleted['log'] ) && $before === $rows() );
+es_optimizer_autoload_delete_leftovers( $names );
+$error = $import( $sql );
+$check( 'left behind: the SQL file puts back every value and flag', '' === $error && $before === $rows(), $error );
+foreach ( $left as $name => $value ) {
+	$check( "left behind: {$name} reads as before", get_option( $name ) == $value );
+}
+foreach ( [ ...$names, 'es_l_pctAx' ] as $name ) {
+	delete_option( $name );
+}
+
+$post = wp_insert_post( [ 'post_title' => 'L', 'post_status' => 'publish', 'post_type' => 'post' ] );
+$page = wp_insert_post( [ 'post_title' => 'L', 'post_status' => 'publish', 'post_type' => 'page' ] );
+$keys = [ 'es_l_key', "es_l_k%_'\"y", 'es_l_many' ];
+add_post_meta( $post, 'es_l_key', wp_slash( $hard ) );
+add_post_meta( $post, 'es_l_key', wp_slash( [ 'a' => $hard ] ) );
+add_post_meta( $post, 'es_l_key', '' );
+$wpdb->insert( $wpdb->postmeta, [ 'post_id' => $post, 'meta_key' => 'es_l_key', 'meta_value' => null ] );
+// Together more than one read holds.
+foreach ( [ 'x', 'y', 'z' ] as $letter ) {
+	add_post_meta( $post, "es_l_k%_'\"y", str_repeat( $letter, 700000 ) );
+}
+// More rows than one query reads.
+foreach ( array_chunk( range( 1, 2300 ), 500 ) as $chunk ) {
+	$wpdb->query( 'INSERT INTO ' . $wpdb->postmeta . ' (post_id, meta_key, meta_value) VALUES ' . implode( ',', array_map( static fn ( int $n ): string => "({$post}, 'es_l_many', 'v{$n}')", $chunk ) ) );
+}
+// These stay: the key in other letters, and the same key on another post type.
+foreach ( [ 'ES_L_Key', 'es_l_kéy', 'es_l_key ' ] as $other ) {
+	$wpdb->insert( $wpdb->postmeta, [ 'post_id' => $post, 'meta_key' => $other, 'meta_value' => 'other key' ] );
+}
+add_post_meta( $page, 'es_l_key', 'other type' );
+$rows   = static function () use ( $wpdb, $post, $page ): array {
+	$lines = array_map( 'wp_json_encode', $wpdb->get_results( 'SELECT post_id, meta_key, meta_value FROM ' . $wpdb->postmeta . " WHERE post_id IN ({$post}, {$page}) AND meta_key NOT IN ('_edit_lock', '_edit_last', '_pingme', '_encloseme')", ARRAY_A ) );
+	sort( $lines );
+
+	return $lines;
+};
+$before = $rows();
+$check( 'left behind: the test values are stored', 2311 === count( $before ), count( $before ) );
+$check( 'left behind: the code search ends for the keys', $search( $keys ) );
+$check( 'left behind: the keys are found', $keys === es_optimizer_meta_find_leftovers( $keys, 'post', es_optimizer_meta_context( 'post' ) ) );
+$details = es_optimizer_meta_get_key_details( $wpdb, 'post', "es_l_k%_'\"y" );
+$check( 'left behind: the confirmation counts the values and shows the newest', 3 === $details['values'] && 2100000 === $details['bytes'] && str_repeat( 'z', 100 ) . " (post {$post})" === $details['newest'], $details );
+$check( 'left behind: a name that is stored nowhere else', '' === es_optimizer_meta_find_mention( $wpdb, 'es_l_key' ), es_optimizer_meta_find_mention( $wpdb, 'es_l_key' ) );
+update_option( 'es_l_builder', [ 'field' => 'es_l_key', 'other' => 'es_l_manyX' ], false );
+$check( 'left behind: a name that an option stores', 'The option es_l_builder' === es_optimizer_meta_find_mention( $wpdb, 'es_l_key' ), es_optimizer_meta_find_mention( $wpdb, 'es_l_key' ) );
+$check( 'left behind: part of a longer name is not the name', '' === es_optimizer_meta_find_mention( $wpdb, 'es_l_many' ), es_optimizer_meta_find_mention( $wpdb, 'es_l_many' ) );
+delete_option( 'es_l_builder' );
+wp_update_post( [ 'ID' => $page, 'post_content' => wp_slash( '<!-- wp:es/field {"key":"es_l_many"} /-->' ) ] );
+$check( 'left behind: a name in the content of a post', "The content of post {$page}" === es_optimizer_meta_find_mention( $wpdb, 'es_l_many' ), es_optimizer_meta_find_mention( $wpdb, 'es_l_many' ) );
+$before = $rows();
+
+[ $sql, $digests ] = $run( es_optimizer_meta_export_sql( $wpdb, 'post', $keys ) );
+$check( 'left behind: the file has every value', str_ends_with( $sql, "\n-- Complete: 2307 values.\n" ), substr( $sql, -60 ) );
+es_optimizer_leftovers_save_record( ES_SITE_OPTIMIZER_META_EXPORT_TRANSIENT, 'post', $digests );
+$check( 'left behind: the values are in the object cache', 4 === count( get_post_meta( $post, 'es_l_key' ) ) );
+$deleted = es_optimizer_meta_delete_leftovers( 'post', $keys );
+$check( 'left behind: every value of the keys is deleted', $keys === $deleted['changed'] && 2307 === $deleted['values'] && [] === $deleted['skipped'], $deleted );
+$check( 'left behind: the object cache has none of them', [] === get_post_meta( $post, 'es_l_key' ) );
+$check( 'left behind: other keys and other post types are not touched', 4 === count( $rows() ) && [] === array_diff( $rows(), $before ), $rows() );
+$error = $import( $sql );
+$check( 'left behind: the SQL file puts back every meta value', '' === $error && $before === $rows(), $error );
+$check( 'left behind: a restored value reads as before', get_post_meta( $post, 'es_l_key', true ) === $hard && [ 'a' => $hard ] === get_post_meta( $post, 'es_l_key' )[1] );
+foreach ( [ $post, $page ] as $id ) {
+	wp_delete_post( $id, true );
+}
+foreach ( [ ES_SITE_OPTIMIZER_AUTOLOAD_EXPORT_TRANSIENT, ES_SITE_OPTIMIZER_META_EXPORT_TRANSIENT, 'es_optimizer_autoload_code' ] as $transient ) {
+	delete_transient( $transient );
+}
+wp_set_current_user( 0 );
 
 // ---------- Used coupons (only with WooCommerce) ----------
 if ( ! es_optimizer_coupons_available() ) {
@@ -413,11 +542,11 @@ if ( ! es_optimizer_users_available() ) {
 	$flagged = array_keys( es_optimizer_users_get_scan()['users'] ?? [] );
 	$mine    = array_values( array_intersect( $flagged, $people ) );
 	sort( $mine );
-	// Without Sensei LMS nothing tells its student and learner from the bots.
-	$bots = $sensei ? [ $bot_disposable, $bot_link ] : [ $bot_disposable, $bot_link, $student, $learner ];
+	// Without WooCommerce nothing tells the customer with an order from the bots, and without Sensei LMS its student and learner.
+	$bots = [ $bot_disposable, $bot_link, ...( [] === $orders ? [ $buyer ] : [] ), ...( $sensei ? [] : [ $student, $learner ] ) ];
 	$check( 'users: exactly the bots are flagged', $bots === $mine, $mine );
 	$check( 'users: an editor is never listed', ! in_array( $editor, $flagged, true ) );
-	$check( 'users: an author, a commenter, and a customer with an order are never listed', [] === array_intersect( [ $author, $commenter, $buyer ], $flagged ) );
+	$check( 'users: an author, a commenter, and a customer with an order are never listed', [] === array_intersect( [ $author, $commenter, ...( [] === $orders ? [] : [ $buyer ] ) ], $flagged ) );
 	$check( 'users: a user marked as real and a normal Gmail user are not listed', [] === array_intersect( [ $real, $normal ], $flagged ) );
 	if ( $sensei ) {
 		$check( 'users: a Sensei student (enrolled) and learner (course progress) are never listed', [] === array_intersect( [ $student, $learner ], $flagged ) );
@@ -426,6 +555,9 @@ if ( ! es_optimizer_users_available() ) {
 	// Nine of the test accounts use mailinator.com and register within the hour: a domain burst.
 	$check( 'users: the disposable bot\'s signals, with the domain burst', [ 'disposable', 'uncommon_provider', 'domain_burst' ] === ( $scan['users'][ $bot_disposable ]['signals'] ?? [] ), $scan['users'][ $bot_disposable ] ?? null );
 	$check( 'users: the other bot\'s signals', [ 'abused_tld', 'uncommon_provider', 'profile_link' ] === ( $scan['users'][ $bot_link ]['signals'] ?? [] ), $scan['users'][ $bot_link ] ?? null );
+	$check( 'users: sign-ups spread over the hour are no burst of one minute', [] === es_optimizer_users_bursts()['burst_minutes'], es_optimizer_users_bursts() );
+	$wpdb->query( 'UPDATE ' . $wpdb->users . " SET user_registered = '2026-05-01 10:04:30' WHERE ID IN (" . implode( ',', $people ) . ')' );
+	$check( 'users: ten sign-ups in one minute, and nine from one domain in one hour, are bursts', [ 'burst_minutes' => [ '2026-05-01 10:04' => true ], 'burst_domains' => [ 'mailinator.com|2026-05-01 10' => true ] ] === es_optimizer_users_bursts(), es_optimizer_users_bursts() );
 	$check( 'users: the scan is not autoloaded', in_array( $flag( ES_SITE_OPTIMIZER_USERS_SCAN_OPTION ), [ 'off', 'no' ], true ) );
 
 	// Blocking signs the user out and keeps it out; unblocking lets it back in.

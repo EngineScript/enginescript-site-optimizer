@@ -95,6 +95,23 @@ abstract class EsOptimizerTestCase extends TestCase {
 	}
 
 	/**
+	 * Check that every element of some markup is closed, in the right order.
+	 *
+	 * @param string $html Markup without named entities.
+	 * @return void
+	 */
+	protected function assert_elements_are_closed( string $html ): void {
+		$before = libxml_use_internal_errors( true );
+		$parsed = simplexml_load_string( '<div>' . str_replace( ' required', '', $html ) . '</div>' );
+		$errors = array_map( static fn ( LibXMLError $error ): string => trim( $error->message ), libxml_get_errors() );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $before );
+
+		$this->assertSame( array(), $errors );
+		$this->assertInstanceOf( SimpleXMLElement::class, $parsed );
+	}
+
+	/**
 	 * Check that a list can be read on a narrow screen, where WordPress shows no headings.
 	 *
 	 * Each row has a primary cell with the button that opens the other cells, and each of those

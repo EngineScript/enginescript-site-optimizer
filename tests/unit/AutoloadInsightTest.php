@@ -119,10 +119,10 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 			return es_optimizer_autoload_check_site();
 		} )() );
 
-		$lines = es_optimizer_autoload_get_result_lines( array( 'view' => 'loaded', 'changed' => 1, 'skipped' => array(), 'check' => 'failed', 'undone' => 1, 'notice' => '' ) );
+		$lines = es_optimizer_autoload_get_result_lines( array( 'action' => 'switch_off', 'changed' => 1, 'skipped' => array(), 'check' => 'failed', 'undone' => 1, 'notice' => '' ) );
 		$this->assertSame( 'error', $lines['type'] );
 		$this->assertSame( array( 'After the change, the home page or the dashboard answered with a server error, so the change was undone: 1 option is loaded on every page again.' ), $lines['lines'], 'No claim that the option is switched off.' );
-		$lines = es_optimizer_autoload_get_result_lines( array( 'view' => 'loaded', 'changed' => 2, 'skipped' => array(), 'check' => 'ok', 'undone' => 0, 'notice' => '' ) );
+		$lines = es_optimizer_autoload_get_result_lines( array( 'action' => 'switch_off', 'changed' => 2, 'skipped' => array(), 'check' => 'ok', 'undone' => 0, 'notice' => '' ) );
 		$this->assertSame( array( '2 options are no longer loaded on every page.', 'The home page and the dashboard still load.' ), $lines['lines'] );
 		$this->assertSame( 'warning', $lines['type'] );
 	}
@@ -451,6 +451,77 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * The folder of a plugin can be a link, and its code is read; a link inside a plugin is not followed.
+	 *
+	 * Windows lets only administrators create links. There the folder itself stands in for its link; CI runs on Linux.
+	 *
+	 * @return void
+	 */
+	public function test_code_search_follows_the_link_to_a_plugin(): void {
+		$this->folder = sys_get_temp_dir() . '/es-optimizer-link-' . getmypid();
+		$this->write( 'work/seo/seo.php', "<?php get_option( 'linked_option' );" );
+		$this->write( 'elsewhere/other.php', "<?php get_option( 'outside_option' );" );
+		$path = $this->folder . '/work/seo';
+
+		if ( 'Windows' !== PHP_OS_FAMILY ) {
+			$path = $this->folder . '/linked';
+			symlink( $this->folder . '/work/seo', $path );
+			symlink( $this->folder . '/elsewhere', $this->folder . '/work/seo/inner' );
+		}
+
+		$source = array( 'type' => 'plugin', 'slug' => 'seo', 'name' => 'SEO', 'active' => true, 'keys' => array(), 'path' => $path );
+		$search = es_optimizer_autoload_find_in_code( array( 'linked_option', 'outside_option' ), array( $source ) );
+
+		$this->assertSame( array( 'plugin:seo' ), $search['results']['linked_option']['found'] );
+		$this->assertSame( array(), $search['results']['outside_option']['found'] );
+	}
+
+	/**
+	 * Adding, removing, or replacing a plugin or theme ends the kept results, also when no version tells them apart.
+	 *
+	 * @return void
+	 */
+	public function test_signature_names_every_plugin_and_theme(): void {
+		$source     = static fn ( string $type, string $slug ): array => array( 'type' => $type, 'slug' => $slug, 'name' => 'Any', 'active' => true, 'keys' => array(), 'path' => '/any' );
+		$signatures = array(
+			es_optimizer_autoload_sources_signature( array() ),
+			es_optimizer_autoload_sources_signature( array( $source( 'plugin', 'seo' ) ) ),
+			es_optimizer_autoload_sources_signature( array( $source( 'theme', 'seo' ) ) ),
+			es_optimizer_autoload_sources_signature( array( $source( 'plugin', 'shop' ) ) ),
+			es_optimizer_autoload_sources_signature( array( $source( 'plugin', 'seo' ), $source( 'plugin', 'shop' ) ) ),
+		);
+
+		$this->assertSame( $signatures, array_unique( $signatures ) );
+	}
+
+	/**
+	 * An update can bring code that uses a name, so the results of the search before it no longer count.
+	 *
+	 * @return void
+	 */
+	public function test_kept_code_results_end_with_an_update(): void {
+		$installed = array(
+			'plugins' => array( 'seo/seo.php' => array( 'Name' => 'SEO', 'Version' => '1.0' ), 'old/old.php' => array( 'Name' => 'Without a version' ) ),
+			'themes'  => array( 'astra' => new Es_Optimizer_Test_Theme( array( 'Name' => 'Astra', 'Version' => '4.0' ), '/srv/wp/wp-content/themes/astra' ) ),
+		);
+		$updated   = array(
+			'a plugin'  => array( 'plugins' => array_replace_recursive( $installed['plugins'], array( 'seo/seo.php' => array( 'Version' => '1.1' ) ) ) ),
+			'a theme'   => array( 'themes' => array( 'astra' => new Es_Optimizer_Test_Theme( array( 'Name' => 'Astra', 'Version' => '4.1' ), '/srv/wp/wp-content/themes/astra' ) ) ),
+			'WordPress' => array( 'wp_version' => '7.3' ),
+		);
+		$GLOBALS['es_optimizer_test'] = $installed + $GLOBALS['es_optimizer_test'];
+		$this->assertTrue( es_optimizer_autoload_search_and_keep( array( 'gone_option' ), array() ) );
+		$before = $GLOBALS['es_optimizer_test'];
+		$this->assertArrayHasKey( 'gone_option', es_optimizer_autoload_get_code_results( array() ) );
+		$this->assertSame( array( ES_SITE_OPTIMIZER_VERSION, '7.2', '1.0', '', '4.0' ), es_optimizer_autoload_get_versions(), 'An update of this plugin counts too.' );
+
+		foreach ( $updated as $what => $change ) {
+			$GLOBALS['es_optimizer_test'] = $change + $before;
+			$this->assertSame( array(), es_optimizer_autoload_get_code_results( array() ), $what );
+		}
+	}
+
+	/**
 	 * Long names are searched in several patterns, a pattern that fails proves nothing, and numeric names keep their results.
 	 *
 	 * @return void
@@ -658,7 +729,7 @@ final class AutoloadInsightTest extends EsOptimizerTestCase {
 		foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $path, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST ) as $item ) {
 			// The path is a folder the test created under the system temp folder.
 			// nosemgrep: php.lang.security.unlink-use.unlink-use
-			$item->isDir() ? rmdir( $item->getPathname() ) : unlink( $item->getPathname() ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Test fixture cleanup.
+			$item->isDir() && ! $item->isLink() ? rmdir( $item->getPathname() ) : unlink( $item->getPathname() ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Test fixture cleanup.
 		}
 
 		rmdir( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Test fixture cleanup.

@@ -21,8 +21,8 @@ A WordPress plugin for disabling selected features and configuring resource hint
 - **Editor and Admin:** Stop loading patterns from the WordPress.org Pattern Directory, and turn off WordPress's AI support
 - **Resource Hints:** Configure DNS prefetch and preconnect for HTTPS domains used by your site
 - **Jetpack Promotions:** Disable Jetpack promotional messages and Blaze promotions
-- **Autoloaded Options:** A tab on the settings page that lists the options WordPress loads on every page, largest first, with the plugin or theme each probably belongs to (from folder names, a search of the installed code, or a recording of which options pages read); stop loading the ones you select, with an automatic check that undoes a change that breaks the home page or the dashboard, and WP-CLI commands to restore everything
-- **Post Meta:** A tab on the settings page that lists the meta keys the posts of a type carry and who probably writes each one (WordPress, WooCommerce, an ACF field group, a plugin or theme, or no installed code), records which keys a save writes and which code wrote them, and blocks leftover keys on new posts, with an automatic check that undoes a block that breaks a page, and WP-CLI commands to lift every block; stored values are never changed
+- **Autoloaded Options:** A tab on the settings page that lists the options WordPress loads on every page, largest first, with the plugin or theme each probably belongs to (from folder names, a search of the installed code, or a recording of which options pages read); stop loading the ones you select, with an automatic check that undoes a change that breaks the home page or the dashboard, and WP-CLI commands to restore everything; keep an option off when a plugin switches it on again; delete the options a removed plugin left behind, after downloading them as an SQL file
+- **Post Meta:** A tab on the settings page that lists the meta keys the posts of a type carry and who probably writes each one (WordPress, WooCommerce, an ACF field group, a plugin or theme, or no installed code), records which keys a save writes and which code wrote them, and blocks leftover keys on new posts, with an automatic check that undoes a block that breaks a page, and WP-CLI commands to lift every block; deletes the values a removed plugin or theme left on the posts of a type, after downloading them as an SQL file
 - **Used Coupons:** With WooCommerce active, a tab on the settings page that lists the coupons that can no longer be used (usage limit reached, or expired), with filters for codes that contain or start with some text, the user who created them, one-time coupons, coupons never used, coupons that expired or were last ordered more than 3 to 24 months ago; it moves the selected ones, or all that match, to the Trash or deletes them permanently; each coupon is checked again just before it is removed, removing all of them runs in the background in batches, and orders keep the codes and discounts they used
 - **Users:** On single sites, a tab that scans Subscribers and Customers with no posts, comments, orders, or Sensei LMS course data for signs of bot accounts (disposable or uncommon mail domains, domain endings often used for spam, sign-up bursts, links in the profile, random-looking names), with an optional check of whether uncommon mail domains can receive mail; it blocks the selected accounts, which can be undone, deletes only blocked ones after a confirmation, and exports the list as CSV
 - **Explained Settings:** Every setting says what it does, its effect on the site, and its performance gain or cost
@@ -134,9 +134,10 @@ Options you stopped from loading on every page on the Autoloaded Options tab
 are loaded on every page again before anything is deleted, with the exact
 autoload setting each one had, on every site of a network. An option whose
 setting other code has changed since is left alone. If an option cannot be
-restored, nothing on that site is deleted and the uninstall stops. Deactivation
-changes nothing. While any option is switched off, the Autoloaded Options
-tab and the plugin's row on the Plugins screen say so.
+restored, nothing on that site is deleted and the uninstall stops.
+Deactivation changes no option, but an option you keep off is not switched off
+again while the plugin is inactive. While any option is switched off, the
+Autoloaded Options tab and the plugin's row on the Plugins screen say so.
 
 ### What if switching an autoloaded option off breaks my site?
 
@@ -152,6 +153,14 @@ wp --skip-plugins --skip-themes \
   site-optimizer autoload restore --all
 ```
 
+### What if a plugin switches an option on again?
+
+Some plugins set the autoload setting of an option each time they save it.
+Select the option in the "Switched off by Site Optimizer" list and have it
+kept off. An hourly task then switches it off again when it finds it loading
+on every page, and the list shows how often that happened. The task runs only
+while an option is kept off, and not while the plugin is inactive.
+
 ### Why do my new posts get meta from a plugin or theme I no longer use?
 
 Usually because its field definitions are still stored in the database: field
@@ -160,8 +169,8 @@ made for is gone, and their fields are saved on every new post. The Post Meta
 tab lists the keys the posts of a type carry and who probably writes each one.
 Record your saves, add a new post, and save it to see exactly which keys a save
 writes and which code wrote them. For an ACF field, deactivate its field group
-in ACF; for any other key, block it on new posts. Stored values are never
-changed or deleted.
+in ACF; for any other key, block it on new posts. Blocking changes no stored
+value.
 
 ### What if blocking a meta key breaks something?
 
@@ -177,6 +186,35 @@ wp --skip-plugins --skip-themes \
   --require=wp-content/plugins/enginescript-site-optimizer/includes/class-es-optimizer-meta-command.php \
   site-optimizer meta unblock --all
 ```
+
+### How do I delete what a removed plugin left behind?
+
+Open the "Left behind" list on the Autoloaded Options tab or the Post Meta tab
+and search the installed code. The list then shows the names that the search
+found in no plugin, no theme, and not in WordPress. Select the ones to delete.
+The next page shows their values, and for a meta key also where else its name
+is stored. Download the values as an SQL file, confirm that you saved it, and
+delete them. Nothing is deleted that you did not download first, or whose
+value has changed since.
+
+The search reads PHP files. It cannot see a name that only the settings of a
+page builder, a script, or another system that reads the database uses, and it
+skips PHP files over 2 MB, folders named `node_modules`, and linked folders
+inside a plugin or theme. Names that start like an installed plugin or theme,
+keys of ACF fields, and registered settings and meta keys are never listed. So
+look at the values before you delete them, and make a backup of the database.
+
+### How do I put deleted options or meta back?
+
+Import the SQL file you downloaded into the database of the same site, for
+example with `wp db import <file>`, and then run `wp cache flush`. An option
+that exists again by then keeps its current value. Import a post meta file
+only once, because a second import adds each value a second time. After
+options are deleted, the plugin loads the home page and the dashboard, and
+puts the options back at once if either answers with a server error. After
+meta values are deleted, it loads the home page, the newest post of the type,
+the dashboard, and the "Add New" screen, and tells you to import the file if
+one fails.
 
 ## Development
 
@@ -228,11 +266,11 @@ The Autoloaded Options, Post Meta, Used Coupons, and Users tabs change data
 that other plugins own, so they also have end-to-end tests in `tests/e2e/`: browser
 tests in Chromium, Firefox, and WebKit on a disposable WordPress site with
 MariaDB, WooCommerce, and field groups like those a removed theme leaves
-behind; database checks for MariaDB, MySQL, and SQLite; and a large-site
-timing check. The compatibility
-workflow runs the browser tests in all three browsers and the MariaDB database
-checks on every push and pull request; see [tests/e2e/README.md](tests/e2e/README.md)
-to run them locally.
+behind; database checks for MariaDB, MySQL, and SQLite; an update from the
+latest release; and a large-site timing check. The compatibility workflow runs
+the browser tests in all three browsers, the MariaDB database checks, and the
+update check on every push and pull request; see
+[tests/e2e/README.md](tests/e2e/README.md) to run them locally.
 
 ## Contributing
 

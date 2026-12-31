@@ -413,6 +413,10 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$_GET = array( 'es_notice' => 'unknown_type' );
 		$this->assertSame( 'error', es_optimizer_meta_get_result_lines( (array) es_optimizer_meta_read_result() )['type'] );
 
+		$_GET = array( 'es_action' => 'delete', 'es_changed' => '0', 'es_check' => 'none' );
+		$this->assertSame( 0, ( (array) es_optimizer_meta_read_result() )['values'] );
+		$this->assertSame( '', es_optimizer_meta_get_changed_message( (array) es_optimizer_meta_read_result() ), 'Nothing was deleted, so nothing is said about it.' );
+
 		$_GET = array( 'es_action' => 'block', 'es_changed' => '1', 'es_check' => 'unchecked' );
 		$this->assertStringStartsWith( 'The site could not be checked', es_optimizer_meta_get_result_lines( (array) es_optimizer_meta_read_result() )['lines'][1] );
 	}
@@ -429,6 +433,11 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 			'over_limit'      => '2 keys were not blocked: at most 500 keys can be blocked for one post type.',
 			'failed'          => '2 keys could not be changed, because the list of blocked keys could not be saved.',
 			'invalid'         => '2 entries were not valid meta keys or were over the limit of 100 keys per change.',
+			'not_leftover'    => '2 keys were not deleted: they have not been searched for in the last day, or something installed uses them.',
+			'not_saved'       => '2 keys were not deleted: their values were not downloaded first.',
+			'changed_since'   => '2 keys were not deleted: their values have changed since you downloaded them. Download them again.',
+			'out_of_time'     => '2 keys were not deleted yet: the time for one request was over. Select them again to go on; the download is still valid.',
+			'delete_failed'   => '2 keys could not be deleted, or not completely, because the database refused it. The file you downloaded has all their values.',
 		);
 
 		foreach ( $expected as $reason => $message ) {
@@ -565,7 +574,7 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->assertStringNotContainsString( '<code>alpha</code>', $blocked );
 		$this->assertStringNotContainsString( 'confirm_active', $blocked );
 		$this->assert_button_above_and_below( 'value="Let the selected keys be added to new posts again"', $blocked );
-		$this->assertStringContainsString( 'class="current" aria-current="page">Blocked (1)</a></li></ul>', $blocked );
+		$this->assertStringContainsString( 'class="current" aria-current="page">Blocked (1)</a> |</li>', $blocked );
 
 		$recorded = $this->tab( array( 'es_post_type' => 'product', 'view' => 'recorded' ) );
 		$this->assertStringContainsString( '<code>gamma</code>', $recorded );
@@ -630,8 +639,9 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'name="es_find" value="nonce-es_optimizer_meta_find"', $this->tab( array( 'es_post_type' => 'post' ) ) );
 
 		$page = $this->tab( array( 'es_post_type' => 'post', 'es_find' => 'nonce-es_optimizer_meta_find' ) );
-		$this->assertStringContainsString( 'The installed plugins and themes were searched for the options on this page.', $page );
+		$this->assertStringContainsString( 'The installed plugins and themes were searched for these names.', $page );
 		$this->assertStringContainsString( 'Not found in any installed plugin or theme', $page, 'The searched key is marked as left behind.' );
+		$this->assertSame( array( 'mystery_key' ), array_keys( es_optimizer_autoload_get_code_results( es_optimizer_autoload_get_sources() ) ) );
 	}
 
 	/**
@@ -644,7 +654,7 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->keep_scan( 'product', array( $this->key_row( 'alpha' ) ) );
 		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_META_BLOCKED_OPTION ] = array( 'product' => array( 'alpha' ) );
 
-		foreach ( array( 'all', 'recorded', 'blocked' ) as $view ) {
+		foreach ( array( 'all', 'recorded', 'blocked', 'leftover' ) as $view ) {
 			$page = $this->tab( array( 'es_post_type' => 'product', 'view' => $view ) );
 
 			$this->assertDoesNotMatchRegularExpression( '/[?&;]post_type=/', $page, $view );

@@ -32,6 +32,7 @@ if ( ! defined( 'ES_SITE_OPTIMIZER_FILE' ) ) {
 require_once __DIR__ . '/includes/options.php';
 require_once __DIR__ . '/includes/autoload.php';
 require_once __DIR__ . '/includes/autoload-insight.php';
+require_once __DIR__ . '/includes/autoload-keep.php';
 require_once __DIR__ . '/includes/postmeta.php';
 require_once __DIR__ . '/includes/coupons.php';
 require_once __DIR__ . '/includes/users.php';

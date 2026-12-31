@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function es_optimizer_init_plugin(): void {
 	es_optimizer_meta_init();
+	es_optimizer_autoload_init_keep();
 	es_optimizer_coupons_init();
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
@@ -27,8 +28,11 @@ function es_optimizer_init_plugin(): void {
  * @since 2.7.0
  */
 function es_optimizer_load_admin_files(): void {
+	require_once __DIR__ . '/leftovers.php';
 	require_once __DIR__ . '/autoload-page.php';
+	require_once __DIR__ . '/autoload-leftovers.php';
 	require_once __DIR__ . '/postmeta-page.php';
+	require_once __DIR__ . '/postmeta-leftovers.php';
 	require_once __DIR__ . '/coupons-page.php';
 	require_once __DIR__ . '/users-page.php';
 	require_once __DIR__ . '/admin.php';
@@ -86,6 +90,7 @@ function es_optimizer_init_plugin_links(): void {
 }
 
 add_action( 'plugins_loaded', 'es_optimizer_init_plugin' );
+register_deactivation_hook( ES_SITE_OPTIMIZER_FILE, 'es_optimizer_autoload_unschedule_keep' );
 
 // A usage recording starts as soon as this file loads, not on plugins_loaded: plugins read options
 // while they load and early in plugins_loaded, and those reads count too.

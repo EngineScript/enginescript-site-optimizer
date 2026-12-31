@@ -13,7 +13,7 @@ if ( ! defined( 'ARRAY_A' ) ) {
 	define( 'ARRAY_A', 'ARRAY_A' );
 }
 
-foreach ( array( 'MINUTE_IN_SECONDS' => 60, 'DAY_IN_SECONDS' => 86400, 'WP_PLUGIN_DIR' => '/srv/wp/wp-content/plugins', 'WPMU_PLUGIN_DIR' => '/srv/wp/wp-content/mu-plugins' ) as $es_optimizer_test_constant => $es_optimizer_test_value ) {
+foreach ( array( 'MINUTE_IN_SECONDS' => 60, 'DAY_IN_SECONDS' => 86400, 'WP_PLUGIN_DIR' => '/srv/wp/wp-content/plugins', 'WPMU_PLUGIN_DIR' => '/srv/wp/wp-content/mu-plugins', 'WP_CONTENT_DIR' => '/srv/wp/wp-content' ) as $es_optimizer_test_constant => $es_optimizer_test_value ) {
 	if ( ! defined( $es_optimizer_test_constant ) ) {
 		define( $es_optimizer_test_constant, $es_optimizer_test_value );
 	}
@@ -186,6 +186,7 @@ $es_optimizer_test_doubles = array(
 	'get_permalink'                     => static fn ( int $post_id ): string => $GLOBALS['es_optimizer_test']['permalink'] ?? 'https://site.example/?p=' . $post_id,
 	// Registered meta: a test sets 'registered_meta' (subtype => key => arguments); '' holds the keys of every subtype.
 	'get_registered_meta_keys'          => static fn ( string $object_type, string $object_subtype = '' ): array => $GLOBALS['es_optimizer_test']['registered_meta'][ $object_subtype ] ?? array(),
+	'get_registered_settings'           => static fn (): array => $GLOBALS['es_optimizer_test']['registered_settings'] ?? array(),
 	'is_protected_meta'                 => static fn ( string $key, string $type = '' ): bool => '' !== $key && '_' === $key[0],
 	'get_current_user_id'               => static fn (): int => $GLOBALS['es_optimizer_test']['user_id'] ?? 1,
 	'selected'                          => static function ( mixed $selected, mixed $current = true, bool $display = true ): string {
@@ -207,16 +208,34 @@ $es_optimizer_test_doubles = array(
 	'get_template'                      => static fn (): string => $GLOBALS['es_optimizer_test']['template'] ?? 'parent',
 	'wp_get_themes'                     => static fn (): array => $GLOBALS['es_optimizer_test']['themes'] ?? array(),
 	'get_mu_plugins'                    => static fn (): array => $GLOBALS['es_optimizer_test']['mu_plugins'] ?? array(),
+	'get_dropins'                       => static fn (): array => $GLOBALS['es_optimizer_test']['dropins'] ?? array(),
 	'get_theme_root'                    => static fn (): string => '/srv/wp/wp-content/themes',
+	'wp_get_wp_version'                 => static fn (): string => $GLOBALS['es_optimizer_test']['wp_version'] ?? '7.2',
 	// Transients, kept beside the options.
 	'get_transient'                     => static fn ( string $name ): mixed => $GLOBALS['es_optimizer_test']['transients'][ $name ] ?? false,
 	'set_transient'                     => static function ( string $name, mixed $value, int $expiration = 0 ): bool {
-		unset( $expiration );
-		$GLOBALS['es_optimizer_test']['transients'][ $name ] = $value;
+		$GLOBALS['es_optimizer_test']['transients'][ $name ]        = $value;
+		$GLOBALS['es_optimizer_test']['transient_seconds'][ $name ] = $expiration;
 		return true;
 	},
 	'delete_transient'                  => static function ( string $name ): bool {
 		unset( $GLOBALS['es_optimizer_test']['transients'][ $name ] );
+		return true;
+	},
+	// The object cache and recurring events: a test sets 'next_scheduled' (hook => time).
+	'wp_cache_delete_multiple'          => static function ( array $keys, string $group = '' ): array {
+		foreach ( $keys as $key ) {
+			$GLOBALS['es_optimizer_test']['cache_deleted'][] = "{$group}:{$key}";
+		}
+		return array_fill_keys( $keys, true );
+	},
+	'wp_cache_set_posts_last_changed'   => static function (): void {
+		$GLOBALS['es_optimizer_test']['posts_changed'] = ( $GLOBALS['es_optimizer_test']['posts_changed'] ?? 0 ) + 1;
+	},
+	'wp_next_scheduled'                 => static fn ( string $hook ): int|false => $GLOBALS['es_optimizer_test']['next_scheduled'][ $hook ] ?? false,
+	'wp_schedule_event'                 => static function ( int $timestamp, string $recurrence, string $hook ): bool {
+		$GLOBALS['es_optimizer_test']['scheduled'][]             = array( $recurrence, $hook, $timestamp );
+		$GLOBALS['es_optimizer_test']['next_scheduled'][ $hook ] = $timestamp;
 		return true;
 	},
 	// HTTP: a test sets 'http' to a callable that answers each URL with a status code, a redirect target, or a WP_Error.
@@ -269,6 +288,10 @@ if ( ! function_exists( 'wp_set_option_autoload_values' ) ) {
 
 		foreach ( array_keys( $options ) as $name ) {
 			$results[ $name ] = $GLOBALS['es_optimizer_test']['autoload_results'][ $name ] ?? true;
+		}
+
+		if ( ( $GLOBALS['wpdb'] ?? null ) instanceof Es_Optimizer_Test_Sqlite ) {
+			$GLOBALS['wpdb']->set_flags( array_intersect_key( $options, array_filter( $results ) ) );
 		}
 
 		return $results;

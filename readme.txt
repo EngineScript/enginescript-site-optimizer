@@ -27,8 +27,8 @@ Key features:
 * Disable Jetpack promotional messages and Blaze promotions
 * Disable post via email
 * Every setting explains what it does, its effect on your site, and its performance gain or cost
-* Autoloaded Options: see and reduce the options WordPress loads on every page
-* Post Meta: find the meta keys new posts get, and who writes them, and stop leftover keys from being added
+* Autoloaded Options: see and reduce the options WordPress loads on every page, keep them off, and delete the ones a removed plugin left behind
+* Post Meta: find the meta keys new posts get, and who writes them, stop leftover keys from being added, and delete the values a removed plugin or theme left behind
 * Used Coupons (with WooCommerce): find the coupons that can no longer be used, narrow them down by code, creator, expiry, and last order, and move them to the Trash or delete them
 * Users (single sites): find accounts that are probably bots, block them, and delete blocked ones
 
@@ -70,7 +70,7 @@ Deactivation retains settings. Deleting the plugin through WordPress runs uninst
 
 = What happens to options I stopped from loading on every page when I delete the plugin? =
 
-Deleting the plugin loads them on every page again first, with the exact autoload setting each one had before, on every site of a network. An option whose setting other code has changed since is left as that code set it. If an option cannot be restored, nothing on that site is deleted and the uninstall stops, so you can retry. Deactivating the plugin changes nothing. While any option is switched off, the Autoloaded Options tab and the plugin's row on the Plugins screen say so. To keep an option switched off for good after removing the plugin, switch it off again with another tool or WP-CLI (`wp option set-autoload <name> off`).
+Deleting the plugin loads them on every page again first, with the exact autoload setting each one had before, on every site of a network. An option whose setting other code has changed since is left as that code set it. If an option cannot be restored, nothing on that site is deleted and the uninstall stops, so you can retry. Deactivating the plugin changes no option, but an option you keep off is not switched off again while the plugin is inactive. While any option is switched off, the Autoloaded Options tab and the plugin's row on the Plugins screen say so. To keep an option switched off for good after removing the plugin, switch it off again with another tool or WP-CLI (`wp option set-autoload <name> off`).
 
 = How do I find out which plugin an autoloaded option belongs to? =
 
@@ -84,9 +84,13 @@ It rarely does, because code that needs the option still gets it. After each cha
 
 If the plugin's files are gone, list the changes with `wp option get es_optimizer_autoload_changes --format=json --skip-plugins --skip-themes`, and switch each option back on with `wp option set-autoload <name> on --skip-plugins --skip-themes`.
 
+= What if a plugin switches an option on again? =
+
+Some plugins set the autoload setting of an option each time they save it. Select the option in the "Switched off by Site Optimizer" list and have it kept off. An hourly task then switches it off again when it finds it loading on every page, and the list shows how often that happened. The task runs only while an option is kept off, and not while the plugin is inactive.
+
 = Why do my new posts get meta from a plugin or theme I no longer use? =
 
-Usually because its field definitions are still stored in the database. Field groups made with Advanced Custom Fields (or a plugin that stores fields the same way) stay active after the theme they were made for is gone, and their fields are saved on every new post. The Post Meta tab lists the keys the posts of a type carry and who probably writes each one. To be sure, record your saves for 15 minutes, add a new post, and save it: the tab then lists each key that save wrote, and the plugin or theme that wrote it. For an ACF field, the best fix is to deactivate its field group in ACF, using the link in the list. For any other key, block it: it is then no longer added to new posts. Existing values are never changed or deleted.
+Usually because its field definitions are still stored in the database. Field groups made with Advanced Custom Fields (or a plugin that stores fields the same way) stay active after the theme they were made for is gone, and their fields are saved on every new post. The Post Meta tab lists the keys the posts of a type carry and who probably writes each one. To be sure, record your saves for 15 minutes, add a new post, and save it: the tab then lists each key that save wrote, and the plugin or theme that wrote it. For an ACF field, the best fix is to deactivate its field group in ACF, using the link in the list. For any other key, block it: it is then no longer added to new posts. Blocking changes no stored value.
 
 = What if blocking a meta key breaks something? =
 
@@ -95,6 +99,16 @@ After each block the plugin loads your home page, the newest post of the type, t
 `wp --skip-plugins --skip-themes --require=wp-content/plugins/enginescript-site-optimizer/includes/class-es-optimizer-meta-command.php site-optimizer meta unblock --all`
 
 If the plugin's files are gone, delete the block list with `wp option delete es_optimizer_meta_blocked --skip-plugins --skip-themes`.
+
+= How do I delete what a removed plugin left behind? =
+
+Open the "Left behind" list on the Autoloaded Options tab or the Post Meta tab and search the installed code. The list then shows the names that the search found in no plugin, no theme, and not in WordPress. Select the ones to delete. The next page shows their values, and for a meta key also where else its name is stored. Download the values as an SQL file, confirm that you saved it, and delete them. Nothing is deleted that you did not download first, or whose value has changed since.
+
+The search reads PHP files. It cannot see a name that only the settings of a page builder, a script, or another system that reads the database uses, and it skips PHP files over 2 MB, folders named `node_modules`, and linked folders inside a plugin or theme. Names that start like an installed plugin or theme, keys of ACF fields, and registered settings and meta keys are never listed. So look at the values before you delete them, and make a backup of the database.
+
+= How do I put deleted options or meta back? =
+
+Import the SQL file you downloaded into the database of the same site, for example with `wp db import <file>`, and then run `wp cache flush`. An option that exists again by then keeps its current value. Import a post meta file only once, because a second import adds each value a second time. After options are deleted, the plugin loads the home page and the dashboard, and puts the options back at once if either answers with a server error. After meta values are deleted, it loads the home page, the newest post of the type, the dashboard, and the "Add New" screen, and tells you to import the file if one fails.
 
 = Does removing used coupons change my orders? =
 
@@ -118,6 +132,15 @@ No. The option removes WordPress's generator output from the page head and from 
 
 
 == Changelog ==
+
+= Unreleased =
+* Delete the options that removed plugins left behind: the Autoloaded Options tab has a "Left behind" list of the options that a search of the installed code found nowhere and that no recorded page read. Before a deletion you see the values and download them as an SQL file, which puts them back when you import it. When the home page or the dashboard answers with a server error after the deletion, the options are put back at once.
+* Delete the post meta that removed plugins and themes left behind: the Post Meta tab has the same list for the meta keys of a post type, and deletes their values from the posts of that type. It also shows where else in the database the name of a key is stored.
+* Nothing is deleted that was not downloaded first, or whose value has changed since the download.
+* Keep an option off: when a plugin lets an option you switched off load on every page again, an hourly check switches it off again. The list of switched-off options shows how often that happened.
+* The code search now also reads plugins and themes whose folder is a link, the folders beside the must-use plugins, and drop-ins such as `object-cache.php`. Before, a name that only such code uses was marked as probably left behind.
+* Kept results of the code search end when WordPress, a plugin, or a theme is updated, not only when one is added or removed.
+* The sign-up burst check on the Users tab works on sites that use SQLite.
 
 = 2.7.1 - 2026-12-29 =
 * The Autoloaded Options, Post Meta, Used Coupons, and Users tabs open with a heading and one sentence that says what they are for. The long help text is closed until you open it, so the list is no longer far down the page.

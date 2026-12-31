@@ -49,7 +49,7 @@ function es_optimizer_meta_handle_request(): void {
  * Check and apply a submitted Post Meta action.
  *
  * @since 2.5.0
- * @return string|null Address to redirect to with the result, or null when nothing was submitted.
+ * @return string|null Address to redirect to with the result, or null when nothing was submitted or the page has to ask first.
  */
 function es_optimizer_meta_process_request(): ?string {
 	if ( ! es_optimizer_meta_is_submission() ) {
@@ -69,6 +69,9 @@ function es_optimizer_meta_process_request(): ?string {
 		'scan' => es_optimizer_meta_notice_url( $post_type, es_optimizer_meta_rescan( $post_type ) ? 'scanned' : 'scan_failed' ),
 		'block' => es_optimizer_meta_block_and_check( $submission ),
 		'unblock' => es_optimizer_meta_result_url( 'unblock', $post_type, es_optimizer_meta_unblock( $post_type, $submission['keys'] ) ),
+		'delete' => es_optimizer_meta_before_delete( $submission ),
+		'delete_export' => es_optimizer_meta_before_delete( $submission ) ?? es_optimizer_meta_export( $submission ),
+		'delete_confirmed' => es_optimizer_meta_before_delete( $submission ) ?? es_optimizer_meta_delete_and_check( $submission ),
 		'record_start' => es_optimizer_meta_notice_url( $post_type, es_optimizer_meta_start_recording() ? 'recording_started' : 'recording_failed' ),
 		'record_stop' => es_optimizer_meta_notice_url( $post_type, es_optimizer_meta_stop_recording() ? 'recording_stopped' : 'recording_failed' ),
 		'record_clear' => es_optimizer_meta_notice_url( $post_type, es_optimizer_meta_clear_writes() ? 'results_cleared' : 'recording_failed' ),
@@ -93,7 +96,7 @@ function es_optimizer_meta_is_submission(): bool {
  *
  * @since 2.5.0
  * @SuppressWarnings("PHPMD.Superglobals") The one place that reads the submitted form.
- * @return array{action: string, post_type: string, keys: mixed, confirm: bool} The action key, the post type, the keys as submitted, and whether keys that active code writes may be blocked.
+ * @return array{action: string, post_type: string, keys: mixed, confirm: bool, saved: bool} The action key, the post type, the keys as submitted, whether keys that active code writes may be blocked, and whether the administrator has saved the values to delete.
  */
 function es_optimizer_meta_read_submission(): array {
 	// phpcs:disable WordPress.Security.NonceVerification.Missing -- The caller has checked the nonce.
@@ -102,6 +105,7 @@ function es_optimizer_meta_read_submission(): array {
 	// Meta keys are compared exactly with stored keys; sanitizing would change some keys.
 	$keys    = isset( $_POST['meta_keys'] ) ? wp_unslash( $_POST['meta_keys'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- See above; each key is validated as a string of at most 255 bytes.
 	$confirm = isset( $_POST['confirm_active'] ) && '1' === $_POST['confirm_active'];
+	$saved   = isset( $_POST['confirm_saved'] ) && '1' === $_POST['confirm_saved'];
 	// phpcs:enable
 
 	return [
@@ -109,6 +113,7 @@ function es_optimizer_meta_read_submission(): array {
 		'post_type' => $post_type,
 		'keys'      => $keys,
 		'confirm'   => $confirm,
+		'saved'     => $saved,
 	];
 }
 
@@ -119,7 +124,7 @@ function es_optimizer_meta_read_submission(): array {
  * confirmed them. Each ACF field is blocked with its "_" companion.
  *
  * @since 2.5.0
- * @param array{action: string, post_type: string, keys: mixed, confirm: bool} $submission Submitted form.
+ * @param array{action: string, post_type: string, keys: mixed, confirm: bool, saved: bool} $submission Submitted form.
  * @return string Address that shows the result.
  */
 function es_optimizer_meta_block_and_check( array $submission ): string {
@@ -279,19 +284,23 @@ function es_optimizer_meta_notice_url( string $post_type, string $notice ): stri
 }
 
 /**
- * Build the address that shows the result of a block or unblock.
+ * Build the address that shows the result of a block, an unblock, or a deletion.
  *
  * @since 2.5.0
- * @param string                                                          $action    'block' or 'unblock'.
- * @param string                                                          $post_type Post type.
- * @param array{changed: array<int, string>, skipped: array<string, int>} $result    Its result.
- * @param array<string, int|string>                                       $extra     More query arguments, such as the site check.
+ * @param string                                                                        $action    'block', 'unblock', or 'delete'.
+ * @param string                                                                        $post_type Post type.
+ * @param array{changed: array<int, string>, skipped: array<string, int>, values?: int} $result    Its result.
+ * @param array<string, int|string>                                                     $extra     More query arguments, such as the site check.
  * @return string Admin URL with the counts.
  */
 function es_optimizer_meta_result_url( string $action, string $post_type, array $result, array $extra = [] ): string {
 	$args = [
 		'es_post_type' => $post_type,
-		'view'         => 'unblock' === $action ? 'blocked' : 'all',
+		'view'         => match ( $action ) {
+			'unblock' => 'blocked',
+			'delete' => 'leftover',
+			default => 'all',
+		},
 		'es_action'    => $action,
 		'es_changed'   => count( $result['changed'] ),
 	] + $extra;
@@ -327,6 +336,16 @@ function es_optimizer_meta_get_skip_message( string $reason, int $count ): strin
 		'active_writer' => _n( '%d key was not blocked because an active plugin, theme, or ACF field group writes it. To block it anyway, select it again and tick the box under the list.', '%d keys were not blocked because active plugins, themes, or ACF field groups write them. To block them anyway, select them again and tick the box under the list.', $count, 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of keys. */
 		'failed' => _n( '%d key could not be changed, because the list of blocked keys could not be saved.', '%d keys could not be changed, because the list of blocked keys could not be saved.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of keys. */
+		'not_leftover' => _n( '%d key was not deleted: it has not been searched for in the last day, or something installed uses it.', '%d keys were not deleted: they have not been searched for in the last day, or something installed uses them.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of keys. */
+		'not_saved' => _n( '%d key was not deleted: its values were not downloaded first.', '%d keys were not deleted: their values were not downloaded first.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of keys. */
+		'changed_since' => _n( '%d key was not deleted: its values have changed since you downloaded them. Download them again.', '%d keys were not deleted: their values have changed since you downloaded them. Download them again.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of keys. */
+		'out_of_time' => _n( '%d key was not deleted yet: the time for one request was over. Select it again to go on; the download is still valid.', '%d keys were not deleted yet: the time for one request was over. Select them again to go on; the download is still valid.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of keys. */
+		'delete_failed' => _n( '%d key could not be deleted, or not completely, because the database refused it. The file you downloaded has all its values.', '%d keys could not be deleted, or not completely, because the database refused it. The file you downloaded has all their values.', $count, 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of entries. */
 		'invalid' => _n( '%d entry was not a valid meta key or was over the limit of 100 keys per change.', '%d entries were not valid meta keys or were over the limit of 100 keys per change.', $count, 'enginescript-site-optimizer' ),
 		default => '',
@@ -358,7 +377,7 @@ function es_optimizer_meta_get_notice_message( string $notice ): string {
  * Read the result of the last action from the redirect's query arguments.
  *
  * @since 2.5.0
- * @return array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string}|null The result, or null when the page was not reached by a redirect.
+ * @return array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, values: int, notice: string}|null The result, or null when the page was not reached by a redirect.
  */
 function es_optimizer_meta_read_result(): ?array {
 	if ( null === es_optimizer_autoload_query_int( 'es_changed' ) && '' === es_optimizer_autoload_query_key( 'es_notice' ) ) {
@@ -367,16 +386,19 @@ function es_optimizer_meta_read_result(): ?array {
 
 	$skipped = [];
 
-	foreach ( [ 'locked', 'rest', 'already_blocked', 'not_blocked', 'over_limit', 'active_writer', 'failed', 'invalid' ] as $reason ) {
+	foreach ( [ 'locked', 'rest', 'already_blocked', 'not_blocked', 'over_limit', 'active_writer', 'failed', 'not_leftover', 'not_saved', 'changed_since', 'out_of_time', 'delete_failed', 'invalid' ] as $reason ) {
 		$skipped[ $reason ] = es_optimizer_autoload_query_int( 'es_skipped_' . $reason ) ?? 0;
 	}
 
+	$action = es_optimizer_autoload_query_key( 'es_action' );
+
 	return [
-		'action'  => 'unblock' === es_optimizer_autoload_query_key( 'es_action' ) ? 'unblock' : 'block',
+		'action'  => in_array( $action, [ 'unblock', 'delete' ], true ) ? $action : 'block',
 		'changed' => es_optimizer_autoload_query_int( 'es_changed' ) ?? 0,
 		'skipped' => array_filter( $skipped ),
 		'check'   => es_optimizer_autoload_query_key( 'es_check' ),
 		'undone'  => es_optimizer_autoload_query_int( 'es_undone' ) ?? 0,
+		'values'  => es_optimizer_autoload_query_int( 'es_values' ) ?? 0,
 		'notice'  => es_optimizer_autoload_query_key( 'es_notice' ),
 	];
 }
@@ -385,7 +407,7 @@ function es_optimizer_meta_read_result(): ?array {
  * Turn the result of an action into the lines of a notice.
  *
  * @since 2.5.0
- * @param array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string} $result Result of the action.
+ * @param array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, values: int, notice: string} $result Result of the action.
  * @return array{lines: array<int, string>, type: string} Lines, never empty, and the notice type: success, warning, or error.
  */
 function es_optimizer_meta_get_result_lines( array $result ): array {
@@ -400,7 +422,7 @@ function es_optimizer_meta_get_result_lines( array $result ): array {
 	$lines = array_filter(
 		[
 			es_optimizer_meta_get_changed_message( $result ),
-			es_optimizer_meta_get_check_message( $result['check'], $result['undone'] ),
+			'delete' === $result['action'] ? es_optimizer_meta_get_deleted_check_message( $result['check'] ) : es_optimizer_meta_get_check_message( $result['check'], $result['undone'] ),
 		]
 	);
 
@@ -419,14 +441,23 @@ function es_optimizer_meta_get_result_lines( array $result ): array {
 }
 
 /**
- * Say how many keys an action blocked or unblocked.
+ * Say how many keys an action blocked, unblocked, or deleted.
  *
  * @since 2.5.0
- * @param array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string} $result Result of the action.
+ * @param array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, values: int, notice: string} $result Result of the action.
  * @return string Message, or an empty string when nothing changed or the check failed and the change was undone.
  */
 function es_optimizer_meta_get_changed_message( array $result ): string {
 	$changed = $result['changed'];
+
+	if ( 'delete' === $result['action'] && $changed > 0 ) {
+		return sprintf(
+			/* translators: 1: Number of keys, 2: Number of values, such as "1,234". */
+			_n( '%1$d meta key was deleted from the posts of this type. Values deleted: %2$s.', '%1$d meta keys were deleted from the posts of this type. Values deleted: %2$s.', $changed, 'enginescript-site-optimizer' ),
+			$changed,
+			number_format_i18n( $result['values'] )
+		);
+	}
 
 	if ( $changed < 1 || 'failed' === $result['check'] ) {
 		return '';
@@ -461,6 +492,19 @@ function es_optimizer_meta_get_check_message( string $check, int $undone ): stri
 }
 
 /**
+ * Describe the check that runs after values are deleted. The plugin does not undo a deletion itself.
+ *
+ * @since 2.8.0
+ * @param string $check 'ok', 'failed', 'unchecked', 'none', or empty.
+ * @return string Message, or an empty string when there is nothing to say.
+ */
+function es_optimizer_meta_get_deleted_check_message( string $check ): string {
+	return 'failed' === $check
+		? __( 'After the deletion, a page answered with a server error. If it loaded before, import the file you downloaded to put the values back.', 'enginescript-site-optimizer' )
+		: es_optimizer_meta_get_check_message( $check, 0 );
+}
+
+/**
  * Print the result of the last action, read from the redirect's query arguments.
  *
  * @since 2.5.0
@@ -492,10 +536,10 @@ function es_optimizer_meta_render_result(): void {
  */
 function es_optimizer_meta_get_help(): array {
 	return [
-		'summary'     => __( 'See which meta keys the posts of a type carry and what writes them, and stop the ones that you no longer need from being added to new posts.', 'enginescript-site-optimizer' ),
-		'what'        => __( 'Lists the meta keys that the posts of a type carry: how many posts have each key, how many of those values are empty, and their total size. For each key it shows who probably writes it: WordPress, WooCommerce, an ACF field group (active or not), a plugin or theme, or nothing installed at all. To see exactly what is written when a post is created, record your next saves, add a new post, and save it: the list then shows each key that save wrote and the code that wrote it. A key that a removed theme or plugin left behind can then be blocked, so that it is no longer added to new posts.', 'enginescript-site-optimizer' ),
-		'effect'      => __( 'Blocking a key only stops it from being added to a post that does not have it yet. Posts that already have the key keep their value, and it can still be updated there; nothing is ever deleted. For a key that belongs to an ACF field group, the better fix is to deactivate that field group in ACF, using the link in the list; blocking also blocks the field\'s hidden "_" companion key. Code that expects a blocked key to be saved will not find it on new posts, so keys that active plugins, themes, or ACF field groups write must be confirmed before they are blocked. After each block, the plugin loads the home page, the newest post of the type, the dashboard, and the "Add New" screen, and undoes the block at once if any answers with a server error. Keys that WordPress and WooCommerce need are locked. WP-CLI can lift every block, even with all plugins skipped: see the plugin\'s FAQ. Deleting the plugin deletes the block list.', 'enginescript-site-optimizer' ),
-		'performance' => __( 'Each blocked key is one meta row fewer for every new post, so the postmeta table grows more slowly and posts load a little less data. While any key is blocked, each meta key added to a post costs one quick in-memory check. Scanning reads all the meta of the post type once, when you ask for it, and can take a few seconds on a large site; the result is kept for a day. Recording adds a little work to each meta write you make while it runs, and nothing to anyone else\'s requests.', 'enginescript-site-optimizer' ),
+		'summary'     => __( 'See which meta keys the posts of a type carry and what writes them, keep unneeded ones off new posts, and delete what removed plugins left behind.', 'enginescript-site-optimizer' ),
+		'what'        => __( 'Lists the meta keys that the posts of a type carry: how many posts have each key, how many of those values are empty, and their total size. For each key it shows who probably writes it: WordPress, WooCommerce, an ACF field group (active or not), a plugin or theme, or nothing installed at all. To see exactly what is written when a post is created, record your next saves, add a new post, and save it: the list then shows each key that save wrote and the code that wrote it. A key that a removed theme or plugin left behind can then be blocked, so that it is no longer added to new posts. The "Left behind" list shows the keys that the code search found in nothing installed; there you can delete their values from the posts of the type, after you have downloaded them.', 'enginescript-site-optimizer' ),
+		'effect'      => __( 'Blocking a key only stops it from being added to a post that does not have it yet. Posts that already have the key keep their value, and it can still be updated there. For a key that belongs to an ACF field group, the better fix is to deactivate that field group in ACF, using the link in the list; blocking also blocks the field\'s hidden "_" companion key. Code that expects a blocked key to be saved will not find it on new posts, so keys that active plugins, themes, or ACF field groups write must be confirmed before they are blocked. After each block, the plugin loads the home page, the newest post of the type, the dashboard, and the "Add New" screen, and undoes the block at once if any answers with a server error. Keys that WordPress and WooCommerce need are locked. WP-CLI can lift every block, even with all plugins skipped: see the plugin\'s FAQ. Deleting the plugin deletes the block list. Deleted values come back only from the SQL file that you download first.', 'enginescript-site-optimizer' ),
+		'performance' => __( 'Each blocked key is one meta row fewer for every new post, so the postmeta table grows more slowly and posts load a little less data. While any key is blocked, each meta key added to a post costs one quick in-memory check. Scanning reads all the meta of the post type once, when you ask for it, and can take a few seconds on a large site; the result is kept for a day. Recording adds a little work to each meta write you make while it runs, and nothing to anyone else\'s requests. Deleting leftover values makes the postmeta table smaller, and a post with fewer meta rows loads a little faster. Before a deletion, the plugin looks for the selected names in the options, posts, and post meta, which can take up to 10 seconds on a large site.', 'enginescript-site-optimizer' ),
 	];
 }
 
@@ -519,6 +563,14 @@ function es_optimizer_meta_render_tab(): void {
 		return;
 	}
 
+	$selection = es_optimizer_meta_read_selection();
+
+	if ( [] !== $selection['keys'] ) {
+		es_optimizer_meta_render_delete_confirmation( $selection, $types[ $selection['post_type'] ] ?? $selection['post_type'] );
+
+		return;
+	}
+
 	$label   = $types[ $view['post_type'] ];
 	$scan    = es_optimizer_meta_get_scan( $view['post_type'] );
 	$writes  = es_optimizer_meta_get_writes();
@@ -531,7 +583,6 @@ function es_optimizer_meta_render_tab(): void {
 	$rows = es_optimizer_meta_get_rows( $scan, es_optimizer_meta_recorded_keys( $writes, $view['post_type'] ), $blocked );
 
 	es_optimizer_render_list_title( __( 'Meta Keys', 'enginescript-site-optimizer' ) );
-	es_optimizer_meta_render_views( $view, $rows );
 	es_optimizer_meta_render_list( $view, $rows, $scan['posts'] ?? 0 );
 }
 
@@ -550,7 +601,7 @@ function es_optimizer_meta_read_view( array $types ): array {
 	return [
 		// Not "post_type": on an admin screen WordPress reads that argument and would look for this page under that post type.
 		'post_type' => es_optimizer_meta_choose_post_type( es_optimizer_autoload_query_key( 'es_post_type' ), $types ),
-		'view'      => in_array( $view, [ 'recorded', 'blocked' ], true ) ? $view : 'all',
+		'view'      => in_array( $view, [ 'recorded', 'blocked', 'leftover' ], true ) ? $view : 'all',
 		'paged'     => isset( $_GET['paged'] ) && is_string( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1,
 		'search'    => isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ) : '',
 		'find'      => es_optimizer_autoload_read_find( 'es_optimizer_meta_find' ),
@@ -755,16 +806,18 @@ function es_optimizer_meta_get_rows( ?array $scan, array $recorded, array $block
  *
  * @since 2.5.0
  * @param array<string, array{key: string, posts: int, empty: int, bytes: int, recorded: array{writer: string, added: bool, empty: bool, posts: int}|null, blocked: bool}> $rows   All rows.
- * @param string                                                                                                                                                           $view   'all', 'recorded', or 'blocked'.
- * @param string                                                                                                                                                           $search Text the key must contain, or an empty string.
+ * @param string                                                                                                                                                           $view      'all', 'recorded', 'blocked', or 'leftover'.
+ * @param string                                                                                                                                                           $search    Text the key must contain, or an empty string.
+ * @param array<int, string>                                                                                                                                               $leftovers Keys that a removed plugin or theme left behind.
  * @return array<int, array{key: string, posts: int, empty: int, bytes: int, recorded: array{writer: string, added: bool, empty: bool, posts: int}|null, blocked: bool}> Matching rows.
  */
-function es_optimizer_meta_filter_rows( array $rows, string $view, string $search ): array {
+function es_optimizer_meta_filter_rows( array $rows, string $view, string $search, array $leftovers = [] ): array {
 	$matching = array_filter(
 		$rows,
 		static fn ( array $row ): bool => match ( $view ) {
 			'recorded' => null !== $row['recorded'],
 			'blocked' => $row['blocked'],
+			'leftover' => in_array( $row['key'], $leftovers, true ),
 			default => true,
 		} && ( '' === $search || false !== stripos( $row['key'], $search ) )
 	);
@@ -773,17 +826,19 @@ function es_optimizer_meta_filter_rows( array $rows, string $view, string $searc
 }
 
 /**
- * Print the links between the tab's three lists.
+ * Print the links between the tab's four lists.
  *
  * @since 2.5.0
  * @param array{post_type: string, view: string, paged: int, search: string, find: bool}                                                                                   $view View parameters.
  * @param array<string, array{key: string, posts: int, empty: int, bytes: int, recorded: array{writer: string, added: bool, empty: bool, posts: int}|null, blocked: bool}> $rows All rows.
+ * @param int                                                                                                                                                              $leftovers Number of keys that a removed plugin or theme left behind.
  */
-function es_optimizer_meta_render_views( array $view, array $rows ): void {
+function es_optimizer_meta_render_views( array $view, array $rows, int $leftovers ): void {
 	$counts = [
 		'all'      => count( $rows ),
 		'recorded' => count( es_optimizer_meta_filter_rows( $rows, 'recorded', '' ) ),
 		'blocked'  => count( es_optimizer_meta_filter_rows( $rows, 'blocked', '' ) ),
+		'leftover' => $leftovers,
 	];
 	$labels = [
 		/* translators: %s: Number of keys. */
@@ -792,6 +847,8 @@ function es_optimizer_meta_render_views( array $view, array $rows ): void {
 		'recorded' => __( 'Written by the recorded saves (%s)', 'enginescript-site-optimizer' ),
 		/* translators: %s: Number of keys. */
 		'blocked'  => __( 'Blocked (%s)', 'enginescript-site-optimizer' ),
+		/* translators: %s: Number of options or meta keys that a removed plugin or theme left behind. */
+		'leftover' => __( 'Left behind (%s)', 'enginescript-site-optimizer' ),
 	];
 
 	printf( '<nav aria-label="%s"><ul class="subsubsub">', esc_attr__( 'Meta key lists', 'enginescript-site-optimizer' ) );
@@ -811,7 +868,7 @@ function es_optimizer_meta_render_views( array $view, array $rows ): void {
 			),
 			$active ? ' class="current" aria-current="page"' : '',
 			esc_html( sprintf( $label, number_format_i18n( $counts[ $key ] ) ) ),
-			'blocked' === $key ? '' : ' |'
+			'leftover' === $key ? '' : ' |'
 		);
 	}
 
@@ -819,7 +876,7 @@ function es_optimizer_meta_render_views( array $view, array $rows ): void {
 }
 
 /**
- * Print the search box, the code search, and the list of keys with its form.
+ * Print the links between the lists, the search box, the code search, and the list of keys with its form.
  *
  * @since 2.5.0
  * @param array{post_type: string, view: string, paged: int, search: string, find: bool}                                                                                   $view  View parameters.
@@ -827,25 +884,34 @@ function es_optimizer_meta_render_views( array $view, array $rows ): void {
  * @param int                                                                                                                                                              $total Posts of the type, from the scan.
  */
 function es_optimizer_meta_render_list( array $view, array $rows, int $total ): void {
-	$matching = es_optimizer_meta_filter_rows( $rows, $view['view'], $view['search'] );
-	$pages    = max( 1, (int) ceil( count( $matching ) / ES_SITE_OPTIMIZER_META_PER_PAGE ) );
-	$paged    = min( $view['paged'], $pages );
-	$shown    = array_slice( $matching, ( $paged - 1 ) * ES_SITE_OPTIMIZER_META_PER_PAGE, ES_SITE_OPTIMIZER_META_PER_PAGE );
+	$leftover = 'leftover' === $view['view'];
 	$context  = es_optimizer_meta_context( $view['post_type'] );
+	$names    = array_values( array_filter( array_column( $rows, 'key' ), static fn ( string $key ): bool => ! es_optimizer_meta_is_locked( $key ) && ! isset( $context['acf'][ $key ] ) ) );
 
-	es_optimizer_meta_render_search_form( $view );
-
-	if ( $view['find'] ) {
-		$names = array_values( array_filter( array_column( $shown, 'key' ), static fn ( string $key ): bool => ! es_optimizer_meta_is_locked( $key ) ) );
-		es_optimizer_autoload_render_code_search( $names, $context['sources'] );
-		$context['code'] = es_optimizer_autoload_get_code_results( $context['sources'] );
+	if ( $leftover && $view['find'] ) {
+		es_optimizer_meta_search_code( array_slice( es_optimizer_leftovers_get_unsearched( $names, $context['code'] ), 0, ES_SITE_OPTIMIZER_AUTOLOAD_MAX_CHANGES ), $context );
 	}
 
-	es_optimizer_meta_render_find_form( $view, $paged );
+	$leftovers = es_optimizer_meta_find_leftovers( $names, $view['post_type'], $context );
+	$matching  = es_optimizer_meta_filter_rows( $rows, $view['view'], $view['search'], $leftovers );
+	$pages     = max( 1, (int) ceil( count( $matching ) / ES_SITE_OPTIMIZER_META_PER_PAGE ) );
+	$paged     = min( $view['paged'], $pages );
+	$shown     = array_slice( $matching, ( $paged - 1 ) * ES_SITE_OPTIMIZER_META_PER_PAGE, ES_SITE_OPTIMIZER_META_PER_PAGE );
+
+	if ( ! $leftover && $view['find'] ) {
+		es_optimizer_meta_search_code( array_values( array_filter( array_column( $shown, 'key' ), static fn ( string $key ): bool => ! es_optimizer_meta_is_locked( $key ) ) ), $context );
+		$leftovers = es_optimizer_meta_find_leftovers( $names, $view['post_type'], $context );
+	}
+
+	es_optimizer_meta_render_views( $view, $rows, count( $leftovers ) );
+	es_optimizer_meta_render_search_form( $view );
+
+	es_optimizer_meta_render_find_form( $view, $paged, count( es_optimizer_leftovers_get_unsearched( $names, $context['code'] ) ) );
+
 	es_optimizer_meta_open_form( $view, $paged, count( $shown ) );
 
 	if ( [] === $shown ) {
-		es_optimizer_render_empty_row( es_optimizer_meta_columns(), __( 'No meta keys to show. Scan the post type, or record a save.', 'enginescript-site-optimizer' ) );
+		es_optimizer_render_empty_row( es_optimizer_meta_columns(), $leftover ? __( 'No key is known to be left behind. Scan the post type and search the installed code to find out.', 'enginescript-site-optimizer' ) : __( 'No meta keys to show. Scan the post type, or record a save.', 'enginescript-site-optimizer' ) );
 	}
 
 	foreach ( $shown as $index => $row ) {
@@ -853,6 +919,18 @@ function es_optimizer_meta_render_list( array $view, array $rows, int $total ): 
 	}
 
 	es_optimizer_meta_close_form( $view, $paged, $pages, count( $matching ) );
+}
+
+/**
+ * Search the installed code for some keys, say how it went, and take over the results.
+ *
+ * @since 2.8.0
+ * @param array<int, string>                                                                                                                                                                                                                                                                                                                                                           $names   Meta keys.
+ * @param array{sources: array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}>, acf: array<string, array{field: string, label: string, group: string, group_id: int, status: string}>, writers: array<string, string>, code: array<array-key, array{found: array<int, string>, searched: bool}>, rest: array<int, string>} $context Evidence for the post type, updated.
+ */
+function es_optimizer_meta_search_code( array $names, array &$context ): void {
+	es_optimizer_autoload_render_code_search( $names, $context['sources'] );
+	$context['code'] = es_optimizer_autoload_get_code_results( $context['sources'] );
 }
 
 /**
@@ -878,22 +956,45 @@ function es_optimizer_meta_render_search_form( array $view ): void {
 }
 
 /**
- * Print the button that searches the installed code for the keys on this page.
+ * Get the hidden fields of a form that searches the installed code and shows the same list again.
+ *
+ * @since 2.8.0
+ * @param array{post_type: string, view: string, paged: int, search: string, find: bool} $view  View parameters.
+ * @param int                                                                            $paged Page to show.
+ * @return array<string, string> Values by field name.
+ */
+function es_optimizer_meta_find_fields( array $view, int $paged ): array {
+	return [
+		'page'         => 'es-optimizer-settings',
+		'tab'          => 'postmeta',
+		'es_post_type' => $view['post_type'],
+		'view'         => $view['view'],
+		'paged'        => (string) $paged,
+		's'            => $view['search'],
+		'es_find'      => wp_create_nonce( 'es_optimizer_meta_find' ),
+	];
+}
+
+/**
+ * Print the button that searches the installed code: for the keys on this page, or in the "Left behind" list for the next keys without a result.
  *
  * @since 2.5.0
- * @param array{post_type: string, view: string, paged: int, search: string, find: bool} $view  View parameters.
- * @param int                                                                            $paged Current page.
+ * @since 2.8.0 The $unsearched parameter.
+ * @param array{post_type: string, view: string, paged: int, search: string, find: bool} $view       View parameters.
+ * @param int                                                                            $paged      Current page.
+ * @param int                                                                            $unsearched Number of keys not searched for yet.
  */
-function es_optimizer_meta_render_find_form( array $view, int $paged ): void {
+function es_optimizer_meta_render_find_form( array $view, int $paged, int $unsearched ): void {
+	if ( 'leftover' === $view['view'] ) {
+		es_optimizer_leftovers_render_find_form( es_optimizer_meta_find_fields( $view, 1 ), $unsearched );
+
+		return;
+	}
 	?>
 	<form method="get" action="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>">
-		<input type="hidden" name="page" value="es-optimizer-settings" />
-		<input type="hidden" name="tab" value="postmeta" />
-		<input type="hidden" name="es_post_type" value="<?php echo esc_attr( $view['post_type'] ); ?>" />
-		<input type="hidden" name="view" value="<?php echo esc_attr( $view['view'] ); ?>" />
-		<input type="hidden" name="paged" value="<?php echo esc_attr( (string) $paged ); ?>" />
-		<input type="hidden" name="s" value="<?php echo esc_attr( $view['search'] ); ?>" />
-		<input type="hidden" name="es_find" value="<?php echo esc_attr( wp_create_nonce( 'es_optimizer_meta_find' ) ); ?>" />
+		<?php foreach ( es_optimizer_meta_find_fields( $view, $paged ) as $name => $value ) : ?>
+			<input type="hidden" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>" />
+		<?php endforeach; ?>
 		<p>
 			<?php submit_button( __( 'Search installed plugins and themes for the keys on this page', 'enginescript-site-optimizer' ), 'secondary', '', false ); ?>
 			<span class="description"><?php esc_html_e( 'Reads their PHP files to find which one uses each key, for up to 20 seconds. Results are kept for a day.', 'enginescript-site-optimizer' ); ?></span>
@@ -942,7 +1043,7 @@ function es_optimizer_meta_open_form( array $view, int $paged, int $shown ): voi
 	?>
 	<form method="post" action="<?php echo esc_url( es_optimizer_meta_page_url( $args ) ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?>">
 		<?php wp_nonce_field( 'es_optimizer_meta' ); ?>
-		<input type="hidden" name="es_optimizer_meta_action" value="<?php echo esc_attr( 'blocked' === $view['view'] ? 'unblock' : 'block' ); ?>" />
+		<input type="hidden" name="es_optimizer_meta_action" value="<?php echo esc_attr( es_optimizer_meta_list_action( $view['view'] ) ); ?>" />
 		<input type="hidden" name="es_post_type" value="<?php echo esc_attr( $view['post_type'] ); ?>" />
 		<?php
 		if ( $shown > 0 ) {
@@ -965,14 +1066,29 @@ function es_optimizer_meta_open_form( array $view, int $paged, int $shown ): voi
 }
 
 /**
- * Print the box that confirms blocking keys that active code writes. The "Blocked" list needs none.
+ * Get the action that a list's button submits.
+ *
+ * @since 2.8.0
+ * @param string $current_list Current list: 'all', 'recorded', 'blocked', or 'leftover'.
+ * @return string Action.
+ */
+function es_optimizer_meta_list_action( string $current_list ): string {
+	return match ( $current_list ) {
+		'blocked' => 'unblock',
+		'leftover' => 'delete',
+		default => 'block',
+	};
+}
+
+/**
+ * Print the box that confirms blocking keys that active code writes. Only a list that blocks keys needs it.
  *
  * @since 2.7.1
- * @param string $current_list Current list: 'all', 'recorded', or 'blocked'.
+ * @param string $current_list Current list: 'all', 'recorded', 'blocked', or 'leftover'.
  * @param string $field_id     ID of the checkbox, which stands above and below the list.
  */
 function es_optimizer_meta_render_confirmation( string $current_list, string $field_id ): void {
-	if ( 'blocked' === $current_list ) {
+	if ( 'block' !== es_optimizer_meta_list_action( $current_list ) ) {
 		return;
 	}
 	?>
@@ -987,13 +1103,15 @@ function es_optimizer_meta_render_confirmation( string $current_list, string $fi
  * Get the text of the buttons that change the selected keys.
  *
  * @since 2.7.1
- * @param string $current_list Current list: 'all', 'recorded', or 'blocked'.
+ * @param string $current_list Current list: 'all', 'recorded', 'blocked', or 'leftover'.
  * @return string Text.
  */
 function es_optimizer_meta_button_label( string $current_list ): string {
-	return 'blocked' === $current_list
-		? __( 'Let the selected keys be added to new posts again', 'enginescript-site-optimizer' )
-		: __( 'Block the selected keys on new posts', 'enginescript-site-optimizer' );
+	return match ( es_optimizer_meta_list_action( $current_list ) ) {
+		'unblock' => __( 'Let the selected keys be added to new posts again', 'enginescript-site-optimizer' ),
+		'delete' => __( 'Delete the values of the selected keys', 'enginescript-site-optimizer' ),
+		default => __( 'Block the selected keys on new posts', 'enginescript-site-optimizer' ),
+	};
 }
 
 /**
@@ -1055,7 +1173,7 @@ function es_optimizer_meta_render_page_links( array $view, int $paged, int $page
  * @since 2.5.0
  * @param array{key: string, posts: int, empty: int, bytes: int, recorded: array{writer: string, added: bool, empty: bool, posts: int}|null, blocked: bool}                                                                                                                                                                                                                            $row     Row.
  * @param int                                                                                                                                                                                                                                                                                                                                                                          $index   Row number, for a unique ID.
- * @param string                                                                                                                                                                                                                                                                                                                                                                       $current_list Current list: 'all', 'recorded', or 'blocked'.
+ * @param string                                                                                                                                                                                                                                                                                                                                                                       $current_list Current list: 'all', 'recorded', 'blocked', or 'leftover'.
  * @param int                                                                                                                                                                                                                                                                                                                                                                          $total   Posts of the type, from the scan.
  * @param array{sources: array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}>, acf: array<string, array{field: string, label: string, group: string, group_id: int, status: string}>, writers: array<string, string>, code: array<array-key, array{found: array<int, string>, searched: bool}>, rest: array<int, string>} $context Evidence for the post type.
  */
@@ -1065,10 +1183,12 @@ function es_optimizer_meta_render_row( array $row, int $index, string $current_l
 	$locked = $rest || es_optimizer_meta_is_locked( $row['key'] );
 	$status = $rest && ! $row['blocked'] ? __( 'Locked: saved through the REST API', 'enginescript-site-optimizer' ) : es_optimizer_meta_status_label( $row['blocked'], $locked );
 
+	$blocks = 'block' === es_optimizer_meta_list_action( $current_list );
+
 	$columns = es_optimizer_meta_columns();
 
 	echo '<tr>';
-	es_optimizer_meta_render_checkbox_cell( $row['key'], $index, 'blocked' === $current_list ? $row['blocked'] : ! $locked && ! $row['blocked'] );
+	es_optimizer_meta_render_checkbox_cell( $row['key'], $index, ! $blocks || ( ! $locked && ! $row['blocked'] ) );
 	printf(
 		'<td class="column-key column-primary"><code>%1$s</code>%2$s',
 		esc_textarea( $row['key'] ),

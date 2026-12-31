@@ -564,6 +564,9 @@ function es_optimizer_get_column_widths(): array {
 		'previous'   => 12,
 		'state'      => 26,
 		'time'       => 13,
+		// The confirmations of both deletions.
+		'newest'     => 30,
+		'mention'    => 24,
 		// Post Meta.
 		'posts'      => 9,
 		'empty'      => 8,

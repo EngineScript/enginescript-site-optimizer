@@ -92,13 +92,18 @@ function startServers() {
 /**
  * Submit a form and wait until the next page has loaded: a new document, not the old one.
  *
+ * The old document gets a mark, which a new one does not have. Its performance.timeOrigin cannot tell
+ * them apart: WebKit works it out again on each read, and on some pages it changes by a millisecond.
+ *
  * @param {import('@playwright/test').Page}    page   Page with the form.
  * @param {import('@playwright/test').Locator} button Submit button.
  */
 async function submitForm( page, button ) {
-	const origin = await page.evaluate( () => performance.timeOrigin );
+	await page.evaluate( () => {
+		globalThis.esTestOldPage = true;
+	} );
 	await button.click();
-	await page.waitForFunction( ( before ) => performance.timeOrigin !== before && document.readyState === 'complete', origin, { timeout: 120000, polling: 250 } );
+	await page.waitForFunction( () => ! globalThis.esTestOldPage && document.readyState === 'complete', null, { timeout: 120000, polling: 250 } );
 }
 
 /**
@@ -243,6 +248,96 @@ function rowOf( page, text ) {
 }
 
 /**
+ * Search the installed code for every name of a "Left behind" list that has no result yet.
+ *
+ * @param {import('@playwright/test').Page} page Page to use.
+ * @param {string}                          url  Address of the list.
+ * @return {Promise<string>} Text of the list when nothing is left to search for.
+ */
+async function searchEveryName( page, url ) {
+	const button = page.locator( 'input[type="submit"][value^="Search installed plugins and themes for the next"]' );
+	await page.goto( url );
+	for ( let searches = 0; searches < 30 && ( await button.count() ) > 0; searches++ ) {
+		await submitForm( page, button );
+	}
+	return page.locator( '#wpbody-content .wrap' ).innerText();
+}
+
+/**
+ * On the page that asks before a deletion, check that nothing is deleted without the download and
+ * without the box, and download the values.
+ *
+ * @param {import('@playwright/test').Page} page      Page that shows the confirmation.
+ * @param {string}                          engine    Browser engine.
+ * @param {string}                          label     What is deleted, for the results.
+ * @param {function(): boolean}             untouched Checks that everything is still in the database.
+ * @return {Promise<string>} The SQL file.
+ */
+async function downloadBeforeDeletion( page, engine, label, untouched ) {
+	const box = page.locator( '#es-optimizer-confirm-saved' );
+	const button = page.locator( 'input[type="submit"][value="Delete the values permanently"]' );
+	await button.click();
+	check( engine, `${ label }: the browser asks for the box first`, await box.evaluate( ( node ) => node.matches( ':invalid' ) ) );
+	await box.check();
+	await submitForm( page, button );
+	check( engine, `${ label }: refused without a download`, ( await page.locator( '.notice-error' ).innerText() ).includes( 'Nothing was deleted. Download the values first' ) && untouched() );
+
+	const [ download ] = await Promise.all( [ page.waitForEvent( 'download' ), page.locator( 'input[type="submit"][value="Download the values"]' ).click() ] );
+	// Playwright chose the path. nosemgrep: javascript_pathtraversal_rule-non-literal-fs-filename, gitlab.eslint.detect-non-literal-fs-filename
+	const sql = fs.readFileSync( await download.path(), 'utf8' );
+	check( engine, `${ label }: the download is an SQL file with a name of its own`, /^site-optimizer-[a-z-]+-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}[.]sql$/.test( download.suggestedFilename() ), download.suggestedFilename() );
+	check( engine, `${ label }: the file is complete and holds nothing but SQL`, sql.startsWith( '-- EngineScript Site Optimizer: ' ) && /\n-- Complete: [0-9]+ values?[.]\n$/.test( sql ), sql.slice( -200 ) );
+
+	await box.evaluate( ( node ) => node.removeAttribute( 'required' ) );
+	await box.uncheck();
+	await submitForm( page, button );
+	check( engine, `${ label }: refused without the box, also after the download`, ( await page.locator( '.notice-error' ).innerText() ).includes( 'Nothing was deleted.' ) && untouched() );
+	check( engine, `${ label }: the page says when the values were downloaded`, ( await page.locator( '#wpbody-content .wrap' ).innerText() ).includes( 'You downloaded these values on ' ) );
+	return sql;
+}
+
+/**
+ * Delete what the confirmation lists, after its download.
+ *
+ * @param {import('@playwright/test').Page} page Page that shows the confirmation.
+ * @return {Promise<string>} The notices.
+ */
+async function confirmDeletion( page ) {
+	await page.locator( '#es-optimizer-confirm-saved' ).check();
+	await submitForm( page, page.locator( 'input[type="submit"][value="Delete the values permanently"]' ) );
+	return ( await page.locator( '.notice' ).allInnerTexts() ).join( ' | ' );
+}
+
+/**
+ * Import an SQL file that the plugin made, and clear the cache, as its first lines say.
+ *
+ * MySQL and MariaDB get the whole file at once, as from their own client. SQLite takes one statement at a time.
+ *
+ * @param {string} sql Text of the file.
+ * @return {unknown} True, or the database's error.
+ */
+function importSql( sql ) {
+	const imported = php( `
+		global $wpdb;
+		$sql = base64_decode('${ Buffer.from( sql, 'utf8' ).toString( 'base64' ) }');
+		$error = '';
+		if ($wpdb->dbh instanceof mysqli) {
+			mysqli_report(MYSQLI_REPORT_OFF);
+			$more = $wpdb->dbh->multi_query($sql);
+			while ($more && $wpdb->dbh->more_results()) { $more = $wpdb->dbh->next_result(); }
+			$error = $wpdb->dbh->error;
+		} else {
+			foreach (preg_split("/;\n(?=\n?INSERT |SET |\n--)/", $sql) as $statement) {
+				if (preg_match('/^(INSERT|SET)/m', $statement) && false === $wpdb->query($statement)) { $error = $wpdb->last_error; }
+			}
+		}
+		echo wp_json_encode('' === $error ? true : $error);
+	` );
+	wp( 'cache', 'flush' );
+	return imported;
+}
+
+/**
  * Open a browser, log in, and run each step in turn with { e, page, context, state }. A step that
  * throws ends the run as one failed check, with a screenshot; a script dialog counts as a failure.
  *
@@ -317,4 +412,4 @@ async function runEngines( name, engines, run, after ) {
 	process.exit( state.failures === 0 ? 0 : 1 );
 }
 
-module.exports = { BASE, check, wp, php, submitForm, fillLogin, axe, tabHelp, narrowList, rowOf, browse, pluginLogLines, runEngines };
+module.exports = { BASE, check, wp, php, submitForm, fillLogin, axe, tabHelp, narrowList, rowOf, searchEveryName, downloadBeforeDeletion, confirmDeletion, importSql, browse, pluginLogLines, runEngines };

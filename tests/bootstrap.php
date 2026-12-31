@@ -332,11 +332,17 @@ if ( ! function_exists( 'delete_option' ) ) {
 			$on_delete( $option );
 		}
 
-		if ( ! is_array( $es_optimizer_test_options ) || ! array_key_exists( $option, $es_optimizer_test_options ) ) {
+		// A test lists an option in 'refuse_delete' to make its deletion fail, as a database error would.
+		if ( in_array( $option, $GLOBALS['es_optimizer_test']['refuse_delete'] ?? array(), true ) || ! is_array( $es_optimizer_test_options ) || ! array_key_exists( $option, $es_optimizer_test_options ) ) {
 			return false;
 		}
 
 		unset( $es_optimizer_test_options[ $option ] );
+
+		if ( ( $GLOBALS['wpdb'] ?? null ) instanceof Es_Optimizer_Test_Sqlite ) {
+			$GLOBALS['wpdb']->forget_option( $option );
+		}
+
 		return true;
 	}
 }
@@ -1293,6 +1299,7 @@ require __DIR__ . '/doubles-autoload.php';
 require __DIR__ . '/doubles-coupons.php';
 require __DIR__ . '/doubles-wc-orderutil.php';
 require __DIR__ . '/doubles-users.php';
+require __DIR__ . '/doubles-sqlite.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 
 // What loading the plugin file registered and defined, before any test changes the record.

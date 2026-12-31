@@ -638,9 +638,10 @@ function es_optimizer_users_bursts(): array {
 		return $bursts;
 	}
 
+	// An address that WordPress accepts has one "@". INSTR() finds it on SQLite too, which has no SUBSTRING_INDEX().
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read once per scan.
 	$minutes = $database->get_col( (string) $database->prepare( 'SELECT SUBSTRING(user_registered, 1, 16) AS minute FROM %i GROUP BY minute HAVING COUNT(*) >= 10', $database->users ) );
-	$domains = $database->get_col( (string) $database->prepare( "SELECT CONCAT(LOWER(SUBSTRING_INDEX(user_email, '@', -1)), '|', SUBSTRING(user_registered, 1, 13)) AS bucket FROM %i GROUP BY bucket HAVING COUNT(*) >= 5", $database->users ) );
+	$domains = $database->get_col( (string) $database->prepare( "SELECT CONCAT(LOWER(SUBSTR(user_email, INSTR(user_email, '@') + 1)), '|', SUBSTRING(user_registered, 1, 13)) AS bucket FROM %i GROUP BY bucket HAVING COUNT(*) >= 5", $database->users ) );
 	// phpcs:enable
 
 	$bursts['burst_minutes'] = array_fill_keys( array_map( es_optimizer_autoload_to_string( ... ), $minutes ), true );

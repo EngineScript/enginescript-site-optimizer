@@ -5,7 +5,9 @@
  * "es_test_breaker" is blocked for products, the product "Add New" screen fails with a
  * server error, and the dashboard while the option "es_test_break_dashboard" is set. The
  * post meta and autoload checks must then undo the change. While the option
- * "es_test_hold_queue" is set, Action Scheduler starts no background request.
+ * "es_test_hold_queue" is set, Action Scheduler starts no background request. While the option
+ * "es_test_needs_leftover" is "option" or "meta", a page fails without an option or meta key whose
+ * name stands here backwards, so that the code search takes it for left behind.
  */
 
 add_action(
@@ -26,6 +28,26 @@ add_action(
 		// The autoload check: while this option is not autoloaded, the home page fails.
 		if ( false !== get_option( 'es_test_break_home', false ) && ! array_key_exists( 'es_test_break_home', wp_load_alloptions() ) ) {
 			throw new RuntimeException( 'ES test breaker: an option the home page needs is not autoloaded.' );
+		}
+	}
+);
+
+add_action(
+	'template_redirect',
+	static function (): void {
+		if ( 'option' === get_option( 'es_test_needs_leftover' ) && false === get_option( strrev( 'evah_tsum_e2e_se' ), false ) ) {
+			throw new RuntimeException( 'ES test breaker: an option the home page needs was deleted.' );
+		}
+	}
+);
+
+add_action(
+	'admin_init',
+	static function (): void {
+		global $pagenow, $wpdb;
+
+		if ( 'post-new.php' === $pagenow && 'meta' === get_option( 'es_test_needs_leftover' ) && null === $wpdb->get_var( $wpdb->prepare( "SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_key = %s LIMIT 1", strrev( 'evah_tsum_e2e_se' ) ) ) ) {
+			throw new RuntimeException( 'ES test breaker: a meta key the "Add New" screen needs was deleted.' );
 		}
 	}
 );
