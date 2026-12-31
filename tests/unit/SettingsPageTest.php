@@ -47,9 +47,10 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'inline', 'common' ), array( $action, $handle ) );
 		$this->assertSame( substr_count( $css, '{' ), substr_count( $css, '}' ) );
 		$this->assertStringContainsString( '@media (min-width: 783px) { .settings_page_es-optimizer-settings .wrap th.column-size { box-sizing: border-box; width: 8%; } ', $css );
-		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap th.column-signals { box-sizing: border-box; width: 25%; } .settings_page_es-optimizer-settings .wrap .search-box { margin-inline-start: 16px; } }' . "\n", $css );
+		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap th.column-shown { box-sizing: border-box; width: 45%; } .settings_page_es-optimizer-settings .wrap .search-box { margin-inline-start: 16px; } }' . "\n", $css );
 		$this->assertStringContainsString( '.settings_page_es-optimizer-settings .wrap :is(.es-optimizer-help, ', $css );
 		$this->assertStringContainsString( ' { max-width: 80ch; }', $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .es-optimizer-help { margin-block: 1em; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap td.column-posts { text-align: start; }' . "\n", $css );
 		$this->assertStringContainsString( ':is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }', $css );
 		$this->assertStringContainsString( '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap .button { height: auto; ', $css );
@@ -80,6 +81,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			es_optimizer_meta_columns(),
 			es_optimizer_coupons_columns(),
 			es_optimizer_users_columns(),
+			es_optimizer_get_menu_shortcut_columns(),
 		);
 		$used   = array();
 
@@ -116,7 +118,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			$this->capture( static fn () => es_optimizer_render_tab_help( 'A <tab>', $help ) )
 		);
 
-		foreach ( array( 'es_optimizer_autoload_get_help', 'es_optimizer_meta_get_help', 'es_optimizer_coupons_get_help', 'es_optimizer_users_get_help' ) as $get_help ) {
+		foreach ( array( 'es_optimizer_autoload_get_help', 'es_optimizer_meta_get_help', 'es_optimizer_coupons_get_help', 'es_optimizer_users_get_help', 'es_optimizer_get_menu_shortcuts_help' ) as $get_help ) {
 			$texts = $get_help();
 			$this->assertSame( array( 'summary', 'what', 'effect', 'performance' ), array_keys( $texts ) );
 			$this->assertLessThan( 150, strlen( $texts['summary'] ), 'The part that is always shown is short.' );
@@ -161,6 +163,8 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	/**
 	 * The sections of both forms in order, and one field for every option, each in its section and on the form of its tab.
 	 *
+	 * The menu shortcuts are one list, which their section prints.
+	 *
 	 * @return void
 	 */
 	public function test_sections_and_fields_cover_every_option(): void {
@@ -168,12 +172,13 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$sections = $GLOBALS['es_optimizer_test']['sections'];
 		$fields   = $GLOBALS['es_optimizer_test']['fields'];
 
-		$this->assertSame( array( 'es_optimizer_assets', 'es_optimizer_page_head', 'es_optimizer_resource_hints', 'es_optimizer_admin_area', 'es_optimizer_services' ), array_column( $sections, 'id' ) );
-		$this->assertSame( array( 'Scripts and Styles', 'Page Head', 'Resource Hints', 'Admin Area', 'Services' ), array_column( $sections, 'title' ) );
+		$this->assertSame( array( 'es_optimizer_assets', 'es_optimizer_page_head', 'es_optimizer_resource_hints', 'es_optimizer_admin_area', 'es_optimizer_services', 'es_optimizer_menu_shortcuts' ), array_column( $sections, 'id' ) );
+		$this->assertSame( array( 'Scripts and Styles', 'Page Head', 'Resource Hints', 'Admin Area', 'Services', 'Menu Shortcuts' ), array_column( $sections, 'title' ) );
+		$this->assertSame( array( '__return_null', '__return_null', '__return_null', '__return_null', '__return_null', 'es_optimizer_render_menu_shortcuts' ), array_column( $sections, 'callback' ) );
 		$pages = array_column( $sections, 'page', 'id' );
-		$this->assertSame( array( 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-services', 'es-optimizer-settings-services' ), array_values( $pages ) );
+		$this->assertSame( array( 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-services', 'es-optimizer-settings-services', 'es-optimizer-settings-services' ), array_values( $pages ) );
 
-		$this->assertSame( array_keys( es_optimizer_get_default_options() ), $this->field_options_in_default_order( $fields ), 'Each option has exactly one field.' );
+		$this->assertSame( array_values( array_diff( array_keys( es_optimizer_get_default_options() ), es_optimizer_get_menu_option_keys() ) ), $this->field_options_in_default_order( $fields ), 'Each other option has exactly one field.' );
 		$by_section = array();
 		foreach ( $fields as $field ) {
 			$by_section[ $field['section'] ][] = $field['id'];
@@ -209,7 +214,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$frontend = es_optimizer_get_tab_options( 'frontend' );
 		$services = es_optimizer_get_tab_options( 'services' );
 
-		$this->assertSame( array( 'heartbeat_control', 'disable_remote_patterns', 'disable_jetpack_ads', 'disable_post_via_email', 'disable_ai_features' ), $services );
+		$this->assertSame( array( 'heartbeat_control', 'disable_remote_patterns', 'disable_jetpack_ads', 'disable_post_via_email', 'disable_ai_features', ...es_optimizer_get_menu_option_keys() ), $services );
 		$this->assertCount( 14, $frontend );
 		$this->assertSame( array(), array_intersect( $frontend, $services ) );
 		$this->assertSame( array(), array_diff( array_keys( es_optimizer_get_default_options() ), $frontend, $services ) );
@@ -281,7 +286,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'name="option_page" value="es_optimizer_settings"', $page );
 		$this->assertSame( 1, substr_count( $page, 'es_optimizer_options[tab]' ) );
 		$this->assertStringContainsString( '<input type="hidden" name="es_optimizer_options[tab]" value="services" />', $page );
-		$this->assertSame( 5, substr_count( $page, 'type="checkbox"' ) );
+		$this->assertSame( 16, substr_count( $page, 'type="checkbox"' ), 'Five settings, ten menu shortcuts, and the box that ticks all of those.' );
 		$this->assertStringNotContainsString( '<textarea ', $page );
 		$this->assertStringContainsString( 'value="Save Changes"', $page );
 	}
@@ -429,7 +434,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 
 		// The title row is WordPress's own markup: test_sections_and_fields_cover_every_option checks
 		// that checkboxes register no label_for, which is what makes WordPress print the title as text.
-		foreach ( es_optimizer_get_boolean_option_keys() as $option ) {
+		foreach ( array_diff( es_optimizer_get_boolean_option_keys(), es_optimizer_get_menu_option_keys() ) as $option ) {
 			$id     = 'es_optimizer_field_' . $option;
 			$output = $this->capture( static fn () => es_optimizer_render_checkbox_field( array( 'option' => $option ) ) );
 
@@ -441,14 +446,14 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * Every setting explains what it does, its effect, and its performance, in that order.
+	 * Every setting explains what it does, its effect, and its performance, in that order. The menu shortcuts share one text.
 	 *
 	 * @return void
 	 */
 	public function test_every_setting_has_three_part_help(): void {
 		$help = es_optimizer_get_option_help();
 
-		$expected = array_keys( es_optimizer_get_default_options() );
+		$expected = array_diff( array_keys( es_optimizer_get_default_options() ), es_optimizer_get_menu_option_keys() );
 		$actual   = array_keys( $help );
 		sort( $expected );
 		sort( $actual );

@@ -61,6 +61,9 @@ docker exec "$WP" chown -R www-data:www-data /var/www/html
 cli core download --version="$WP_VERSION" --force --skip-content >/dev/null
 PASS="$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
 cli core install --url="http://127.0.0.1:$PORT" --title="Disposable site" --admin_user=admin --admin_password="$PASS" --admin_email=admin@example.invalid --skip-email >/dev/null
+# A classic theme, for the menu shortcuts that need a block theme. It comes before the plugins: see the
+# note about Sensei below.
+cli theme install twentytwentyone >/dev/null
 cli plugin install woocommerce secure-custom-fields sensei-lms --activate >/dev/null
 # Sensei's first activation sends the next admin screen to its setup wizard, which also ends
 # WP-CLI commands that load the admin; skip the wizard.

@@ -23,7 +23,7 @@ function es_optimizer_init_plugin(): void {
 }
 
 /**
- * Load the code of the settings page and the Plugins screen, which no other request needs.
+ * Load the code of the settings page, the Plugins screen, and the admin menu, which no other request needs.
  *
  * @since 2.7.0
  */
@@ -35,6 +35,7 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/postmeta-leftovers.php';
 	require_once __DIR__ . '/coupons-page.php';
 	require_once __DIR__ . '/users-page.php';
+	require_once __DIR__ . '/menu-shortcuts.php';
 	require_once __DIR__ . '/admin.php';
 }
 
@@ -53,6 +54,9 @@ function es_optimizer_init_admin(): void {
 	add_action( 'admin_init', 'es_optimizer_init_settings' );
 	add_action( 'admin_init', 'es_optimizer_disable_admin_emojis' );
 	add_action( 'admin_menu', 'es_optimizer_add_settings_page' );
+	// After WordPress, WooCommerce, and other plugins, so that a link they have is not added again.
+	add_action( 'admin_menu', 'es_optimizer_add_menu_shortcuts', 999 );
+	add_filter( 'submenu_file', 'es_optimizer_filter_submenu_file' );
 }
 
 /**

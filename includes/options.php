@@ -57,6 +57,27 @@ function es_optimizer_get_default_options(): array {
 		'disable_remote_patterns'      => 0,
 		'heartbeat_control'            => 0,
 		'disable_ai_features'          => 0,
+	] + array_fill_keys( es_optimizer_get_menu_option_keys(), 0 );
+}
+
+/**
+ * Get the options that each add a shortcut to the admin menu.
+ *
+ * @since 2.8.0
+ * @return array<int, string> Option keys, in the order of the list on the settings page.
+ */
+function es_optimizer_get_menu_option_keys(): array {
+	return [
+		'menu_patterns',
+		'menu_navigation',
+		'menu_templates',
+		'menu_template_parts',
+		'menu_styles',
+		'menu_customize',
+		'menu_upload_plugin',
+		'menu_plugin_updates',
+		'menu_site_health_info',
+		'menu_wc_logs',
 	];
 }
 
@@ -85,6 +106,7 @@ function es_optimizer_get_boolean_option_keys(): array {
 		'disable_remote_patterns',
 		'heartbeat_control',
 		'disable_ai_features',
+		...es_optimizer_get_menu_option_keys(),
 	];
 }
 

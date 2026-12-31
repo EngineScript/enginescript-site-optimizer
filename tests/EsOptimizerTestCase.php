@@ -33,7 +33,7 @@ abstract class EsOptimizerTestCase extends TestCase {
 	}
 
 	/**
-	 * Clear the recorded calls, the stored option, the notices, the field descriptions, and the address, which picks the page.
+	 * Clear the recorded calls, the stored option, the notices, the field descriptions, the admin menu, and the address, which picks the page.
 	 *
 	 * @return void
 	 */
@@ -42,7 +42,7 @@ abstract class EsOptimizerTestCase extends TestCase {
 		delete_option( 'es_optimizer_options' );
 		delete_option( 'es_optimizer_autoload_changes' );
 		$GLOBALS['wp_settings_errors'] = array();
-		unset( $GLOBALS['es_optimizer_field_descriptions'] );
+		unset( $GLOBALS['es_optimizer_field_descriptions'], $GLOBALS['menu'], $GLOBALS['submenu'], $GLOBALS['pagenow'] );
 		$_GET = array();
 	}
 
