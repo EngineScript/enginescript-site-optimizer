@@ -124,7 +124,7 @@ function es_optimizer_add_menu_shortcuts(): void {
 			(bool) $address
 			&& es_optimizer_can_open_menu( $shortcut['parent'] )
 			&& current_user_can( $shortcut['capability'] )
-			&& ! es_optimizer_menu_has_link( $shortcut['parent'], $shortcut['address'] )
+			&& '' === es_optimizer_find_menu_link( $shortcut['parent'], $shortcut['address'] )
 			&& es_optimizer_is_menu_condition_met( $shortcut['when'] )
 		) {
 			add_submenu_page( $shortcut['parent'], $title, $title, $shortcut['capability'], $address );
@@ -188,30 +188,31 @@ function es_optimizer_read_menu_items( mixed $items ): array {
 }
 
 /**
- * Check whether a menu has a link to an address.
+ * Find the link to an address in a menu.
  *
  * @since 2.8.0
  * @param string $parent_slug File or slug of the menu.
  * @param string $address     Address, relative to the admin area.
- * @return bool Whether the link is there.
+ * @return string The address as the menu has it, escaped or not, or an empty string without such a link.
  */
-function es_optimizer_menu_has_link( string $parent_slug, string $address ): bool {
+function es_optimizer_find_menu_link( string $parent_slug, string $address ): string {
 	global $submenu;
 
 	foreach ( es_optimizer_read_menu_items( is_array( $submenu ) ? $submenu[ $parent_slug ] ?? [] : [] ) as $item ) {
 		if ( html_entity_decode( $item['address'], ENT_QUOTES ) === $address ) {
-			return true;
+			return $item['address'];
 		}
 	}
 
-	return false;
+	return '';
 }
 
 /**
  * Mark a shortcut as the current menu item while its screen is open.
  *
  * WordPress marks an item by the file of the screen, so on a tab of a screen it would mark the item of the
- * screen itself, such as Add Plugin for Upload Plugin.
+ * screen itself, such as Add Plugin for Upload Plugin. It compares the address with the one in the menu, which
+ * another plugin can have added and escaped in its own way.
  *
  * @since 2.8.0
  * @param mixed $submenu_file Address of the current item, as WordPress and other plugins have it.
@@ -219,8 +220,10 @@ function es_optimizer_menu_has_link( string $parent_slug, string $address ): boo
  */
 function es_optimizer_filter_submenu_file( mixed $submenu_file ): mixed {
 	foreach ( es_optimizer_get_chosen_menu_shortcuts() as $shortcut ) {
-		if ( es_optimizer_is_current_address( $shortcut['address'] ) && es_optimizer_menu_has_link( $shortcut['parent'], $shortcut['address'] ) ) {
-			return esc_url( $shortcut['address'] );
+		$link = es_optimizer_is_current_address( $shortcut['address'] ) ? es_optimizer_find_menu_link( $shortcut['parent'], $shortcut['address'] ) : '';
+
+		if ( '' !== $link ) {
+			return $link;
 		}
 	}
 

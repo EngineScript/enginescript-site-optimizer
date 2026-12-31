@@ -272,14 +272,14 @@ final class MenuShortcutsTest extends EsOptimizerTestCase {
 
 		$this->assertFalse( es_optimizer_can_open_menu( 'themes.php' ) );
 		$this->assertTrue( es_optimizer_can_open_menu( 'tools.php' ) );
-		$this->assertFalse( es_optimizer_menu_has_link( 'tools.php', 'site-health.php?tab=debug' ) );
-		$this->assertTrue( es_optimizer_menu_has_link( 'tools.php', 'last.php' ) );
+		$this->assertSame( '', es_optimizer_find_menu_link( 'tools.php', 'site-health.php?tab=debug' ) );
+		$this->assertSame( 'last.php', es_optimizer_find_menu_link( 'tools.php', 'last.php' ) );
 
 		foreach ( array( null, 'text', array( 'tools.php' => 'text' ) ) as $other ) {
 			$GLOBALS['menu']    = $other;
 			$GLOBALS['submenu'] = $other;
 			$this->assertFalse( es_optimizer_can_open_menu( 'tools.php' ) );
-			$this->assertFalse( es_optimizer_menu_has_link( 'tools.php', 'last.php' ) );
+			$this->assertSame( '', es_optimizer_find_menu_link( 'tools.php', 'last.php' ) );
 		}
 	}
 
@@ -352,6 +352,24 @@ final class MenuShortcutsTest extends EsOptimizerTestCase {
 		$_GET = array( 'page' => 'wc-status' );
 		foreach ( array( 'wc-status', '', null, array( 'x' ) ) as $value ) {
 			$this->assertSame( $value, es_optimizer_filter_submenu_file( $value ) );
+		}
+	}
+
+	/**
+	 * When another plugin already has the link, its item is the current one, however its address is escaped.
+	 *
+	 * @return void
+	 */
+	public function test_current_item_of_another_plugin(): void {
+		$GLOBALS['pagenow'] = 'admin.php';
+		$_GET               = array( 'page' => 'wc-status', 'tab' => 'logs' );
+		$this->switch_on( array( 'menu_wc_logs' ) );
+
+		foreach ( array( 'admin.php?page=wc-status&tab=logs', 'admin.php?page=wc-status&amp;tab=logs', 'admin.php?page=wc-status&#038;tab=logs' ) as $address ) {
+			$GLOBALS['submenu']['woocommerce'] = array( array( 'Status', 'manage_woocommerce', 'wc-status' ), array( 'My logs', 'manage_woocommerce', $address ) );
+
+			$this->assertSame( array( 'wc-status', $address ), $this->add_links()['woocommerce'], 'The link is not added again.' );
+			$this->assertSame( $address, es_optimizer_filter_submenu_file( 'wc-status' ), 'The address as the other plugin wrote it.' );
 		}
 	}
 
