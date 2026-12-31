@@ -608,12 +608,13 @@ function es_optimizer_add_settings_page(): void {
 		'es_optimizer_settings_page'
 	);
 
-	// The Autoloaded Options, Post Meta, Used Coupons, and Users pages post their changes back to this screen.
+	// The Autoloaded Options, Post Meta, Used Coupons, Users, and Uploads Scan pages post their changes back to this screen.
 	if ( is_string( $hook ) && '' !== $hook ) {
 		add_action( "load-{$hook}", 'es_optimizer_autoload_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_meta_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_coupons_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_uploads_handle_request' );
 		add_action( "admin_print_styles-{$hook}", 'es_optimizer_add_page_styles' );
 	}
 }
@@ -661,6 +662,11 @@ function es_optimizer_get_column_widths(): array {
 		// Menu shortcuts.
 		'menu'       => 20,
 		'shown'      => 45,
+		// Uploads Scan.
+		'reason'     => 20,
+		'uploaded'   => 13,
+		'modified'   => 11,
+		'changed'    => 11,
 	];
 }
 
@@ -688,6 +694,9 @@ function es_optimizer_add_page_styles(): void {
 				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p) { max-width: 80ch; }",
 				"{$page}.es-optimizer-help { margin-block: 1em; }",
 				"{$page}.es-optimizer-help summary { cursor: pointer; }",
+				// Names and contents of files can have long parts without a space.
+				"{$page}.column-file { overflow-wrap: anywhere; }",
+				"{$page}.es-optimizer-preview { max-height: 60vh; overflow: auto; padding: 12px; border: 1px solid #c3c4c7; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }",
 				// In a filter, each label stands nearer to its own field than to the one before it.
 				"{$page}:is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) :is(select, [type=\"search\"], [type=\"text\"], [type=\"number\"], [type=\"checkbox\"] + label) { margin-inline-end: 16px; }",
 				"@media (min-width: 783px) {{$widths} {$page}.search-box { margin-inline-start: 16px; } }",
@@ -844,12 +853,6 @@ function es_optimizer_get_settings_pages(): array {
 			'url'    => es_optimizer_meta_page_url(),
 			'render' => es_optimizer_meta_render_tab( ... ),
 		],
-		'security' => [
-			'tab'    => 'security',
-			'label'  => __( 'Security', 'enginescript-site-optimizer' ),
-			'url'    => $address . '&tab=security',
-			'render' => es_optimizer_render_security_page( ... ),
-		],
 	];
 
 	if ( es_optimizer_coupons_available() ) {
@@ -868,6 +871,15 @@ function es_optimizer_get_settings_pages(): array {
 			'label'  => __( 'Users', 'enginescript-site-optimizer' ),
 			'url'    => es_optimizer_users_page_url(),
 			'render' => es_optimizer_users_render_tab( ... ),
+		];
+	}
+
+	if ( es_optimizer_uploads_available() ) {
+		$pages['uploads'] = [
+			'tab'    => 'security',
+			'label'  => __( 'Uploads Scan', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_uploads_page_url(),
+			'render' => es_optimizer_uploads_render_tab( ... ),
 		];
 	}
 
@@ -1019,15 +1031,6 @@ function es_optimizer_render_frontend_page(): void {
  */
 function es_optimizer_render_services_page(): void {
 	es_optimizer_render_settings_form( 'services', __( 'Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu.', 'enginescript-site-optimizer' ) );
-}
-
-/**
- * Print the page that the security tools will be on.
- *
- * @since 2.8.0
- */
-function es_optimizer_render_security_page(): void {
-	printf( '<h2>%1$s</h2><p>%2$s</p>', esc_html__( 'Security', 'enginescript-site-optimizer' ), esc_html__( 'Tools that check the uploaded files and the server software of this site will be on this tab.', 'enginescript-site-optimizer' ) );
 }
 
 /**

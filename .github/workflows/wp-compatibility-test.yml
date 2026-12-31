@@ -1413,6 +1413,7 @@ jobs:
           node tests/e2e/autoload.browser.js "$BROWSER" || status=$?
           node tests/e2e/postmeta.browser.js "$BROWSER" || status=$?
           node tests/e2e/users.browser.js "$BROWSER" || status=$?
+          node tests/e2e/uploads.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
           node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
           # A run that made no check must not pass.
@@ -1421,6 +1422,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/postmeta-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/coupons-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/users-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/uploads-browser-results.txt"
           [[ $status == 0 ]]
 
       - name: Run the database checks
@@ -3768,6 +3770,88 @@ jobs:
                       restore_current_blog();
                   } finally {
                       $this->remove_meta_hooks();
+                  }
+              }
+
+              /**
+               * The uploads scan lists files, keeps names that are not UTF-8 in the database, and deletes only what it listed.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_uploads_scan_lists_and_deletes_files(): void {
+                  $base  = wp_get_upload_dir()['basedir'];
+                  $files = array('shell.php' => '<?php echo 1;', "M\xFCnchen.php" => '<?php echo 1;', 'drawn.svg' => '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"/>', 'clean.txt' => 'x', 'index.php' => "<?php\n// Silence is golden.\n");
+                  wp_mkdir_p($base . '/es-t');
+                  foreach ($files as $name => $contents) {
+                      file_put_contents($base . '/es-t/' . $name, $contents);
+                  }
+                  $id     = es_optimizer_uploads_id(...);
+                  $listed = static function (): array {
+                      wp_cache_flush();
+                      $found = array_filter(array_column(es_optimizer_uploads_get_scan()['found'], 'path'), static fn (string $path): bool => str_starts_with($path, 'es-t/'));
+                      sort($found);
+                      return $found;
+                  };
+                  try {
+                      $user = self::factory()->user->create(array('role' => 'administrator', 'user_login' => 'es_t_uploader'));
+                      self::factory()->attachment->create(array('file' => $base . '/es-t/drawn.svg', 'post_author' => $user, 'post_date' => '2026-05-01 10:20:30'));
+                      $this->assertTrue(es_optimizer_uploads_scan(false));
+                      $this->assertSame(array("es-t/M\xFCnchen.php", 'es-t/drawn.svg', 'es-t/shell.php'), $listed());
+                      $this->assertSame(array('es-t/drawn.svg' => '2026-05-01 10:20 by es_t_uploader'), es_optimizer_uploads_get_library(array('es-t/drawn.svg', "es-t/M\xFCnchen.php", 'es-t/shell.php')));
+
+                      $result = es_optimizer_uploads_delete(array($id("es-t/M\xFCnchen.php"), $id('es-t/clean.txt'), 'es-t/shell.php'));
+                      $this->assertSame(array('changed' => 1, 'skipped' => array('unlisted' => 2)), $result);
+                      $this->assertFileDoesNotExist($base . "/es-t/M\xFCnchen.php");
+                      $this->assertFileExists($base . '/es-t/clean.txt');
+                      $this->assertSame(array('es-t/drawn.svg', 'es-t/shell.php'), $listed());
+
+                      file_put_contents($base . '/es-t/shell.php', '<?php echo 2; // Changed.');
+                      $this->assertSame(array('changed' => 0, 'skipped' => array('changed_since' => 1)), es_optimizer_uploads_delete(array($id('es-t/shell.php'))));
+                      $this->assertFileExists($base . '/es-t/shell.php');
+                  } finally {
+                      array_map('unlink', glob($base . '/es-t/*'));
+                      rmdir($base . '/es-t');
+                  }
+              }
+
+              /**
+               * On a network the scan is for its administrator, and leaves the folders of the other sites out.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_uploads_scan_on_a_network(): void {
+                  $this->require_multisite();
+                  $base = wp_get_upload_dir()['basedir'];
+                  wp_mkdir_p($base . '/sites/es-t');
+                  file_put_contents($base . '/sites/es-t/other.php', '<?php echo 1;');
+                  file_put_contents($base . '/es-t.php', '<?php echo 1;');
+                  $_SERVER['REQUEST_METHOD'] = 'POST';
+                  $_POST = array('es_optimizer_uploads_action' => 'scan');
+                  try {
+                      wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
+                      $_REQUEST['_wpnonce'] = wp_create_nonce('es_optimizer_uploads');
+                      $this->assertArrayNotHasKey('uploads', es_optimizer_get_settings_pages());
+                      try {
+                          es_optimizer_uploads_process_request();
+                          $this->fail('The administrator of one site scanned the uploads folder.');
+                      } catch (WPDieException $error) {
+                          $this->assertStringContainsString('permissions', $error->getMessage());
+                      }
+
+                      grant_super_admin(get_current_user_id());
+                      $this->assertArrayHasKey('uploads', es_optimizer_get_settings_pages());
+                      $this->assertStringContainsString('es_notice=scanned', (string) es_optimizer_uploads_process_request());
+                      $found = es_optimizer_uploads_get_scan()['found'];
+                      $this->assertArrayHasKey(es_optimizer_uploads_id('es-t.php'), $found);
+                      $this->assertArrayNotHasKey(es_optimizer_uploads_id('sites/es-t/other.php'), $found);
+                  } finally {
+                      unset($_SERVER['REQUEST_METHOD'], $_REQUEST['_wpnonce']);
+                      $_POST = array();
+                      unlink($base . '/es-t.php');
+                      unlink($base . '/sites/es-t/other.php');
+                      rmdir($base . '/sites/es-t');
                   }
               }
 

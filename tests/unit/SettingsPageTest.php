@@ -47,7 +47,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'inline', 'common' ), array( $action, $handle ) );
 		$this->assertSame( substr_count( $css, '{' ), substr_count( $css, '}' ) );
 		$this->assertStringContainsString( '@media (min-width: 783px) { .settings_page_es-optimizer-settings .wrap th.column-size { box-sizing: border-box; width: 8%; } ', $css );
-		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap th.column-shown { box-sizing: border-box; width: 45%; } .settings_page_es-optimizer-settings .wrap .search-box { margin-inline-start: 16px; } }' . "\n", $css );
+		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap th.column-changed { box-sizing: border-box; width: 11%; } .settings_page_es-optimizer-settings .wrap .search-box { margin-inline-start: 16px; } }' . "\n", $css );
 		$this->assertStringContainsString( '.settings_page_es-optimizer-settings .wrap :is(.es-optimizer-help, ', $css );
 		$this->assertStringContainsString( ' { max-width: 80ch; }', $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .es-optimizer-help { margin-block: 1em; }' . "\n", $css );
@@ -82,6 +82,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			es_optimizer_coupons_columns(),
 			es_optimizer_users_columns(),
 			es_optimizer_get_menu_shortcut_columns(),
+			es_optimizer_uploads_columns(),
 		);
 		$used   = array();
 
@@ -310,7 +311,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 				'Database'             => 'page=es-optimizer-settings&tab=autoload',
 				'WooCommerce'          => 'page=es-optimizer-settings&tab=coupons',
 				'Users'                => 'page=es-optimizer-settings&tab=users',
-				'Security'             => 'page=es-optimizer-settings&tab=security',
+				'Security'             => 'page=es-optimizer-settings&tab=uploads',
 			),
 			array_map( static fn ( string $url ): string => (string) wp_parse_url( html_entity_decode( $url ), PHP_URL_QUERY ), array_column( $links, 1, 2 ) )
 		);
@@ -342,7 +343,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$_GET = array();
 		$this->assertSame( 'frontend', $page() );
 
-		foreach ( array( 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'security' ) as $key ) {
+		foreach ( array( 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads' ) as $key ) {
 			$_GET = array( 'tab' => $key );
 			$this->assertSame( $key, $page() );
 		}
@@ -357,17 +358,20 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * The Security tab has no form yet.
+	 * The Security tab shows the uploads scan. On a network, only a network administrator has the tab.
 	 *
 	 * @return void
 	 */
 	public function test_security_tab(): void {
-		$_GET = array( 'tab' => 'security' );
+		$_GET = array( 'tab' => 'uploads' );
 		$page = $this->capture( 'es_optimizer_settings_page' );
 
 		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Security</a>', $page );
-		$this->assertStringContainsString( '<h2>Security</h2><p>Tools that check ', $page );
-		$this->assertStringNotContainsString( '<form', $page );
+		$this->assertStringContainsString( '<h2>Uploads Scan</h2><p>Find files in the uploads folder ', $page );
+
+		$GLOBALS['es_optimizer_test']['multisite'] = true;
+		$this->assertArrayNotHasKey( 'uploads', es_optimizer_get_settings_pages() );
+		$this->assertStringNotContainsString( '>Security</a>', $this->capture( 'es_optimizer_settings_page' ) );
 	}
 
 	/**

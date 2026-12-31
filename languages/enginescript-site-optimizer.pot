@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T05:16:10+00:00\n"
+"POT-Creation-Date: 2026-12-31T05:42:13+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -374,22 +374,22 @@ msgid "Lookups are cheap, so a longer list does little harm, but each entry only
 msgstr ""
 
 #: includes/admin.php:406
-#: includes/admin.php:724
+#: includes/admin.php:733
 msgid "What it does:"
 msgstr ""
 
 #: includes/admin.php:407
-#: includes/admin.php:725
+#: includes/admin.php:734
 msgid "Effect on your site:"
 msgstr ""
 
 #: includes/admin.php:408
-#: includes/admin.php:726
+#: includes/admin.php:735
 msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:604
-#: includes/admin.php:983
+#: includes/admin.php:995
 msgid "Site Optimizer Settings"
 msgstr ""
 
@@ -398,113 +398,113 @@ msgstr ""
 msgid "Site Optimizer"
 msgstr ""
 
-#: includes/admin.php:729
+#: includes/admin.php:738
 msgid "What it does, its effect on your site, and its performance"
 msgstr ""
 
-#: includes/admin.php:798
+#: includes/admin.php:807
 msgid "Show more details"
 msgstr ""
 
-#: includes/admin.php:825
-#: includes/admin.php:904
+#: includes/admin.php:834
+#: includes/admin.php:916
 msgid "Front End"
 msgstr ""
 
-#: includes/admin.php:831
-#: includes/admin.php:905
+#: includes/admin.php:840
+#: includes/admin.php:917
 msgid "Admin & Services"
 msgstr ""
 
-#: includes/admin.php:837
+#: includes/admin.php:846
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:843
+#: includes/admin.php:852
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:849
-#: includes/admin.php:909
-#: includes/admin.php:1030
-msgid "Security"
-msgstr ""
-
-#: includes/admin.php:858
+#: includes/admin.php:861
 #: includes/coupons-page.php:420
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:868
-#: includes/admin.php:908
+#: includes/admin.php:871
+#: includes/admin.php:920
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:906
+#: includes/admin.php:880
+#: includes/uploads-page.php:361
+msgid "Uploads Scan"
+msgstr ""
+
+#: includes/admin.php:918
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:913
+#: includes/admin.php:921
+msgid "Security"
+msgstr ""
+
+#: includes/admin.php:925
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:938
+#: includes/admin.php:950
 msgid "Tools on this tab"
 msgstr ""
 
-#: includes/admin.php:976
+#: includes/admin.php:988
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:991
+#: includes/admin.php:1003
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:993
+#: includes/admin.php:1005
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:997
+#: includes/admin.php:1009
+#: includes/uploads-page.php:742
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1012
+#: includes/admin.php:1024
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1021
+#: includes/admin.php:1033
 msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu."
 msgstr ""
 
-#: includes/admin.php:1030
-msgid "Tools that check the uploaded files and the server software of this site will be on this tab."
-msgstr ""
-
-#: includes/admin.php:1052
+#: includes/admin.php:1055
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1110
+#: includes/admin.php:1113
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1112
+#: includes/admin.php:1115
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1118
+#: includes/admin.php:1121
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1120
+#: includes/admin.php:1123
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1139
+#: includes/admin.php:1142
 msgid "Settings"
 msgstr ""
 
@@ -519,6 +519,7 @@ msgstr ""
 #: includes/autoload-page.php:1267
 #: includes/postmeta-leftovers.php:713
 #: includes/postmeta-page.php:1010
+#: includes/uploads-page.php:574
 msgid "Size"
 msgstr ""
 
@@ -933,6 +934,7 @@ msgstr ""
 #: includes/autoload-page.php:1227
 #: includes/coupons-page.php:1116
 #: includes/postmeta-page.php:1155
+#: includes/uploads-page.php:833
 #: includes/users-page.php:861
 msgid "Previous page"
 msgstr ""
@@ -940,6 +942,7 @@ msgstr ""
 #: includes/autoload-page.php:1231
 #: includes/coupons-page.php:1120
 #: includes/postmeta-page.php:1159
+#: includes/uploads-page.php:837
 #: includes/users-page.php:865
 msgid "Next page"
 msgstr ""
@@ -1318,6 +1321,7 @@ msgstr ""
 #: includes/coupons-page.php:632
 #: includes/coupons-page.php:662
 #: includes/leftovers.php:277
+#: includes/uploads-page.php:956
 msgid "Cancel"
 msgstr ""
 
@@ -2286,6 +2290,352 @@ msgstr ""
 msgid "Code in %s, which is no longer installed"
 msgstr ""
 
+#: includes/uploads-page.php:73
+msgid "You do not have sufficient permissions to scan the uploads folder."
+msgstr ""
+
+#: includes/uploads-page.php:218
+msgid "Can run on the server"
+msgstr ""
+
+#: includes/uploads-page.php:219
+msgid "Files with program code for the server, such as PHP. WordPress puts none into the uploads folder, so look at each one. A few plugins do keep PHP files there, such as templates and cached pages."
+msgstr ""
+
+#: includes/uploads-page.php:222
+msgid "Disguised"
+msgstr ""
+
+#: includes/uploads-page.php:223
+msgid "Files that are not what they look like: PHP code in an image or a text file, a name with two endings such as photo.php.jpg, a name with invisible characters, or a link to another place on the server. Text files with examples of PHP code are listed too."
+msgstr ""
+
+#: includes/uploads-page.php:226
+msgid "Changes server rules"
+msgstr ""
+
+#: includes/uploads-page.php:227
+msgid "Files that change how the web server or PHP treats a folder. Cache, image, and security plugins add some. A harmful one can make the server run images as code. An .htaccess file that only denies access is not listed."
+msgstr ""
+
+#: includes/uploads-page.php:230
+msgid "Risky for visitors"
+msgstr ""
+
+#: includes/uploads-page.php:231
+msgid "Web pages, scripts, SVG images with scripts, and programs. Someone who gets such a file into your site can use your address to deceive visitors. They are normal when you offer them as downloads, or when a page builder, a course, or a cache plugin made them."
+msgstr ""
+
+#: includes/uploads-page.php:234
+msgid "Should not be public"
+msgstr ""
+
+#: includes/uploads-page.php:235
+msgid "Copies of the database, backups, logs, settings, and keys. Anyone who knows or guesses the address may be able to download them. Move the ones you need out of the uploads folder, and delete the others."
+msgstr ""
+
+#: includes/uploads-page.php:249
+msgid "Program code for the server"
+msgstr ""
+
+#: includes/uploads-page.php:250
+msgid "A link to another place on the server"
+msgstr ""
+
+#: includes/uploads-page.php:251
+msgid "The name hides its ending or has invisible characters"
+msgstr ""
+
+#: includes/uploads-page.php:252
+msgid "Two endings, one of them for program code"
+msgstr ""
+
+#: includes/uploads-page.php:253
+msgid "PHP code in a file of another type"
+msgstr ""
+
+#: includes/uploads-page.php:254
+msgid "Rules for the server"
+msgstr ""
+
+#: includes/uploads-page.php:255
+msgid "An SVG image with a script"
+msgstr ""
+
+#: includes/uploads-page.php:256
+msgid "A private key"
+msgstr ""
+
+#: includes/uploads-page.php:257
+msgid "A backup, database copy, log, or settings file"
+msgstr ""
+
+#: includes/uploads-page.php:258
+msgid "A web page, script, or program"
+msgstr ""
+
+#. translators: %d: Number of files.
+#: includes/uploads-page.php:273
+#, php-format
+msgid "%d file was not deleted: it is gone or has changed since the scan. Scan again and look at it first."
+msgid_plural "%d files were not deleted: they are gone or have changed since the scan. Scan again and look at them first."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of files.
+#: includes/uploads-page.php:275
+#, php-format
+msgid "%d file could not be deleted: the server does not let WordPress remove it. Delete it over SFTP or SSH, or ask your host."
+msgid_plural "%d files could not be deleted: the server does not let WordPress remove them. Delete them over SFTP or SSH, or ask your host."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: Number of entries.
+#: includes/uploads-page.php:277
+#, php-format
+msgid "%d entry was skipped: it is not on the list of the last scan, or it was over the limit of 100 files."
+msgid_plural "%d entries were skipped: they are not on the list of the last scan, or they were over the limit of 100 files."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/uploads-page.php:297
+msgid "The uploads folder was scanned."
+msgstr ""
+
+#: includes/uploads-page.php:298
+msgid "The scan is not finished: it stopped to keep the request short. Continue it below."
+msgstr ""
+
+#: includes/uploads-page.php:299
+msgid "The uploads folder could not be scanned, or the result could not be kept. Try again."
+msgstr ""
+
+#. translators: %d: Number of files.
+#: includes/uploads-page.php:315
+#, php-format
+msgid "%d file was deleted permanently."
+msgid_plural "%d files were deleted permanently."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/uploads-page.php:326
+msgid "Nothing was selected, so nothing was deleted."
+msgstr ""
+
+#: includes/uploads-page.php:339
+msgid "Find files in the uploads folder that do not belong there, look at them, and delete them."
+msgstr ""
+
+#: includes/uploads-page.php:340
+msgid "Looks for files that can run on the server, files that hide what they are, files that change how the server works, files that can harm visitors, and files that should not be public. It checks every name, and reads the first and last 64 KB of most files to find PHP code in images and scripts in SVG files. A listed file is not proven to be harmful: some plugins keep such files there. An empty list does not prove that the site is clean: only the uploads folder is scanned, and code in the middle of a large file is not seen. Files that only protect a folder, such as an index.php without code, are left out."
+msgstr ""
+
+#: includes/uploads-page.php:341
+msgid "Scanning changes nothing. Deleting a file removes it from the server for good: it does not go to a trash, and only a backup can bring it back. Only files from the last scan can be deleted, and only while they are unchanged. When you delete a link, the file it leads to stays. The search link opens Google in a new tab and sends it the name of the file; nothing is sent before you click it."
+msgstr ""
+
+#: includes/uploads-page.php:342
+msgid "The scan runs only when you start it, and visitors do not wait for it. Each click scans for up to 15 seconds; with very many files the scan then stops, and a button continues it. The result is kept for a day."
+msgstr ""
+
+#: includes/uploads-page.php:472
+msgid "The uploads folder has not been scanned yet."
+msgstr ""
+
+#: includes/uploads-page.php:473
+msgid "Scan the uploads folder"
+msgstr ""
+
+#: includes/uploads-page.php:484
+msgid "Continue the scan"
+msgstr ""
+
+#: includes/uploads-page.php:487
+msgid "Scan again from the start"
+msgstr ""
+
+#: includes/uploads-page.php:501
+msgid "This site keeps its uploads on another service, not on this server, so they cannot be scanned here."
+msgstr ""
+
+#: includes/uploads-page.php:502
+msgid "The uploads folder of this site also holds WordPress or its plugins, whose PHP files belong there. It cannot be scanned."
+msgstr ""
+
+#: includes/uploads-page.php:503
+msgid "The uploads folder does not exist or cannot be read."
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of files, 3: Number of folders, 4: Number of files listed, 5: Seconds.
+#: includes/uploads-page.php:519
+#, php-format
+msgid "Scanned %1$s. Files checked: %2$s, in %3$s folders. Files listed: %4$s. Time: %5$s seconds."
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of files, 3: Number of folders, 4: Number of files listed, 5: Seconds.
+#: includes/uploads-page.php:521
+#, php-format
+msgid "Not finished yet; stopped %1$s. Files checked so far: %2$s, in %3$s folders. Files listed so far: %4$s. Time so far: %5$s seconds."
+msgstr ""
+
+#. translators: %s: Number of files and folders.
+#: includes/uploads-page.php:532
+#, php-format
+msgid "%s file or folder could not be read, so it was not checked, or only by its name."
+msgid_plural "%s files or folders could not be read, so they were not checked, or only by their names."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: Number of linked folders.
+#: includes/uploads-page.php:537
+#, php-format
+msgid "%s linked folder was not scanned, because it leads to another place on the server."
+msgid_plural "%s linked folders were not scanned, because they lead to other places on the server."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/uploads-page.php:541
+msgid "The scan covers the uploads of this site only. Each site of the network has its own page."
+msgstr ""
+
+#: includes/uploads-page.php:572
+msgid "File"
+msgstr ""
+
+#: includes/uploads-page.php:573
+msgid "Why it is listed"
+msgstr ""
+
+#: includes/uploads-page.php:575
+msgid "Uploaded"
+msgstr ""
+
+#: includes/uploads-page.php:576
+msgid "Modified"
+msgstr ""
+
+#: includes/uploads-page.php:577
+msgid "Changed on disk"
+msgstr ""
+
+#: includes/uploads-page.php:602
+msgid "Listed files"
+msgstr ""
+
+#: includes/uploads-page.php:603
+msgid "File lists"
+msgstr ""
+
+#. translators: 1: Number of files kept, 2: Number of files found.
+#: includes/uploads-page.php:608
+#, php-format
+msgid "This list keeps %1$s of the %2$s files found. After you have dealt with these, scan again for the others."
+msgstr ""
+
+#: includes/uploads-page.php:612
+msgid "\"Uploaded\" comes from the Media Library; a dash means that the file is not in it. \"Modified\" is stored with the file, and whoever writes a file can set it to any date. \"Changed on disk\" is set by the server when the file is written, renamed, or moved here, so it is harder to fake. Servers do not tell PHP when a file was created."
+msgstr ""
+
+#: includes/uploads-page.php:637
+msgid "Delete the selected files"
+msgstr ""
+
+#: includes/uploads-page.php:653
+msgid "Select all files on this page"
+msgstr ""
+
+#: includes/uploads-page.php:661
+msgid "No files of this kind were found."
+msgstr ""
+
+#. translators: %s: File name.
+#: includes/uploads-page.php:699
+#, php-format
+msgid "Select the file %s"
+msgstr ""
+
+#: includes/uploads-page.php:733
+msgid "View contents"
+msgstr ""
+
+#: includes/uploads-page.php:739
+msgid "Search on Google"
+msgstr ""
+
+#. translators: 1: Date and time, 2: Username.
+#: includes/uploads-page.php:793
+#, php-format
+msgid "%1$s by %2$s"
+msgstr ""
+
+#. translators: 1: Current page number, 2: Number of pages.
+#: includes/uploads-page.php:830
+#, php-format
+msgid "Page %1$s of %2$s."
+msgstr ""
+
+#. translators: %s: File name.
+#: includes/uploads-page.php:857
+#, php-format
+msgid "Contents of %s"
+msgstr ""
+
+#: includes/uploads-page.php:861
+msgid "Back to the list"
+msgstr ""
+
+#. translators: %s: Path on the server.
+#: includes/uploads-page.php:868
+#, php-format
+msgid "This is a link, so its contents are not shown. It leads to: %s"
+msgstr ""
+
+#: includes/uploads-page.php:869
+msgid "The file is gone, cannot be read, or has changed since the scan. Scan again."
+msgstr ""
+
+#. translators: 1: First byte shown, 2: Last byte shown, 3: Size of the file in bytes.
+#: includes/uploads-page.php:878
+#, php-format
+msgid "Bytes %1$s to %2$s of %3$s, shown as text. Nothing in it runs. Dots stand for what is not text."
+msgstr ""
+
+#. translators: %s: Number of files.
+#: includes/uploads-page.php:919
+#, php-format
+msgid "Delete %s file permanently?"
+msgid_plural "Delete %s files permanently?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/uploads-page.php:925
+msgid "Nothing was deleted. Tick the box first."
+msgstr ""
+
+#: includes/uploads-page.php:928
+msgid "This cannot be undone."
+msgstr ""
+
+#: includes/uploads-page.php:929
+msgid "The files do not go to a trash: only a backup can bring them back. If a plugin or a page uses one of them, that part of the site stops working."
+msgstr ""
+
+#: includes/uploads-page.php:937
+msgid "A file with a date under \"Uploaded\" is in the Media Library. Deleting it here leaves its entry there without a file; delete it in the Media Library to remove both."
+msgstr ""
+
+#: includes/uploads-page.php:941
+msgid "If one of these files is harmful, someone has probably got into this site, and deleting the file does not close the way in. Also update WordPress, the plugins, and the themes, check the administrators on the Users screen, change the passwords, and ask your host for help or restore a backup from before the break-in."
+msgstr ""
+
+#: includes/uploads-page.php:954
+msgid "I understand that these files are deleted permanently."
+msgstr ""
+
+#: includes/uploads-page.php:955
+msgid "Delete the files permanently"
+msgstr ""
+
 #: includes/users-page.php:59
 msgid "You do not have sufficient permissions to manage users."
 msgstr ""
@@ -2682,7 +3032,7 @@ msgstr ""
 #: uninstall.php:118
 #: uninstall.php:150
 #: uninstall.php:207
-#: uninstall.php:521
+#: uninstall.php:522
 msgid "The WordPress database object is unavailable."
 msgstr ""
 
@@ -2701,51 +3051,51 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:258
+#: uninstall.php:259
 #, php-format
 msgid "The current site changed while the settings of site %d were being deleted."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:274
+#: uninstall.php:275
 #, php-format
 msgid "The settings of site %d could not be verified as removed."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:284
+#: uninstall.php:285
 #, php-format
 msgid "The settings of site %d are still stored after deletion."
 msgstr ""
 
-#: uninstall.php:309
+#: uninstall.php:310
 msgid "The site-switch state could not be read."
 msgstr ""
 
-#: uninstall.php:344
-#: uninstall.php:350
-#: uninstall.php:357
+#: uninstall.php:345
+#: uninstall.php:351
+#: uninstall.php:358
 msgid "WordPress could not switch back to the original site."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:386
+#: uninstall.php:387
 #, php-format
 msgid "WordPress could not switch to site %d."
 msgstr ""
 
 #. translators: 1: Number of sites, 2: Comma-separated site IDs.
-#: uninstall.php:438
+#: uninstall.php:439
 #, php-format
 msgid "Settings could not be removed from %1$d site. Site ID: %2$s."
 msgid_plural "Settings could not be removed from %1$d sites. Site IDs, at most the first 20: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uninstall.php:497
+#: uninstall.php:498
 msgid "A site was created during removal."
 msgstr ""
 
-#: uninstall.php:546
+#: uninstall.php:547
 msgid "Site Optimizer removal failed"
 msgstr ""
