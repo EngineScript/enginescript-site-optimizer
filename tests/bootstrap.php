@@ -751,10 +751,10 @@ if ( ! function_exists( 'esc_url' ) ) {
 	 * Escape a URL for output.
 	 *
 	 * @param string $url URL.
-	 * @return string Escaped URL, or an empty string for a scheme other than HTTP or HTTPS.
+	 * @return string Escaped URL, or an empty string for a scheme other than HTTP or HTTPS. A PHP file is a relative address.
 	 */
 	function esc_url( string $url ): string {
-		return preg_match( '#\Ahttps?://#', $url ) ? htmlspecialchars( $url, ENT_QUOTES, 'UTF-8' ) : '';
+		return preg_match( '#\A(?:https?://|[a-z0-9-]+\.php)#', $url ) ? htmlspecialchars( $url, ENT_QUOTES, 'UTF-8' ) : '';
 	}
 }
 
@@ -875,7 +875,7 @@ if ( ! function_exists( 'settings_fields' ) ) {
 
 if ( ! function_exists( 'do_settings_sections' ) ) {
 	/**
-	 * Print the recorded sections of a page and call each field's render callback.
+	 * Print the recorded sections of a page, calling the callback of each section and of its fields.
 	 *
 	 * @param string $page Page slug.
 	 * @return void
@@ -887,6 +887,7 @@ if ( ! function_exists( 'do_settings_sections' ) ) {
 			}
 
 			echo '<h2>' . $section['title'] . '</h2>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The plugin escapes the title when it registers it.
+			call_user_func( $section['callback'], $section );
 
 			foreach ( $GLOBALS['es_optimizer_test']['fields'] as $field ) {
 				if ( $field['page'] === $page && $field['section'] === $section['id'] ) {
@@ -1299,6 +1300,7 @@ require __DIR__ . '/doubles-autoload.php';
 require __DIR__ . '/doubles-coupons.php';
 require __DIR__ . '/doubles-wc-orderutil.php';
 require __DIR__ . '/doubles-users.php';
+require __DIR__ . '/doubles-menu.php';
 require __DIR__ . '/doubles-sqlite.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 

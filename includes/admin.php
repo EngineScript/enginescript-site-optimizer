@@ -42,13 +42,18 @@ function es_optimizer_register_settings_sections(): void {
 		add_settings_section(
 			$section_id,
 			esc_html( $section['title'] ),
-			'__return_null',
+			'es_optimizer_menu_shortcuts' === $section_id ? 'es_optimizer_render_menu_shortcuts' : '__return_null',
 			$pages[ $section_id ]
 		);
 	}
 
 	foreach ( es_optimizer_get_settings_fields() as $field ) {
 		$page = $pages[ $field['section'] ] ?? '';
+
+		// The section of the menu shortcuts prints them as one list.
+		if ( 'shortcut' === $field['type'] ) {
+			continue;
+		}
 
 		if ( 'textarea' === $field['type'] ) {
 			es_optimizer_register_textarea_field( $page, $field['section'], $field['option'], $field['title'], $field['description'] );
@@ -88,6 +93,10 @@ function es_optimizer_get_settings_sections(): array {
 			'tab'   => 'services',
 			'title' => __( 'Services', 'enginescript-site-optimizer' ),
 		],
+		'es_optimizer_menu_shortcuts' => [
+			'tab'   => 'services',
+			'title' => __( 'Menu Shortcuts', 'enginescript-site-optimizer' ),
+		],
 	];
 }
 
@@ -102,7 +111,8 @@ function es_optimizer_get_settings_fields(): array {
 		es_optimizer_get_asset_settings_fields(),
 		es_optimizer_get_page_head_settings_fields(),
 		es_optimizer_get_resource_hint_settings_fields(),
-		es_optimizer_get_service_settings_fields()
+		es_optimizer_get_service_settings_fields(),
+		es_optimizer_get_menu_shortcut_settings_fields()
 	);
 }
 
@@ -197,6 +207,22 @@ function es_optimizer_get_service_settings_fields(): array {
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_services', 'disable_post_via_email', __( 'Disable Post via Email', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_services', 'disable_ai_features', __( 'Disable WordPress AI Support', 'enginescript-site-optimizer' ) ),
 	];
+}
+
+/**
+ * Get the field definitions of the menu shortcuts.
+ *
+ * @since 2.8.0
+ * @return array<int, array{type: string, section: string, option: string, title: string, description: string}>
+ */
+function es_optimizer_get_menu_shortcut_settings_fields(): array {
+	$fields = [];
+
+	foreach ( es_optimizer_get_menu_shortcuts() as $option_name => $shortcut ) {
+		$fields[] = es_optimizer_get_field_definition( 'shortcut', 'es_optimizer_menu_shortcuts', $option_name, $shortcut['title'], '' );
+	}
+
+	return $fields;
 }
 
 /**
@@ -632,6 +658,9 @@ function es_optimizer_get_column_widths(): array {
 		'registered' => 13,
 		'score'      => 8,
 		'signals'    => 25,
+		// Menu shortcuts.
+		'menu'       => 20,
+		'shown'      => 45,
 	];
 }
 
@@ -657,6 +686,7 @@ function es_optimizer_add_page_styles(): void {
 			[
 				// Lines of text that the eye can follow back.
 				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p) { max-width: 80ch; }",
+				"{$page}.es-optimizer-help { margin-block: 1em; }",
 				"{$page}.es-optimizer-help summary { cursor: pointer; }",
 				// In a filter, each label stands nearer to its own field than to the one before it.
 				"{$page}:is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) :is(select, [type=\"search\"], [type=\"text\"], [type=\"number\"], [type=\"checkbox\"] + label) { margin-inline-end: 16px; }",
@@ -679,13 +709,23 @@ function es_optimizer_add_page_styles(): void {
  * @param array{summary: string, what: string, effect: string, performance: string} $help  Help text.
  */
 function es_optimizer_render_tab_help( string $title, array $help ): void {
+	printf( '<h2>%1$s</h2><p>%2$s</p>', esc_html( $title ), esc_html( $help['summary'] ) );
+	es_optimizer_render_help_details( $help );
+}
+
+/**
+ * Print the three-part help text of a tool, closed until it is wanted.
+ *
+ * @since 2.8.0
+ * @param array{summary: string, what: string, effect: string, performance: string} $help Help text.
+ */
+function es_optimizer_render_help_details( array $help ): void {
 	$labels = [
 		'what'        => __( 'What it does:', 'enginescript-site-optimizer' ),
 		'effect'      => __( 'Effect on your site:', 'enginescript-site-optimizer' ),
 		'performance' => __( 'Performance:', 'enginescript-site-optimizer' ),
 	];
 
-	printf( '<h2>%1$s</h2><p>%2$s</p>', esc_html( $title ), esc_html( $help['summary'] ) );
 	echo '<details class="es-optimizer-help"><summary>' . esc_html__( 'What it does, its effect on your site, and its performance', 'enginescript-site-optimizer' ) . '</summary><div class="description">';
 
 	foreach ( $labels as $part => $label ) {
@@ -978,7 +1018,7 @@ function es_optimizer_render_frontend_page(): void {
  * @since 2.8.0
  */
 function es_optimizer_render_services_page(): void {
-	es_optimizer_render_settings_form( 'services', __( 'Choose which background requests, prompts, and services of WordPress to limit or turn off.', 'enginescript-site-optimizer' ) );
+	es_optimizer_render_settings_form( 'services', __( 'Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu.', 'enginescript-site-optimizer' ) );
 }
 
 /**
