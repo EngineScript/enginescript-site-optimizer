@@ -2,7 +2,7 @@
 /**
  * Plugin Name: EngineScript Site Optimizer
  * Plugin URI: https://github.com/EngineScript/enginescript-site-optimizer
- * Description: Configure optional WordPress features and resource hints.
+ * Description: Turn off WordPress features you do not need, set resource hints, and remove leftover data, used coupons, bot accounts, and suspicious files.
  * Version: 2.7.1
  * Author: EngineScript
  * License: GPL-3.0-or-later

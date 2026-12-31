@@ -645,7 +645,7 @@ function es_optimizer_coupons_render_selection_confirmation( array $view, array 
 
 	/* translators: %d: Number of coupons. */
 	echo '<h2>' . esc_html( sprintf( _n( 'Delete the %d selected coupon permanently?', 'Delete the %d selected coupons permanently?', $count, 'enginescript-site-optimizer' ), $count ) ) . '</h2>'; /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
-	echo '<ul class="ul-disc">';
+	echo '<ul class="ul-disc es-optimizer-selected">';
 
 	foreach ( array_slice( $ids, 0, ES_SITE_OPTIMIZER_COUPONS_NAMED_IDS ) as $coupon_id ) {
 		echo '<li>' . esc_html( es_optimizer_coupons_code( $coupon_id ) ) . '</li>';
@@ -724,10 +724,14 @@ function es_optimizer_coupons_render_filter_form( array $view ): void {
 		<input type="hidden" name="page" value="es-optimizer-settings" />
 		<input type="hidden" name="tab" value="coupons" />
 		<p>
-			<label for="es-optimizer-coupons-search"><?php esc_html_e( 'Code contains', 'enginescript-site-optimizer' ); ?></label>
-			<input type="search" id="es-optimizer-coupons-search" name="es_search" value="<?php echo esc_attr( $filter['search'] ); ?>" />
-			<label for="es-optimizer-coupons-prefix"><?php esc_html_e( 'Code starts with', 'enginescript-site-optimizer' ); ?></label>
-			<input type="text" id="es-optimizer-coupons-prefix" name="es_prefix" value="<?php echo esc_attr( $filter['prefix'] ); ?>" />
+			<span class="es-optimizer-pair">
+				<label for="es-optimizer-coupons-search"><?php esc_html_e( 'Code contains', 'enginescript-site-optimizer' ); ?></label>
+				<input type="search" id="es-optimizer-coupons-search" name="es_search" value="<?php echo esc_attr( $filter['search'] ); ?>" />
+			</span>
+			<span class="es-optimizer-pair">
+				<label for="es-optimizer-coupons-prefix"><?php esc_html_e( 'Code starts with', 'enginescript-site-optimizer' ); ?></label>
+				<input type="text" id="es-optimizer-coupons-prefix" name="es_prefix" value="<?php echo esc_attr( $filter['prefix'] ); ?>" />
+			</span>
 			<?php es_optimizer_coupons_render_author_select( $filter['author'] ); ?>
 		</p>
 		<p>
@@ -737,18 +741,24 @@ function es_optimizer_coupons_render_filter_form( array $view ): void {
 			?>
 		</p>
 		<p>
-			<input id="es-optimizer-coupons-one-time" type="checkbox" name="es_one_time" value="1"<?php checked( $filter['one_time'] ); ?> />
-			<label for="es-optimizer-coupons-one-time"><?php esc_html_e( 'One-time coupons only', 'enginescript-site-optimizer' ); ?></label>
-			<input id="es-optimizer-coupons-never-used" type="checkbox" name="es_never_used" value="1"<?php checked( $filter['never_used'] ); ?> />
-			<label for="es-optimizer-coupons-never-used"><?php esc_html_e( 'Never used', 'enginescript-site-optimizer' ); ?></label>
+			<span class="es-optimizer-pair">
+				<input id="es-optimizer-coupons-one-time" type="checkbox" name="es_one_time" value="1"<?php checked( $filter['one_time'] ); ?> />
+				<label for="es-optimizer-coupons-one-time"><?php esc_html_e( 'One-time coupons only', 'enginescript-site-optimizer' ); ?></label>
+			</span>
+			<span class="es-optimizer-pair">
+				<input id="es-optimizer-coupons-never-used" type="checkbox" name="es_never_used" value="1"<?php checked( $filter['never_used'] ); ?> />
+				<label for="es-optimizer-coupons-never-used"><?php esc_html_e( 'Never used', 'enginescript-site-optimizer' ); ?></label>
+			</span>
 		</p>
 		<p>
-			<label for="es-optimizer-coupons-per-page"><?php esc_html_e( 'Coupons per page', 'enginescript-site-optimizer' ); ?></label>
-			<select id="es-optimizer-coupons-per-page" name="per_page">
-				<?php foreach ( es_optimizer_coupons_page_sizes() as $size ) : ?>
-					<option value="<?php echo esc_attr( (string) $size ); ?>"<?php selected( $size, $view['per_page'] ); ?>><?php echo esc_html( number_format_i18n( $size ) ); ?></option>
-				<?php endforeach; ?>
-			</select>
+			<span class="es-optimizer-pair">
+				<label for="es-optimizer-coupons-per-page"><?php esc_html_e( 'Coupons per page', 'enginescript-site-optimizer' ); ?></label>
+				<select id="es-optimizer-coupons-per-page" name="per_page">
+					<?php foreach ( es_optimizer_coupons_page_sizes() as $size ) : ?>
+						<option value="<?php echo esc_attr( (string) $size ); ?>"<?php selected( $size, $view['per_page'] ); ?>><?php echo esc_html( number_format_i18n( $size ) ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</span>
 			<?php submit_button( __( 'Filter', 'enginescript-site-optimizer' ), 'secondary', '', false ); ?>
 		</p>
 	</form>
@@ -768,14 +778,14 @@ function es_optimizer_coupons_render_author_select( int $current ): void {
 		return;
 	}
 
-	echo '<label for="es-optimizer-coupons-author">' . esc_html__( 'Created by', 'enginescript-site-optimizer' ) . '</label> ';
+	echo '<span class="es-optimizer-pair"><label for="es-optimizer-coupons-author">' . esc_html__( 'Created by', 'enginescript-site-optimizer' ) . '</label> ';
 	echo '<select id="es-optimizer-coupons-author" name="es_author"><option value="0">' . esc_html__( 'Anyone', 'enginescript-site-optimizer' ) . '</option>';
 
 	foreach ( $authors as $author_id => $login ) {
 		echo '<option value="' . esc_attr( (string) $author_id ) . '"' . selected( $author_id, $current, false ) . '>' . esc_html( $login ) . '</option>'; /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */
 	}
 
-	echo '</select>';
+	echo '</select></span>';
 }
 
 /**
@@ -807,14 +817,14 @@ function es_optimizer_coupons_render_month_select( string $name, string $label, 
 		default => '',
 	};
 
-	echo '<label for="' . esc_attr( $field_id ) . '">' . esc_html( $label ) . '</label> ';
+	echo '<span class="es-optimizer-pair"><label for="' . esc_attr( $field_id ) . '">' . esc_html( $label ) . '</label> ';
 	echo '<select id="' . esc_attr( $field_id ) . '" name="' . esc_attr( $name ) . '">';
 
 	foreach ( $choices as $value => $text ) {
 		echo '<option value="' . esc_attr( (string) $value ) . '"' . selected( (string) $value, $selected, false ) . '>' . esc_html( $text ) . '</option>';
 	}
 
-	echo '</select> ';
+	echo '</select></span> ';
 }
 
 /**
@@ -844,7 +854,7 @@ function es_optimizer_coupons_render_list( array $view, bool $running ): void {
 
 	es_optimizer_coupons_open_form( $view, $paged, count( $rows ) );
 	es_optimizer_coupons_render_rows( $rows );
-	es_optimizer_coupons_close_form( $view, $paged, $pages, (int) $total );
+	es_optimizer_coupons_close_form( $view, $paged, $pages, (int) $total, count( $rows ) );
 }
 
 /**
@@ -1079,16 +1089,22 @@ function es_optimizer_coupons_render_buttons(): void {
  * Print the end of the list's form: the buttons and the page links.
  *
  * @since 2.5.0
+ * @since 2.8.0 The $shown parameter.
  * @param array{filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, paged: int, per_page: int, confirm: string} $view  View parameters.
  * @param int                                                                                                                                                                           $paged Current page.
  * @param int                                                                                                                                                                           $pages Number of pages.
  * @param int                                                                                                                                                                           $total Number of matching coupons.
+ * @param int                                                                                                                                                                           $shown Number of coupons on this page; an empty list has no buttons below it.
  */
-function es_optimizer_coupons_close_form( array $view, int $paged, int $pages, int $total ): void {
+function es_optimizer_coupons_close_form( array $view, int $paged, int $pages, int $total, int $shown ): void {
 	?>
 			</tbody>
 		</table>
-		<?php es_optimizer_coupons_render_buttons(); ?>
+		<?php
+		if ( $shown > 0 ) {
+			es_optimizer_coupons_render_buttons();
+		}
+		?>
 		<p>
 			<?php
 			/* translators: 1: Current page number, 2: Number of pages, 3: Number of matching coupons. */

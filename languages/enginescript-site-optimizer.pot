@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T07:15:12+00:00\n"
+"POT-Creation-Date: 2026-12-31T08:52:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -26,7 +26,7 @@ msgstr ""
 
 #. Description of the plugin
 #: enginescript-site-optimizer.php
-msgid "Configure optional WordPress features and resource hints."
+msgid "Turn off WordPress features you do not need, set resource hints, and remove leftover data, used coupons, bot accounts, and suspicious files."
 msgstr ""
 
 #. Author of the plugin
@@ -374,22 +374,22 @@ msgid "Lookups are cheap, so a longer list does little harm, but each entry only
 msgstr ""
 
 #: includes/admin.php:406
-#: includes/admin.php:738
+#: includes/admin.php:772
 msgid "What it does:"
 msgstr ""
 
 #: includes/admin.php:407
-#: includes/admin.php:739
+#: includes/admin.php:773
 msgid "Effect on your site:"
 msgstr ""
 
 #: includes/admin.php:408
-#: includes/admin.php:740
+#: includes/admin.php:774
 msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:604
-#: includes/admin.php:1009
+#: includes/admin.php:1046
 msgid "Site Optimizer Settings"
 msgstr ""
 
@@ -398,144 +398,144 @@ msgstr ""
 msgid "Site Optimizer"
 msgstr ""
 
-#: includes/admin.php:743
+#: includes/admin.php:777
 msgid "What it does, its effect on your site, and its performance"
 msgstr ""
 
-#: includes/admin.php:812
+#: includes/admin.php:848
 msgid "Show more details"
 msgstr ""
 
-#: includes/admin.php:839
-#: includes/admin.php:930
+#: includes/admin.php:875
+#: includes/admin.php:966
 msgid "Front End"
 msgstr ""
 
-#: includes/admin.php:845
-#: includes/admin.php:931
+#: includes/admin.php:881
+#: includes/admin.php:967
 msgid "Admin & Services"
 msgstr ""
 
-#: includes/admin.php:851
+#: includes/admin.php:887
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:857
+#: includes/admin.php:893
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:866
+#: includes/admin.php:902
 #: includes/coupons-page.php:420
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:876
-#: includes/admin.php:934
+#: includes/admin.php:912
+#: includes/admin.php:970
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:885
+#: includes/admin.php:921
 #: includes/uploads-page.php:361
 msgid "Uploads Scan"
 msgstr ""
 
-#: includes/admin.php:894
+#: includes/admin.php:930
 #: includes/support-page.php:145
 msgid "Software Support"
 msgstr ""
 
-#: includes/admin.php:932
+#: includes/admin.php:968
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:935
-#: includes/support-page.php:376
+#: includes/admin.php:971
+#: includes/support-page.php:384
 msgid "Security"
 msgstr ""
 
-#: includes/admin.php:939
+#: includes/admin.php:975
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:964
+#: includes/admin.php:1000
 msgid "Tools on this tab"
 msgstr ""
 
-#: includes/admin.php:1002
+#: includes/admin.php:1039
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:1017
+#: includes/admin.php:1054
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:1019
+#: includes/admin.php:1056
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:1023
-#: includes/uploads-page.php:742
+#: includes/admin.php:1060
+#: includes/uploads-page.php:765
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1038
+#: includes/admin.php:1075
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1047
+#: includes/admin.php:1084
 msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu."
 msgstr ""
 
-#: includes/admin.php:1069
+#: includes/admin.php:1106
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1127
+#: includes/admin.php:1164
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1129
+#: includes/admin.php:1166
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1135
+#: includes/admin.php:1172
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1137
+#: includes/admin.php:1174
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1156
+#: includes/admin.php:1193
 msgid "Settings"
 msgstr ""
 
 #: includes/autoload-leftovers.php:422
-#: includes/autoload-page.php:975
-#: includes/autoload-page.php:1266
+#: includes/autoload-page.php:980
+#: includes/autoload-page.php:1271
 msgid "Option"
 msgstr ""
 
 #: includes/autoload-leftovers.php:423
-#: includes/autoload-page.php:976
-#: includes/autoload-page.php:1267
+#: includes/autoload-page.php:981
+#: includes/autoload-page.php:1272
 #: includes/postmeta-leftovers.php:713
 #: includes/postmeta-page.php:1010
-#: includes/uploads-page.php:574
+#: includes/uploads-page.php:585
 msgid "Size"
 msgstr ""
 
 #: includes/autoload-leftovers.php:424
-#: includes/autoload-page.php:977
+#: includes/autoload-page.php:982
 msgid "Autoload setting"
 msgstr ""
 
 #: includes/autoload-leftovers.php:425
-#: includes/autoload-page.php:981
+#: includes/autoload-page.php:986
 msgid "Read on"
 msgstr ""
 
@@ -843,182 +843,182 @@ msgstr ""
 msgid "Stop loading the selected options on every page"
 msgstr ""
 
-#: includes/autoload-page.php:922
+#: includes/autoload-page.php:923
 msgid "No autoloaded options match."
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages, 3: Number of matching options.
-#: includes/autoload-page.php:953
+#: includes/autoload-page.php:958
 #, php-format
 msgid "Page %1$s of %2$s (%3$s options)."
 msgstr ""
 
-#: includes/autoload-page.php:984
+#: includes/autoload-page.php:989
 #: includes/postmeta-page.php:1011
 msgid "Probably from"
 msgstr ""
 
-#: includes/autoload-page.php:1022
+#: includes/autoload-page.php:1027
 msgid "(locked)"
 msgstr ""
 
-#: includes/autoload-page.php:1023
+#: includes/autoload-page.php:1028
 msgid "(locked: installed code checks whether it is loaded on every page)"
 msgstr ""
 
-#: includes/autoload-page.php:1054
+#: includes/autoload-page.php:1059
 msgid "No recorded page"
 msgstr ""
 
 #. translators: 1: Pages that read the option, 2: Pages recorded.
-#: includes/autoload-page.php:1058
+#: includes/autoload-page.php:1063
 #, php-format
 msgid "%1$s of %2$s recorded page"
 msgid_plural "%1$s of %2$s recorded pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:1073
+#: includes/autoload-page.php:1078
 msgid "Search option names"
 msgstr ""
 
-#: includes/autoload-page.php:1075
+#: includes/autoload-page.php:1080
 #: includes/postmeta-page.php:945
 msgid "Search"
 msgstr ""
 
-#: includes/autoload-page.php:1097
+#: includes/autoload-page.php:1102
 msgid "Search installed plugins and themes for the options on this page"
 msgstr ""
 
-#: includes/autoload-page.php:1098
+#: includes/autoload-page.php:1103
 msgid "Reads their PHP files to find which one uses each option name, for up to 20 seconds. Results are kept for a day."
 msgstr ""
 
-#: includes/autoload-page.php:1115
+#: includes/autoload-page.php:1120
 msgid "Another code search is running. Search again when it has finished; it takes at most 20 seconds."
 msgstr ""
 
-#: includes/autoload-page.php:1124
+#: includes/autoload-page.php:1129
 msgid "The installed plugins and themes were searched for these names."
 msgstr ""
 
-#: includes/autoload-page.php:1125
+#: includes/autoload-page.php:1130
 msgid "The search stopped after 20 seconds; the names it found are marked. Search again to continue with the rest."
 msgstr ""
 
 #. translators: 1: Time the recording ends, 2: Pages recorded so far.
-#: includes/autoload-page.php:1147
+#: includes/autoload-page.php:1152
 #, php-format
 msgid "Recording which options pages read until %1$s: %2$s page so far."
 msgid_plural "Recording which options pages read until %1$s: %2$s pages so far."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:1153
+#: includes/autoload-page.php:1158
 #: includes/postmeta-page.php:698
 msgid "Stop recording"
 msgstr ""
 
-#: includes/autoload-page.php:1159
+#: includes/autoload-page.php:1164
 msgid "Record which options pages read, and which plugin or theme reads each one: while recording, every page you load on the front end or in the dashboard is noted, and a page someone else loads at most once every 5 seconds, at a small cost per page."
 msgstr ""
 
-#: includes/autoload-page.php:1160
+#: includes/autoload-page.php:1165
 msgid "Record for 10 minutes"
 msgstr ""
 
-#: includes/autoload-page.php:1161
+#: includes/autoload-page.php:1166
 msgid "Record for 1 hour"
 msgstr ""
 
-#: includes/autoload-page.php:1164
+#: includes/autoload-page.php:1169
 #: includes/postmeta-page.php:710
 msgid "Clear the recorded results"
 msgstr ""
 
-#: includes/autoload-page.php:1227
-#: includes/coupons-page.php:1116
-#: includes/postmeta-page.php:1155
-#: includes/uploads-page.php:833
-#: includes/users-page.php:861
+#: includes/autoload-page.php:1232
+#: includes/coupons-page.php:1132
+#: includes/postmeta-page.php:1175
+#: includes/uploads-page.php:854
+#: includes/users-page.php:879
 msgid "Previous page"
 msgstr ""
 
-#: includes/autoload-page.php:1231
-#: includes/coupons-page.php:1120
-#: includes/postmeta-page.php:1159
-#: includes/uploads-page.php:837
-#: includes/users-page.php:865
+#: includes/autoload-page.php:1236
+#: includes/coupons-page.php:1136
+#: includes/postmeta-page.php:1179
+#: includes/uploads-page.php:858
+#: includes/users-page.php:883
 msgid "Next page"
 msgstr ""
 
-#: includes/autoload-page.php:1244
+#: includes/autoload-page.php:1249
 msgid "Not loaded on every page"
 msgstr ""
 
-#: includes/autoload-page.php:1245
+#: includes/autoload-page.php:1250
 msgid "Loaded on every page again by other code"
 msgstr ""
 
-#: includes/autoload-page.php:1246
+#: includes/autoload-page.php:1251
 msgid "Deleted by other code"
 msgstr ""
 
-#: includes/autoload-page.php:1247
+#: includes/autoload-page.php:1252
 msgid "Setting changed by other code"
 msgstr ""
 
-#: includes/autoload-page.php:1260
+#: includes/autoload-page.php:1265
 msgid "The current settings of these options could not be read. Reload the page to try again."
 msgstr ""
 
-#: includes/autoload-page.php:1268
+#: includes/autoload-page.php:1273
 msgid "Setting before"
 msgstr ""
 
-#: includes/autoload-page.php:1269
+#: includes/autoload-page.php:1274
 msgid "Now"
 msgstr ""
 
-#: includes/autoload-page.php:1270
+#: includes/autoload-page.php:1275
 msgid "Switched off"
 msgstr ""
 
-#: includes/autoload-page.php:1272
+#: includes/autoload-page.php:1277
 msgid "Some plugins switch their options on again when they save them. An option that you keep off is then switched off again within about an hour."
 msgstr ""
 
-#: includes/autoload-page.php:1273
-#: includes/autoload-page.php:1310
+#: includes/autoload-page.php:1278
+#: includes/autoload-page.php:1319
 msgid "Load the selected options on every page again"
 msgstr ""
 
-#: includes/autoload-page.php:1276
+#: includes/autoload-page.php:1281
 msgid "Site Optimizer has not switched off any option."
 msgstr ""
 
-#: includes/autoload-page.php:1311
+#: includes/autoload-page.php:1320
 msgid "Keep the selected options off"
 msgstr ""
 
-#: includes/autoload-page.php:1312
+#: includes/autoload-page.php:1321
 msgid "Stop keeping the selected options off"
 msgstr ""
 
-#: includes/autoload-page.php:1332
+#: includes/autoload-page.php:1341
 msgid "(kept off)"
 msgstr ""
 
 #. translators: %s: Number of times.
-#: includes/autoload-page.php:1334
+#: includes/autoload-page.php:1343
 #, php-format
 msgid "(kept off; switched off again %s time)"
 msgid_plural "(kept off; switched off again %s times)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/autoload-page.php:1355
+#: includes/autoload-page.php:1364
 msgid "Site Optimizer has stopped some options from loading on every page. Deleting the plugin loads them on every page again, with the settings they had before. Deactivating it changes no option, but options are not kept off while it is inactive."
 msgstr ""
 
@@ -1034,7 +1034,7 @@ msgstr ""
 
 #: includes/autoload.php:995
 #: includes/autoload.php:1166
-#: includes/postmeta-page.php:1281
+#: includes/postmeta-page.php:1301
 msgid "WordPress"
 msgstr ""
 
@@ -1331,7 +1331,7 @@ msgstr ""
 #: includes/coupons-page.php:632
 #: includes/coupons-page.php:662
 #: includes/leftovers.php:277
-#: includes/uploads-page.php:951
+#: includes/uploads-page.php:1002
 msgid "Cancel"
 msgstr ""
 
@@ -1372,7 +1372,7 @@ msgid "Used by"
 msgstr ""
 
 #: includes/coupons-page.php:708
-#: includes/coupons-page.php:736
+#: includes/coupons-page.php:740
 msgid "Last order"
 msgstr ""
 
@@ -1384,66 +1384,66 @@ msgstr ""
 msgid "Expires"
 msgstr ""
 
-#: includes/coupons-page.php:727
+#: includes/coupons-page.php:728
 msgid "Code contains"
 msgstr ""
 
-#: includes/coupons-page.php:729
+#: includes/coupons-page.php:732
 msgid "Code starts with"
 msgstr ""
 
-#: includes/coupons-page.php:735
-#: includes/coupons-page.php:1012
+#: includes/coupons-page.php:739
+#: includes/coupons-page.php:1022
 msgid "Expired"
 msgstr ""
 
-#: includes/coupons-page.php:741
+#: includes/coupons-page.php:746
 msgid "One-time coupons only"
 msgstr ""
 
-#: includes/coupons-page.php:743
+#: includes/coupons-page.php:750
 msgid "Never used"
 msgstr ""
 
-#: includes/coupons-page.php:746
+#: includes/coupons-page.php:755
 msgid "Coupons per page"
 msgstr ""
 
-#: includes/coupons-page.php:752
-#: includes/users-page.php:736
+#: includes/coupons-page.php:762
+#: includes/users-page.php:754
 msgid "Filter"
 msgstr ""
 
-#: includes/coupons-page.php:771
+#: includes/coupons-page.php:781
 msgid "Created by"
 msgstr ""
 
-#: includes/coupons-page.php:772
+#: includes/coupons-page.php:782
 msgid "Anyone"
 msgstr ""
 
-#: includes/coupons-page.php:793
+#: includes/coupons-page.php:803
 msgid "Any time, or not"
 msgstr ""
 
-#: includes/coupons-page.php:796
+#: includes/coupons-page.php:806
 msgid "At any time"
 msgstr ""
 
 #. translators: %d: Number of months.
-#: includes/coupons-page.php:801
+#: includes/coupons-page.php:811
 #, php-format
 msgid "More than %d month ago"
 msgid_plural "More than %d months ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:836
+#: includes/coupons-page.php:846
 msgid "The coupons could not be read from the database. Reload the page to try again."
 msgstr ""
 
 #. translators: %s: Number of coupons.
-#: includes/coupons-page.php:862
+#: includes/coupons-page.php:872
 #, php-format
 msgid "Move the %s matching coupon to the Trash…"
 msgid_plural "Move all %s matching coupons to the Trash…"
@@ -1451,66 +1451,66 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: Number of coupons.
-#: includes/coupons-page.php:864
+#: includes/coupons-page.php:874
 #, php-format
 msgid "Delete the %s matching coupon permanently…"
 msgid_plural "Delete all %s matching coupons permanently…"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:895
+#: includes/coupons-page.php:905
 msgid "Select all coupons on this page"
 msgstr ""
 
-#: includes/coupons-page.php:912
+#: includes/coupons-page.php:922
 msgid "No coupon matches: every coupon can still be used, or the filter leaves none."
 msgstr ""
 
 #. translators: %s: Coupon code.
-#: includes/coupons-page.php:944
+#: includes/coupons-page.php:954
 #, php-format
 msgid "Select coupon %s"
 msgstr ""
 
-#: includes/coupons-page.php:1011
+#: includes/coupons-page.php:1021
 msgid "Limit reached, expired"
 msgstr ""
 
-#: includes/coupons-page.php:1013
+#: includes/coupons-page.php:1023
 msgid "Limit reached"
 msgstr ""
 
-#: includes/coupons-page.php:1029
+#: includes/coupons-page.php:1039
 msgid "Never"
 msgstr ""
 
-#: includes/coupons-page.php:1030
+#: includes/coupons-page.php:1040
 msgid "Unknown"
 msgstr ""
 
 #. translators: 1: Up to three users or email addresses, 2: Number of others.
-#: includes/coupons-page.php:1061
+#: includes/coupons-page.php:1071
 #, php-format
 msgid "%1$s and %2$s other"
 msgid_plural "%1$s and %2$s others"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/coupons-page.php:1072
+#: includes/coupons-page.php:1082
 msgid "Move the selected coupons to the Trash"
 msgstr ""
 
-#: includes/coupons-page.php:1073
+#: includes/coupons-page.php:1083
 msgid "Delete the selected coupons permanently"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages, 3: Number of matching coupons.
-#: includes/coupons-page.php:1095
+#: includes/coupons-page.php:1111
 #, php-format
 msgid "Page %1$s of %2$s (%3$s coupons)."
 msgstr ""
 
-#: includes/coupons-page.php:1098
+#: includes/coupons-page.php:1114
 msgid "Open the coupon Trash"
 msgstr ""
 
@@ -2101,7 +2101,7 @@ msgid "Scanned %1$s: %2$s posts with %3$s different meta keys, in %4$s seconds."
 msgstr ""
 
 #: includes/postmeta-page.php:673
-#: includes/users-page.php:540
+#: includes/users-page.php:541
 msgid "Scan again"
 msgstr ""
 
@@ -2192,7 +2192,7 @@ msgid "Recorded save"
 msgstr ""
 
 #: includes/postmeta-page.php:1013
-#: includes/users-page.php:650
+#: includes/users-page.php:661
 msgid "Status"
 msgstr ""
 
@@ -2217,54 +2217,54 @@ msgid "Block the selected keys on new posts"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages, 3: Number of matching keys.
-#: includes/postmeta-page.php:1129
+#: includes/postmeta-page.php:1149
 #, php-format
 msgid "Page %1$s of %2$s (%3$s keys)."
 msgstr ""
 
-#: includes/postmeta-page.php:1177
+#: includes/postmeta-page.php:1197
 msgid "Locked: saved through the REST API"
 msgstr ""
 
-#: includes/postmeta-page.php:1188
+#: includes/postmeta-page.php:1208
 msgid "(hidden)"
 msgstr ""
 
-#: includes/postmeta-page.php:1205
+#: includes/postmeta-page.php:1225
 msgid "Edit or deactivate the field group"
 msgstr ""
 
 #. translators: %s: Meta key.
-#: includes/postmeta-page.php:1242
+#: includes/postmeta-page.php:1262
 #, php-format
 msgid "Select meta key %s"
 msgstr ""
 
 #. translators: %s: Plugin, theme, or "WordPress".
-#: includes/postmeta-page.php:1286
+#: includes/postmeta-page.php:1306
 #, php-format
 msgid "Added by %s"
 msgstr ""
 
 #. translators: %s: Plugin, theme, or "WordPress".
-#: includes/postmeta-page.php:1288
+#: includes/postmeta-page.php:1308
 #, php-format
 msgid "Updated by %s"
 msgstr ""
 
-#: includes/postmeta-page.php:1291
+#: includes/postmeta-page.php:1311
 msgid "(empty value)"
 msgstr ""
 
-#: includes/postmeta-page.php:1305
+#: includes/postmeta-page.php:1325
 msgid "Blocked on new posts"
 msgstr ""
 
-#: includes/postmeta-page.php:1306
+#: includes/postmeta-page.php:1326
 msgid "Locked"
 msgstr ""
 
-#: includes/postmeta-page.php:1307
+#: includes/postmeta-page.php:1327
 msgid "Added normally"
 msgstr ""
 
@@ -2466,95 +2466,99 @@ msgstr ""
 msgid "Server software"
 msgstr ""
 
-#: includes/support-page.php:213
+#: includes/support-page.php:214
 msgid "These are the dates of the makers. Debian, Ubuntu, Red Hat, and similar systems go on fixing the versions in their own packages for as long as the system itself is supported. If your host installed the software from there, the date of the operating system counts. Your host updates this software, unless you run the server yourself."
 msgstr ""
 
 #. translators: %s: Date.
-#: includes/support-page.php:215
+#: includes/support-page.php:216
 #, php-format
 msgid "Date of the list: %s. Source: endoflife.date."
 msgstr ""
 
-#: includes/support-page.php:226
+#: includes/support-page.php:227
 msgid "Critical issues"
 msgstr ""
 
-#: includes/support-page.php:227
+#: includes/support-page.php:228
 msgid "Recommended improvements"
 msgstr ""
 
-#: includes/support-page.php:228
+#: includes/support-page.php:229
 msgid "Not checked"
 msgstr ""
 
-#: includes/support-page.php:229
+#: includes/support-page.php:230
 msgid "Passed"
 msgstr ""
 
-#: includes/support-page.php:240
+#: includes/support-page.php:241
 msgid "Checks of WordPress and WooCommerce"
 msgstr ""
 
-#: includes/support-page.php:240
+#: includes/support-page.php:241
 msgid "Checks of WordPress"
 msgstr ""
 
-#: includes/support-page.php:243
+#: includes/support-page.php:244
 msgid "The checks have not been run here yet."
 msgstr ""
 
 #. translators: %s: Date and time.
-#: includes/support-page.php:245
+#: includes/support-page.php:246
 #, php-format
 msgid "Last run: %s."
 msgstr ""
 
-#: includes/support-page.php:250
+#: includes/support-page.php:251
 msgid "Run the checks"
 msgstr ""
 
-#: includes/support-page.php:267
+#: includes/support-page.php:252
+msgid "This can take up to half a minute."
+msgstr ""
+
+#: includes/support-page.php:268
 msgid "Open Site Health"
 msgstr ""
 
-#: includes/support-page.php:270
+#: includes/support-page.php:271
 msgid "Open the status page of WooCommerce"
 msgstr ""
 
 #. translators: 1: Heading, such as "Critical issues", 2: Number of results.
-#: includes/support-page.php:296
+#: includes/support-page.php:297
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
-#: includes/support-page.php:313
+#: includes/support-page.php:314
 msgid "These checks took too long, failed, or run only on their own page."
 msgstr ""
 
-#: includes/support-page.php:368
+#: includes/support-page.php:376
 msgid "No server software is known to be without support"
 msgstr ""
 
-#: includes/support-page.php:369
+#: includes/support-page.php:377
 msgid "Some server software gets no more security fixes"
 msgstr ""
 
-#: includes/support-page.php:381
+#: includes/support-page.php:389
 msgid "Site Optimizer compared the versions of the server software that it could read with the dates on which their support ends."
 msgstr ""
 
 #. translators: %s: Names and versions of programs, separated by commas.
-#: includes/support-page.php:383
+#: includes/support-page.php:391
 #, php-format
 msgid "The makers of this software have ended its support: %s. Ask your host for a newer version, or update it yourself if you run the server."
 msgstr ""
 
-#: includes/support-page.php:385
+#: includes/support-page.php:393
 msgid "See the dates of the server software"
 msgstr ""
 
-#: includes/support-page.php:401
+#: includes/support-page.php:409
 msgid "See which options load on every page, and switch off the ones you do not need"
 msgstr ""
 
@@ -2726,40 +2730,44 @@ msgstr ""
 msgid "Scan the uploads folder"
 msgstr ""
 
-#: includes/uploads-page.php:484
+#: includes/uploads-page.php:485
 msgid "Continue the scan"
 msgstr ""
 
-#: includes/uploads-page.php:487
+#: includes/uploads-page.php:488
 msgid "Scan again from the start"
 msgstr ""
 
-#: includes/uploads-page.php:501
+#: includes/uploads-page.php:499
+msgid "Each click scans for up to 15 seconds."
+msgstr ""
+
+#: includes/uploads-page.php:512
 msgid "This site keeps its uploads on another service, not on this server, so they cannot be scanned here."
 msgstr ""
 
-#: includes/uploads-page.php:502
+#: includes/uploads-page.php:513
 msgid "The uploads folder of this site also holds WordPress or its plugins, whose PHP files belong there. It cannot be scanned."
 msgstr ""
 
-#: includes/uploads-page.php:503
+#: includes/uploads-page.php:514
 msgid "The uploads folder does not exist or cannot be read."
 msgstr ""
 
 #. translators: 1: Date and time, 2: Number of files, 3: Number of folders, 4: Number of files listed, 5: Seconds.
-#: includes/uploads-page.php:519
+#: includes/uploads-page.php:530
 #, php-format
 msgid "Scanned %1$s. Files checked: %2$s, in %3$s folders. Files listed: %4$s. Time: %5$s seconds."
 msgstr ""
 
 #. translators: 1: Date and time, 2: Number of files, 3: Number of folders, 4: Number of files listed, 5: Seconds.
-#: includes/uploads-page.php:521
+#: includes/uploads-page.php:532
 #, php-format
 msgid "Not finished yet; stopped %1$s. Files checked so far: %2$s, in %3$s folders. Files listed so far: %4$s. Time so far: %5$s seconds."
 msgstr ""
 
 #. translators: %s: Number of files and folders.
-#: includes/uploads-page.php:532
+#: includes/uploads-page.php:543
 #, php-format
 msgid "%s file or folder could not be read, so it was not checked, or only by its name."
 msgid_plural "%s files or folders could not be read, so they were not checked, or only by their names."
@@ -2767,152 +2775,156 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: Number of linked folders.
-#: includes/uploads-page.php:537
+#: includes/uploads-page.php:548
 #, php-format
 msgid "%s linked folder was not scanned, because it leads to another place on the server."
 msgid_plural "%s linked folders were not scanned, because they lead to other places on the server."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/uploads-page.php:541
+#: includes/uploads-page.php:552
 msgid "The scan covers the uploads of this site only. Each site of the network has its own page."
 msgstr ""
 
-#: includes/uploads-page.php:572
+#: includes/uploads-page.php:583
 msgid "File"
 msgstr ""
 
-#: includes/uploads-page.php:573
+#: includes/uploads-page.php:584
 msgid "Why it is listed"
 msgstr ""
 
-#: includes/uploads-page.php:575
+#: includes/uploads-page.php:586
 msgid "Uploaded"
 msgstr ""
 
-#: includes/uploads-page.php:576
+#: includes/uploads-page.php:587
 msgid "Modified"
 msgstr ""
 
-#: includes/uploads-page.php:577
+#: includes/uploads-page.php:588
 msgid "Changed on disk"
 msgstr ""
 
-#: includes/uploads-page.php:602
+#: includes/uploads-page.php:613
 msgid "Listed files"
 msgstr ""
 
-#: includes/uploads-page.php:603
+#: includes/uploads-page.php:614
 msgid "File lists"
 msgstr ""
 
 #. translators: 1: Number of files kept, 2: Number of files found.
-#: includes/uploads-page.php:608
+#: includes/uploads-page.php:619
 #, php-format
 msgid "This list keeps %1$s of the %2$s files found. After you have dealt with these, scan again for the others."
 msgstr ""
 
-#: includes/uploads-page.php:612
+#: includes/uploads-page.php:623
 msgid "\"Uploaded\" comes from the Media Library; a dash means that the file is not in it. \"Modified\" is stored with the file, and whoever writes a file can set it to any date. \"Changed on disk\" is set by the server when the file is written, renamed, or moved here, so it is harder to fake. Servers do not tell PHP when a file was created."
 msgstr ""
 
-#: includes/uploads-page.php:637
+#: includes/uploads-page.php:648
 msgid "Delete the selected files"
 msgstr ""
 
-#: includes/uploads-page.php:653
+#: includes/uploads-page.php:664
 msgid "Select all files on this page"
 msgstr ""
 
-#: includes/uploads-page.php:661
+#: includes/uploads-page.php:672
 msgid "No files of this kind were found."
 msgstr ""
 
 #. translators: %s: File name.
-#: includes/uploads-page.php:699
+#: includes/uploads-page.php:710
 #, php-format
 msgid "Select the file %s"
 msgstr ""
 
-#: includes/uploads-page.php:733
+#: includes/uploads-page.php:744
 msgid "View contents"
 msgstr ""
 
-#: includes/uploads-page.php:739
+#: includes/uploads-page.php:762
 msgid "Search on Google"
 msgstr ""
 
 #. translators: 1: Date and time, 2: Username.
-#: includes/uploads-page.php:793
+#: includes/uploads-page.php:814
 #, php-format
 msgid "%1$s by %2$s"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages.
-#: includes/uploads-page.php:830
+#: includes/uploads-page.php:851
 #, php-format
 msgid "Page %1$s of %2$s."
 msgstr ""
 
 #. translators: %s: File name.
-#: includes/uploads-page.php:857
+#: includes/uploads-page.php:877
 #, php-format
 msgid "Contents of %s"
 msgstr ""
 
-#: includes/uploads-page.php:861
+#: includes/uploads-page.php:878
 msgid "Back to the list"
 msgstr ""
 
 #. translators: %s: Path on the server.
-#: includes/uploads-page.php:868
+#: includes/uploads-page.php:890
 #, php-format
 msgid "This is a link, so its contents are not shown. It leads to: %s"
 msgstr ""
 
-#: includes/uploads-page.php:869
+#: includes/uploads-page.php:891
 msgid "The file is gone, cannot be read, or has changed since the scan. Scan again."
 msgstr ""
 
+#: includes/uploads-page.php:913
+msgid "Delete this file"
+msgstr ""
+
 #. translators: 1: First byte shown, 2: Last byte shown, 3: Size of the file in bytes.
-#: includes/uploads-page.php:878
+#: includes/uploads-page.php:929
 #, php-format
 msgid "Bytes %1$s to %2$s of %3$s, shown as text. Nothing in it runs. Dots stand for what is not text."
 msgstr ""
 
 #. translators: %s: Number of files.
-#: includes/uploads-page.php:917
+#: includes/uploads-page.php:968
 #, php-format
 msgid "Delete %s file permanently?"
 msgid_plural "Delete %s files permanently?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/uploads-page.php:920
+#: includes/uploads-page.php:971
 msgid "Nothing was deleted. Tick the box first."
 msgstr ""
 
-#: includes/uploads-page.php:923
+#: includes/uploads-page.php:974
 msgid "This cannot be undone."
 msgstr ""
 
-#: includes/uploads-page.php:924
+#: includes/uploads-page.php:975
 msgid "The files do not go to a trash: only a backup can bring them back. If a plugin or a page uses one of them, that part of the site stops working."
 msgstr ""
 
-#: includes/uploads-page.php:932
+#: includes/uploads-page.php:983
 msgid "A file with a date under \"Uploaded\" is in the Media Library. Deleting it here leaves its entry there without a file; delete it in the Media Library to remove both."
 msgstr ""
 
-#: includes/uploads-page.php:936
+#: includes/uploads-page.php:987
 msgid "If one of these files is harmful, someone has probably got into this site, and deleting the file does not close the way in. Also update WordPress, the plugins, and the themes, check the administrators on the Users screen, change the passwords, and ask your host for help or restore a backup from before the break-in."
 msgstr ""
 
-#: includes/uploads-page.php:949
+#: includes/uploads-page.php:1000
 msgid "I understand that these files are deleted permanently."
 msgstr ""
 
-#: includes/uploads-page.php:950
+#: includes/uploads-page.php:1001
 msgid "Delete the files permanently"
 msgstr ""
 
@@ -3145,147 +3157,151 @@ msgid "Scan users"
 msgstr ""
 
 #. translators: 1: Date and time, 2: Number of users checked, 3: Number flagged, 4: Seconds.
-#: includes/users-page.php:532
+#: includes/users-page.php:533
 #, php-format
 msgid "Scanned %1$s: %2$s Subscribers and Customers without content checked, %3$s flagged, in %4$s seconds."
 msgstr ""
 
 #. translators: %s: Number of uncommon mail domains not checked yet.
-#: includes/users-page.php:544
+#: includes/users-page.php:546
 #, php-format
 msgid "Optional second step: the scan found %s uncommon mail domain that has not been checked. Checking asks DNS whether it can receive mail, up to 50 domains or about 15 seconds per click, and flags accounts whose domain cannot."
 msgid_plural "Optional second step: the scan found %s uncommon mail domains that have not been checked. Checking asks DNS whether they can receive mail, up to 50 domains or about 15 seconds per click, and flags accounts whose domain cannot."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/users-page.php:545
+#: includes/users-page.php:547
 msgid "Check the next uncommon mail domains"
 msgstr ""
 
-#: includes/users-page.php:565
+#: includes/users-page.php:559
+msgid "With very many users this can take a while."
+msgstr ""
+
+#: includes/users-page.php:576
 msgid "Mail domains that count as normal, one per line (for example your company or a client). Your site's own domain always does."
 msgstr ""
 
-#: includes/users-page.php:568
+#: includes/users-page.php:579
 msgid "Save normal domains"
 msgstr ""
 
 #. translators: %s: Number of users.
-#: includes/users-page.php:585
+#: includes/users-page.php:596
 #, php-format
 msgid "Flagged (%s)"
 msgstr ""
 
 #. translators: %s: Number of users.
-#: includes/users-page.php:587
+#: includes/users-page.php:598
 #, php-format
 msgid "Blocked users (%s)"
 msgstr ""
 
 #. translators: %s: Number of users.
-#: includes/users-page.php:589
+#: includes/users-page.php:600
 #, php-format
 msgid "Marked as real (%s)"
 msgstr ""
 
-#: includes/users-page.php:598
+#: includes/users-page.php:609
 msgid "User lists"
 msgstr ""
 
-#: includes/users-page.php:645
+#: includes/users-page.php:656
 msgid "Username"
 msgstr ""
 
-#: includes/users-page.php:646
+#: includes/users-page.php:657
 msgid "Email"
 msgstr ""
 
-#: includes/users-page.php:647
+#: includes/users-page.php:658
 msgid "Registered"
 msgstr ""
 
-#: includes/users-page.php:648
+#: includes/users-page.php:659
 msgid "Score"
 msgstr ""
 
-#: includes/users-page.php:649
+#: includes/users-page.php:660
 msgid "Signals"
 msgstr ""
 
-#: includes/users-page.php:686
+#: includes/users-page.php:697
 msgid "Select all users on this page"
 msgstr ""
 
-#: includes/users-page.php:694
+#: includes/users-page.php:705
 msgid "No users to show."
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages, 3: Number of users.
-#: includes/users-page.php:707
+#: includes/users-page.php:725
 #, php-format
 msgid "Page %1$s of %2$s (%3$s users)."
 msgstr ""
 
-#: includes/users-page.php:727
+#: includes/users-page.php:745
 msgid "Signal"
 msgstr ""
 
-#: includes/users-page.php:729
+#: includes/users-page.php:747
 msgid "Any"
 msgstr ""
 
-#: includes/users-page.php:734
+#: includes/users-page.php:752
 msgid "Score at least"
 msgstr ""
 
-#: includes/users-page.php:759
+#: includes/users-page.php:777
 msgid "Blocked"
 msgstr ""
 
-#: includes/users-page.php:760
+#: includes/users-page.php:778
 msgid "Marked as real"
 msgstr ""
 
-#: includes/users-page.php:761
+#: includes/users-page.php:779
 msgid "Active"
 msgstr ""
 
 #. translators: %s: Username.
-#: includes/users-page.php:770
+#: includes/users-page.php:788
 #, php-format
 msgid "Select user %s"
 msgstr ""
 
-#: includes/users-page.php:815
+#: includes/users-page.php:833
 msgid "Unblock the selected users"
 msgstr ""
 
-#: includes/users-page.php:816
+#: includes/users-page.php:834
 msgid "Delete the selected users permanently"
 msgstr ""
 
-#: includes/users-page.php:817
-#: includes/users-page.php:825
+#: includes/users-page.php:835
+#: includes/users-page.php:843
 msgid "Export as CSV (the selected users, or all in this list)"
 msgstr ""
 
-#: includes/users-page.php:820
+#: includes/users-page.php:838
 msgid "Remove the mark from the selected users"
 msgstr ""
 
-#: includes/users-page.php:823
+#: includes/users-page.php:841
 msgid "Block the selected users"
 msgstr ""
 
-#: includes/users-page.php:824
+#: includes/users-page.php:842
 msgid "Mark the selected users as real"
 msgstr ""
 
-#: includes/users-page.php:831
+#: includes/users-page.php:849
 msgid "I understand that deleted users and their profile data cannot be restored."
 msgstr ""
 
-#: includes/users-page.php:886
+#: includes/users-page.php:904
 msgid "Site Optimizer has blocked some user accounts. Deleting the plugin unblocks them; deactivating it lets them log in while it is inactive."
 msgstr ""
 

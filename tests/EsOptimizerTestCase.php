@@ -90,6 +90,7 @@ abstract class EsOptimizerTestCase extends TestCase {
 		$this->assertSame( 1, substr_count( $above, $button ), 'Above the list.' );
 		$this->assertSame( 1, substr_count( $below, $button ), 'Below the list.' );
 		$this->assertSame( 1, substr_count( $above, '<h2 id="es-optimizer-list-title">' ) );
+		$this->assertStringNotContainsString( '<p class="submit">', $html, 'Every button is in a paragraph of its own already.' );
 
 		preg_match_all( '/ id="([^"]*)"/', $html, $ids );
 		$this->assertSame( array(), array_keys( array_filter( array_count_values( $ids[1] ), static fn ( int $count ): bool => $count > 1 ) ), 'IDs that are on the page twice.' );

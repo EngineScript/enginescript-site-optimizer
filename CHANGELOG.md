@@ -19,12 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The settings page has new tabs, grouped by what they are about: Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
 - The settings are on two tabs, Front End and Admin & Services. Saving one of them does not change the settings on the other.
+- The Users page opens faster with a long list, and so does the CSV export: the accounts are read together, not one by one.
+- The buttons that start a scan of the users say that it can take a while on a site with very many users.
 
 ### Fixed
 
 - The code search now also reads plugins and themes whose folder is a link, the folders beside the must-use plugins, and drop-ins such as `object-cache.php`. Before, a name that only such code uses was marked as probably left behind.
 - Kept results of the code search end when WordPress, a plugin, or a theme is updated, not only when one is added or removed.
 - The sign-up burst check on the Users tab works on sites that use SQLite.
+- The message about the result of an action no longer comes back when you reload the page.
+- On a phone, long coupon codes and usernames wrap, so the page no longer scrolls sideways, and each label of the coupon filter stays with its field.
+- A list without entries no longer has buttons for the selected entries below it.
+- Sizes below 1 KB have no decimal, as in "46 B".
 
 ## [2.7.1] - 2026-12-29
 

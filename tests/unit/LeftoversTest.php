@@ -178,7 +178,9 @@ final class LeftoversTest extends EsOptimizerTestCase {
 		$this->assert_elements_are_closed( $first );
 		$this->assert_elements_are_closed( $steps( 1700000000, true ) );
 		$this->assertStringContainsString( 'value="Download the values"', $first );
+		$this->assertSame( array( 'Download the values' => array( 'secondary' ), 'Delete the values permanently' => array( 'primary' ) ), array_map( array_unique( ... ), $GLOBALS['es_optimizer_test']['buttons'] ), 'The last step is the one that stands out.' );
 		$this->assertStringContainsString( 'value="Delete the values permanently"', $first );
+		$this->assertStringNotContainsString( '<p class="submit">', $first, 'No paragraph inside a paragraph.' );
 		$this->assertStringContainsString( '<a href="https://site.example/wp-admin/options-general.php?tab=postmeta" class="button">Cancel</a>', $first );
 		$this->assertStringNotContainsString( 'You downloaded these values', $first );
 		$this->assertStringNotContainsString( 'Nothing was deleted', $first );

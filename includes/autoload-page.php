@@ -826,7 +826,7 @@ function es_optimizer_autoload_open_form( string $action, string $form_url, arra
 		}
 
 		if ( '' !== $button ) {
-			'' === $action ? es_optimizer_autoload_render_changed_buttons() : es_optimizer_render_top_button( $button );
+			'' === $action ? es_optimizer_autoload_render_changed_buttons() : es_optimizer_render_top_button( $button, 'delete' === $action ? 'secondary' : 'primary' );
 		}
 		?>
 		<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title">
@@ -916,7 +916,8 @@ function es_optimizer_autoload_render_loaded_table( array $view, array $sources 
 	$checked = es_optimizer_autoload_get_checked_names();
 	$columns = es_optimizer_autoload_loaded_columns( $usage );
 	$button  = __( 'Stop loading the selected options on every page', 'enginescript-site-optimizer' );
-	es_optimizer_autoload_open_form( 'switch_off', es_optimizer_autoload_page_url( $args ), $columns, [] === $page['rows'] ? '' : $button );
+	$button  = [] === $page['rows'] ? '' : $button;
+	es_optimizer_autoload_open_form( 'switch_off', es_optimizer_autoload_page_url( $args ), $columns, $button );
 
 	if ( [] === $page['rows'] ) {
 		es_optimizer_render_empty_row( $columns, __( 'No autoloaded options match.', 'enginescript-site-optimizer' ) );
@@ -933,20 +934,24 @@ function es_optimizer_autoload_render_loaded_table( array $view, array $sources 
  * Print the end of a list's form: the button, the page number, and the page links.
  *
  * @since 2.8.0
- * @param string                $button Text of the button.
+ * @param string                $button Text of the button, or an empty string for a list without rows.
  * @param int                   $paged  Current page.
  * @param int                   $pages  Number of pages.
  * @param int                   $total  Number of options in the list.
  * @param array<string, string> $base   Query arguments that lead to the list.
+ * @param string                $type   'primary', or 'secondary' for a button that only leads to a confirmation.
  */
-function es_optimizer_autoload_close_form( string $button, int $paged, int $pages, int $total, array $base ): void {
+function es_optimizer_autoload_close_form( string $button, int $paged, int $pages, int $total, array $base, string $type = 'primary' ): void {
 	?>
 			</tbody>
 		</table>
 		<p>
 			<?php
-			submit_button( $button, 'primary', 'submit', false );
-			echo ' ';
+			if ( '' !== $button ) {
+				submit_button( $button, $type, 'submit', false );
+				echo ' ';
+			}
+
 			echo esc_html(
 				sprintf(
 					/* translators: 1: Current page number, 2: Number of pages, 3: Number of matching options. */
@@ -1193,10 +1198,10 @@ function es_optimizer_autoload_render_action_button( string $action, string $lab
  *
  * @since 2.5.0
  * @param int $bytes Size in bytes.
- * @return string Size such as "4.2 KB", or "0 B" for an empty value.
+ * @return string Size such as "4.2 KB" or "46 B".
  */
 function es_optimizer_autoload_format_bytes( int $bytes ): string {
-	$formatted = size_format( $bytes, 1 );
+	$formatted = size_format( $bytes, $bytes < 1024 ? 0 : 1 );
 
 	return is_string( $formatted ) ? $formatted : '0 B';
 }
@@ -1294,7 +1299,11 @@ function es_optimizer_autoload_render_changed_table(): void {
 	?>
 			</tbody>
 		</table>
-		<?php es_optimizer_autoload_render_changed_buttons(); ?>
+		<?php
+		if ( [] !== $rows ) {
+			es_optimizer_autoload_render_changed_buttons();
+		}
+		?>
 	</form>
 	<?php
 }

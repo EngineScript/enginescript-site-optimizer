@@ -517,6 +517,7 @@ function es_optimizer_users_render_scan_panel( array $view, ?array $scan ): void
 	if ( null === $scan ) {
 		echo '<p>' . esc_html__( 'The users have not been scanned yet.', 'enginescript-site-optimizer' ) . '</p>';
 		es_optimizer_users_render_action_button( 'scan', __( 'Scan users', 'enginescript-site-optimizer' ), $view );
+		es_optimizer_users_render_scan_note();
 		echo '</div>';
 
 		return;
@@ -538,6 +539,7 @@ function es_optimizer_users_render_scan_panel( array $view, ?array $scan ): void
 		)
 	);
 	es_optimizer_users_render_action_button( 'scan', __( 'Scan again', 'enginescript-site-optimizer' ), $view );
+	es_optimizer_users_render_scan_note();
 
 	if ( $unchecked > 0 ) {
 		/* translators: %s: Number of uncommon mail domains not checked yet. */
@@ -546,6 +548,15 @@ function es_optimizer_users_render_scan_panel( array $view, ?array $scan ): void
 	}
 
 	echo '</div>';
+}
+
+/**
+ * Print the note beside the scan button that the scan can take long.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_users_render_scan_note(): void {
+	echo '<span class="description">' . esc_html__( 'With very many users this can take a while.', 'enginescript-site-optimizer' ) . '</span>';
 }
 
 /**
@@ -694,13 +705,20 @@ function es_optimizer_users_render_list( array $view, array $flagged, array $mar
 					es_optimizer_render_empty_row( es_optimizer_users_columns(), __( 'No users to show.', 'enginescript-site-optimizer' ) );
 				}
 
+				// Two queries read all users on the page and their meta, instead of two per user.
+				cache_users( array_column( $shown, 'id' ) );
+
 				foreach ( $shown as $row ) {
 					es_optimizer_users_render_row( $row );
 				}
 				?>
 			</tbody>
 		</table>
-		<?php es_optimizer_users_render_buttons( $view['view'], 'es-optimizer-users-confirm-delete' ); ?>
+		<?php
+		if ( [] !== $shown ) {
+			es_optimizer_users_render_buttons( $view['view'], 'es-optimizer-users-confirm-delete' );
+		}
+		?>
 		<p>
 			<?php
 			/* translators: 1: Current page number, 2: Number of pages, 3: Number of users. */

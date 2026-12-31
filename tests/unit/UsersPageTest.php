@@ -247,7 +247,9 @@ final class UsersPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'No users to show.', $html );
 		$this->assertStringContainsString( '<h2>Users</h2><p>Find accounts that are probably bots', $html );
 		$this->assertStringContainsString( '<h2 id="es-optimizer-list-title">Accounts</h2>', $html );
-		$this->assertSame( 1, substr_count( $html, 'value="block"' ), 'An empty list has no buttons above it.' );
+		$this->assertStringNotContainsString( 'value="block"', $html, 'An empty list has no buttons.' );
+		$this->assertStringNotContainsString( 'value="export"', $html );
+		$this->assertStringContainsString( '<input type="submit" value="Scan users" /></form><span class="description">With very many users this can take a while.</span></div>', $html );
 	}
 
 	public function test_large_numbers_have_a_separator(): void {
@@ -271,6 +273,7 @@ final class UsersPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'Blocked users (1,284)', $html );
 		$this->assertStringContainsString( 'Marked as real (1,284)', $html );
 		$this->assertStringContainsString( 'Page 1 of 13 (1,284 users).', $html );
+		$this->assertSame( array( range( 1, 100 ) ), $GLOBALS['es_optimizer_test']['users_cached'], 'The users of the page are read in one go.' );
 	}
 
 	public function test_registration_dates_have_the_format_of_the_others(): void {
@@ -321,6 +324,7 @@ final class UsersPageTest extends EsOptimizerTestCase {
 		$this->assert_button_above_and_below( 'value="block"', $html );
 		$this->assert_button_above_and_below( 'value="real"', $html );
 		$this->assert_button_above_and_below( 'value="export"', $html );
+		$this->assertStringContainsString( '<input type="submit" value="Scan again" /></form><span class="description">With very many users this can take a while.</span><p>Optional second step', $html );
 		$this->assertStringContainsString( 'value="Filter"', $html );
 		$this->assertStringNotContainsString( 'value="delete"', $html, 'Only blocked users can be deleted.' );
 	}

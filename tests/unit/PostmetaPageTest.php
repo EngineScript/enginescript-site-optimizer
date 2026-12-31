@@ -529,7 +529,7 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->assertStringNotContainsString( '<script>alert(1)', $page );
 		$this->assertStringContainsString( '<code>&lt;script&gt;alert(1)&lt;/script&gt;</code>', $page );
 		$this->assertStringContainsString( 'value="&lt;script&gt;alert(1)&lt;/script&gt;"', $page );
-		$this->assertStringContainsString( '<td class="column-posts" data-colname="Posts with it">8 (80%)</td><td class="column-empty" data-colname="Empty values">1</td><td class="column-size" data-colname="Size">2048 B</td>', $page );
+		$this->assertStringContainsString( '<td class="column-posts" data-colname="Posts with it">8 (80%)</td><td class="column-empty" data-colname="Empty values">1</td><td class="column-size" data-colname="Size">2.0 KB</td>', $page );
 		$this->assert_cells_name_their_columns( $page );
 		$this->assertStringContainsString( '<code>_price</code> <span class="description">(hidden)</span>', $page );
 		$this->assertStringContainsString( 'WooCommerce (locked)', $page );
@@ -586,6 +586,13 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( '<code>alpha</code>', $search );
 		$this->assertStringNotContainsString( '<code>gamma</code>', $search );
 		$this->assertStringContainsString( 'name="s" value="ALP"', $search );
+
+		$empty = $this->tab( array( 'es_post_type' => 'product', 's' => 'nothing' ) );
+		$this->assertStringContainsString( 'class="no-items"', $empty );
+		$this->assertStringNotContainsString( 'confirm_active', $empty, 'An empty list has neither the confirmation nor a button.' );
+		$this->assertStringNotContainsString( 'Block the selected keys', $empty );
+		$this->assertMatchesRegularExpression( '#</table>\s*<p>\s*Page 1 of 1 \(0 keys\)\.\s*</p>\s*</form>#', $empty );
+		$this->assertSame( array( 'primary' ), array_values( array_unique( $GLOBALS['es_optimizer_test']['buttons']['Block the selected keys on new posts'] ) ), 'It acts at once.' );
 
 		$this->assertStringContainsString( 'class="current" aria-current="page">All keys (3)</a>', $this->tab( array( 'es_post_type' => 'product', 'view' => '<bad>' ) ) );
 	}

@@ -364,7 +364,7 @@ final class UploadsPageTest extends EsOptimizerTestCase {
 
 		preg_match_all( '#column-primary"><strong>([^<]*)</strong><br /><code>([^<]*)</code>#', $page, $names, PREG_SET_ORDER );
 		$this->assertSame( array( 'new.php /', 'old.php /2026/05/', 'also-old.php /' ), array_map( static fn ( array $name ): string => $name[1] . ' ' . $name[2], $names ) );
-		$this->assertStringContainsString( 'data-colname="Why it is listed">Program code for the server</td><td class="column-size" data-colname="Size">2048 B</td><td class="column-uploaded" data-colname="Uploaded">2026-05-01 10:20 by anna</td><td class="column-modified" data-colname="Modified">2020-09-13 12:26</td><td class="column-changed" data-colname="Changed on disk">2023-11-14 22:23</td>', $page );
+		$this->assertStringContainsString( 'data-colname="Why it is listed">Program code for the server</td><td class="column-size" data-colname="Size">2.0 KB</td><td class="column-uploaded" data-colname="Uploaded">2026-05-01 10:20 by anna</td><td class="column-modified" data-colname="Modified">2020-09-13 12:26</td><td class="column-changed" data-colname="Changed on disk">2023-11-14 22:23</td>', $page );
 		$this->assertSame( 2, substr_count( $page, 'data-colname="Uploaded">–</td>' ) );
 		$this->assertStringContainsString( 'class="current" aria-current="page">Can run on the server (3)</a>', $page );
 		$this->assertStringContainsString( '&#038;view=private">Should not be public (1)</a>', str_replace( '&amp;', '&#038;', $page ) );
@@ -480,7 +480,7 @@ final class UploadsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'Bytes 1 to 44 of 44, shown as text.', $page );
 		$this->assertStringContainsString( "&lt;?php\n\$a = &#039;&amp;amp;&lt;/pre&gt;&lt;script&gt;1&lt;/script&gt;&#039;;\n</pre>", $page );
 		$this->assertStringNotContainsString( '<script', $page );
-		$this->assertStringNotContainsString( '<form', $page );
+		$this->assertSame( 1, substr_count( $page, '<form' ), 'The one that leads to the confirmation.' );
 
 		$page = $this->page( array( 'es_file' => $image ) );
 		$this->assertStringContainsString( 'Bytes 804 to 1,023 of 1,023, shown as text.', $page );
@@ -611,8 +611,9 @@ final class UploadsPageTest extends EsOptimizerTestCase {
 		$form    = static fn ( string $action, string $label ): string => '<form method="post" action="https://site.example/wp-admin/options-general.php?page=es-optimizer-settings&amp;tab=uploads" style="display:inline-block;margin:0 8px 8px 0">'
 			. '<input type="hidden" name="_wpnonce" value="nonce-es_optimizer_uploads" /><input type="hidden" name="es_optimizer_uploads_action" value="' . $action . '" /><input type="hidden" name="es_view" value="server" />'
 			. '<input type="submit" value="' . $label . '" /></form>';
+		$note    = '<span class="description">Each click scans for up to 15 seconds.</span></div>';
 
-		$this->assertStringContainsString( ' seconds.</p>' . $form( 'scan', 'Scan again from the start' ) . '</div><h2 id="es-optimizer-list-title">Listed files</h2>', $page );
+		$this->assertStringContainsString( ' seconds.</p>' . $form( 'scan', 'Scan again from the start' ) . $note . '<h2 id="es-optimizer-list-title">Listed files</h2>', $page );
 		$this->assertStringContainsString(
 			'<tr><th scope="row" class="check-column"><input id="es-optimizer-upload-' . $file_id . '" type="checkbox" name="file_ids[]" value="' . $file_id . '" />'
 			. '<label for="es-optimizer-upload-' . $file_id . '"><span class="screen-reader-text">Select the file a.php</span></label></th>'
@@ -627,10 +628,11 @@ final class UploadsPageTest extends EsOptimizerTestCase {
 			$page
 		);
 		$this->assertMatchesRegularExpression( '#</table>\s*<p><input type="submit" value="Delete the selected files" /></p>\s*</form>#', $page );
+		$this->assertSame( array( 'secondary', 'secondary' ), $GLOBALS['es_optimizer_test']['buttons']['Delete the selected files'], 'They only lead to the confirmation.' );
 		$this->assert_elements_are_closed( $page );
 
 		$this->keep( array( array() ), array( 'pending' => array( array( '', '' ) ) ) );
-		$this->assertStringContainsString( $form( 'scan_on', 'Continue the scan' ) . $form( 'scan', 'Scan again from the start' ) . '</div>', $this->page() );
+		$this->assertStringContainsString( $form( 'scan_on', 'Continue the scan' ) . $form( 'scan', 'Scan again from the start' ) . $note, $this->page() );
 
 		$this->keep( array( array() ), array( 'counts' => array( 'server' => 7 ) ) );
 		$page = $this->page();
@@ -641,7 +643,7 @@ final class UploadsPageTest extends EsOptimizerTestCase {
 		$this->assert_elements_are_closed( $this->page() );
 		delete_transient( ES_SITE_OPTIMIZER_UPLOADS_SCAN_TRANSIENT );
 		$page = $this->page();
-		$this->assertStringContainsString( '<div class="es-optimizer-scan"><p>The uploads folder has not been scanned yet.</p>' . $form( 'scan', 'Scan the uploads folder' ) . '</div>', $page );
+		$this->assertStringContainsString( '<div class="es-optimizer-scan"><p>The uploads folder has not been scanned yet.</p>' . $form( 'scan', 'Scan the uploads folder' ) . $note, $page );
 		$this->assert_elements_are_closed( $page );
 
 		$GLOBALS['es_optimizer_test']['uploads'] = $this->folder . '/missing';
@@ -678,35 +680,40 @@ final class UploadsPageTest extends EsOptimizerTestCase {
 			. '<p><input type="submit" value="Delete the files permanently" /> <a href="' . $address . '" class="button">Cancel</a></p></form>',
 			$page
 		);
+		$this->assertSame( array( 'primary' ), array_values( array_unique( $GLOBALS['es_optimizer_test']['buttons']['Delete the files permanently'] ) ) );
 
 		$this->post( array( 'es_optimizer_uploads_action' => 'delete_confirmed', 'file_ids' => array( $file_id ) ) );
 		$this->assertStringContainsString( '</h2><div class="notice notice-error inline"><p>Nothing was deleted. Tick the box first.</p></div><div class="notice notice-warning inline">', $this->page() );
 	}
 
 	/**
-	 * The preview: a way back, the reason, and the contents in a box that the keyboard can scroll.
+	 * The preview: a way back, the search, the reason, the contents in a box that the keyboard can scroll, and the button that leads to the confirmation.
 	 *
 	 * @return void
 	 */
 	public function test_markup_of_the_preview(): void {
 		[ $file_id ] = $this->scan( array( 'a.php' => '<?php echo 1;' ) );
-		$start       = '<h2 id="es-optimizer-list-title">Contents of a.php</h2><p><a href="https://site.example/wp-admin/options-general.php?page=es-optimizer-settings&amp;tab=uploads&amp;view=server">Back to the list</a></p><p><code>/a.php</code>: Program code for the server</p>';
+		$start       = '<h2 id="es-optimizer-list-title">Contents of a.php</h2><p><a href="https://site.example/wp-admin/options-general.php?page=es-optimizer-settings&amp;tab=uploads&amp;view=server">Back to the list</a> | '
+			. '<a href="https://www.google.com/search?q=%22a.php%22" target="_blank" rel="noopener noreferrer">Search on Google<span class="screen-reader-text"> a.php (opens in a new tab)</span></a></p><p><code>/a.php</code>: Program code for the server</p>';
+		$delete      = static fn ( string $id ): string => '<form method="post" action="https://site.example/wp-admin/options-general.php?page=es-optimizer-settings&amp;tab=uploads&amp;view=' . ( $id === $file_id ? 'server' : 'hidden' ) . '"><p><input type="hidden" name="_wpnonce" value="nonce-es_optimizer_uploads" />'
+			. '<input type="hidden" name="es_optimizer_uploads_action" value="delete" /><input type="hidden" name="es_view" value="' . ( $id === $file_id ? 'server' : 'hidden' ) . '" /><input type="hidden" name="file_ids[]" value="' . $id . '" /><input type="submit" value="Delete this file" /></p></form>';
 
 		$this->assertStringEndsWith(
-			$start . '<p>Bytes 1 to 13 of 13, shown as text. Nothing in it runs. Dots stand for what is not text.</p><pre class="es-optimizer-preview" tabindex="0" role="region" aria-labelledby="es-optimizer-list-title">&lt;?php echo 1;</pre>',
+			$start . '<p>Bytes 1 to 13 of 13, shown as text. Nothing in it runs. Dots stand for what is not text.</p><pre class="es-optimizer-preview" tabindex="0" role="region" aria-labelledby="es-optimizer-list-title">&lt;?php echo 1;</pre>' . $delete( $file_id ),
 			$this->page( array( 'es_file' => $file_id ) )
 		);
+		$this->assertSame( array( 'secondary' ), $GLOBALS['es_optimizer_test']['buttons']['Delete this file'] );
 
 		// nosemgrep: php.lang.security.unlink-use.unlink-use
 		unlink( $this->folder . '/a.php' );
-		$this->assertStringEndsWith( $start . '<p>The file is gone, cannot be read, or has changed since the scan. Scan again.</p>', $this->page( array( 'es_file' => $file_id ) ) );
+		$this->assertStringEndsWith( $start . '<p>The file is gone, cannot be read, or has changed since the scan. Scan again.</p>', $this->page( array( 'es_file' => $file_id ) ), 'What is not there anymore cannot be deleted.' );
 
 		// A link shows where it leads, and nothing of what stands there. Windows lets only administrators create links.
 		if ( 'Windows' !== PHP_OS_FAMILY ) {
 			file_put_contents( $this->folder . '/secret.txt', 'secret' );
 			symlink( $this->folder . '/secret.txt', $this->folder . '/link.txt' );
 			$this->scan( array() );
-			$this->assertStringEndsWith( '<p>This is a link, so its contents are not shown. It leads to: ' . $this->folder . '/secret.txt</p>', $this->page( array( 'es_file' => es_optimizer_uploads_id( 'link.txt' ) ) ) );
+			$this->assertStringEndsWith( '<p>This is a link, so its contents are not shown. It leads to: ' . $this->folder . '/secret.txt</p>' . $delete( es_optimizer_uploads_id( 'link.txt' ) ), $this->page( array( 'es_file' => es_optimizer_uploads_id( 'link.txt' ) ) ) );
 		}
 	}
 

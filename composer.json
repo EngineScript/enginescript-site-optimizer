@@ -1,6 +1,6 @@
 {
   "name": "enginescript/enginescript-site-optimizer",
-  "description": "EngineScript Site Optimizer - Configure optional WordPress features and resource hints",
+  "description": "EngineScript Site Optimizer - Turn off WordPress features you do not need, set resource hints, and remove leftover data, used coupons, bot accounts, and suspicious files",
   "type": "wordpress-plugin",
   "license": "GPL-3.0-or-later",
   "authors": [

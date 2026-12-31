@@ -148,12 +148,12 @@ final class SupportPageTest extends EsOptimizerTestCase {
 		$page = $this->capture( 'es_optimizer_settings_page' );
 
 		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="true">Security</a>', $page );
-		$this->assertStringContainsString( 'tab=support" class="current" aria-current="page">Software Support</a></li></ul></nav>', $page );
+		$this->assertStringContainsString( 'tab=support" class="current" aria-current="page">Software Support</a></li>' . "\n" . '</ul></nav>', $page );
 		$this->assertStringContainsString( '<h2>Software Support</h2><p>See whether the makers of your server software still fix its security problems.</p><details class="es-optimizer-help">', $page );
 		$this->assertStringContainsString( '<strong>PHP</strong>', $page );
 		$this->assertStringContainsString( '<strong>nginx</strong><button type="button" class="toggle-row"><span class="screen-reader-text">Show more details</span></button></td><td class="column-version" data-colname="Version">99.1</td><td class="column-support" data-colname="Support">Newer than the list</td><td class="column-dates" data-colname="Dates">–</td></tr>', $page );
 		$this->assertStringContainsString( '<p>The checks have not been run here yet.</p>', $page );
-		$this->assertStringContainsString( '<input type="submit" value="Run the checks" /></form>', $page );
+		$this->assertStringContainsString( '<input type="submit" value="Run the checks" /></form><span class="description">This can take up to half a minute.</span>', $page );
 
 		$tab = $this->capture( 'es_optimizer_support_render_tab' );
 		$this->assertStringContainsString( $tab, $page );
@@ -187,6 +187,43 @@ final class SupportPageTest extends EsOptimizerTestCase {
 			$html
 		);
 		$this->assertStringEndsWith( '</p><p>Date of the list: 2026-12-31. Source: endoflife.date.</p></div>', $html );
+	}
+
+	/**
+	 * Only software without support, or soon without it, stands out.
+	 *
+	 * @return void
+	 */
+	public function test_what_stands_out(): void {
+		$bold = array();
+
+		foreach ( array( 'ended', 'packaged', 'soon', 'fixes', 'supported', 'new', 'hidden', 'unlisted' ) as $state ) {
+			$html = $this->capture( fn () => es_optimizer_support_render_software( array( 'checked' => '2026-12-31', 'software' => array( 'php' => $this->software( array( 'state' => $state ) ) ) ) ) );
+
+			if ( str_contains( $html, 'data-colname="Support"><strong>' . es_optimizer_support_state_label( $state ) . '</strong></td>' ) ) {
+				$bold[] = $state;
+			}
+		}
+
+		$this->assertSame( array( 'ended', 'soon' ), $bold );
+	}
+
+	/**
+	 * An explanation that can be too wide scrolls in a box that the keyboard reaches; others add no stop.
+	 *
+	 * @return void
+	 */
+	public function test_wide_explanations(): void {
+		$print = fn ( string $text ): string => $this->capture( static fn () => es_optimizer_support_render_result( array( 'source' => 'site_health', 'status' => 'critical', 'label' => 'A "wide" one', 'text' => $text ) ) );
+		$start = '<details class="es-optimizer-result"><summary>Site Health: A &quot;wide&quot; one</summary><div class="description"';
+
+		foreach ( array( '<table><tr><td>1</td></tr></table>', '<p>x</p><PRE class="a">1</PRE>' ) as $text ) {
+			$this->assertSame( $start . ' tabindex="0" role="group" aria-label="Site Health: A &quot;wide&quot; one">' . $text . '</div></details>', $print( $text ) );
+		}
+
+		foreach ( array( '<p>pre table</p>', '<p>&lt;pre&gt;</p>', '<present>' ) as $text ) {
+			$this->assertStringStartsWith( $start . '>', $print( $text ) );
+		}
 	}
 
 	/**
@@ -257,7 +294,7 @@ final class SupportPageTest extends EsOptimizerTestCase {
 		$html   = $this->capture( static fn () => es_optimizer_support_render_checks( $checks ) );
 
 		$this->assertStringStartsWith( '<div class="es-optimizer-support-checks"><h2>Checks of WordPress and WooCommerce</h2><p>Last run: 2023-11-14 22:13.</p><form method="post" action="', $html );
-		$this->assertStringContainsString( 'tab=support"><input type="hidden" name="_wpnonce" value="nonce-es_optimizer_support" /><input type="hidden" name="es_optimizer_support_action" value="run" /><input type="submit" value="Run the checks" /></form><p><a href="', $html );
+		$this->assertStringContainsString( 'tab=support" style="display:inline-block;margin:0 8px 8px 0"><input type="hidden" name="_wpnonce" value="nonce-es_optimizer_support" /><input type="hidden" name="es_optimizer_support_action" value="run" /><input type="submit" value="Run the checks" /></form><span class="description">This can take up to half a minute.</span><p><a href="', $html );
 		$this->assertStringEndsWith(
 			'site-health.php" style="margin-inline-end:16px">Open Site Health</a></p>'
 			. '<h3>Critical issues (1)</h3><p>WooCommerce: Bad</p>'

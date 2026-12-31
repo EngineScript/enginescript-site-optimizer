@@ -198,14 +198,15 @@ function es_optimizer_support_render_software( array $check ): void {
 		echo '<tr><td class="column-software column-primary"><strong>' . esc_html( $software['label'] ) . '</strong>';
 		es_optimizer_render_row_toggle();
 		echo '</td>';
-		es_optimizer_render_list_cells(
-			$columns,
-			[
-				'version' => '' === $software['version'] ? '–' : $software['version'],
-				'support' => es_optimizer_support_state_label( $software['state'] ),
-				'dates'   => es_optimizer_support_describe_dates( $software ),
-			]
+		es_optimizer_render_list_cells( $columns, [ 'version' => '' === $software['version'] ? '–' : $software['version'] ] );
+		$label = es_optimizer_support_state_label( $software['state'] );
+		printf(
+			'<td class="column-support" data-colname="%1$s">%2$s</td>',
+			esc_attr( $columns['support'] ),
+			// The software that needs attention stands out.
+			in_array( $software['state'], [ 'ended', 'soon' ], true ) ? '<strong>' . esc_html( $label ) . '</strong>' : esc_html( $label )
 		);
+		es_optimizer_render_list_cells( $columns, [ 'dates' => es_optimizer_support_describe_dates( $software ) ] );
 		echo '</tr>';
 	}
 
@@ -244,11 +245,11 @@ function es_optimizer_support_render_checks( ?array $checks ): void {
 			/* translators: %s: Date and time. */
 			: sprintf( __( 'Last run: %s.', 'enginescript-site-optimizer' ), es_optimizer_autoload_format_time( $checks['time'] ) )
 	) . '</p>';
-	echo '<form method="post" action="' . esc_url( es_optimizer_support_page_url() ) . '">';
+	echo '<form method="post" action="' . esc_url( es_optimizer_support_page_url() ) . '" style="display:inline-block;margin:0 8px 8px 0">';
 	wp_nonce_field( 'es_optimizer_support' );
 	echo '<input type="hidden" name="es_optimizer_support_action" value="run" />';
 	submit_button( __( 'Run the checks', 'enginescript-site-optimizer' ), 'secondary', '', false );
-	echo '</form>';
+	echo '</form><span class="description">' . esc_html__( 'This can take up to half a minute.', 'enginescript-site-optimizer' ) . '</span>';
 	es_optimizer_support_render_links();
 
 	foreach ( null === $checks ? [] : es_optimizer_support_result_headings() as $status => $heading ) {
@@ -344,7 +345,14 @@ function es_optimizer_support_render_result( array $result ): void {
 		return;
 	}
 
-	echo '<details class="es-optimizer-result"><summary>' . esc_html( $name ) . '</summary><div class="description">' . wp_kses_post( $result['text'] ) . '</div></details>';
+	echo '<details class="es-optimizer-result"><summary>' . esc_html( $name ) . '</summary><div class="description"';
+
+	// A table or a block of code can be too wide and then scrolls in its box, which must be reachable by keyboard.
+	if ( 1 === preg_match( '/<(?:pre|table)\b/i', $result['text'] ) ) {
+		echo ' tabindex="0" role="group" aria-label="' . esc_attr( $name ) . '"';
+	}
+
+	echo '>' . wp_kses_post( $result['text'] ) . '</div></details>';
 }
 
 /**

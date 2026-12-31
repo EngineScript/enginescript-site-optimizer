@@ -377,16 +377,18 @@ if ( ! function_exists( 'add_query_arg' ) ) {
 
 if ( ! function_exists( 'size_format' ) ) {
 	/**
-	 * Format a byte count simply.
+	 * Format a byte count as WordPress does, up to kilobytes.
 	 *
 	 * @param int $bytes    Bytes.
-	 * @param int $decimals Decimals, ignored.
-	 * @return string|false Text, or false for zero as WordPress returns.
+	 * @param int $decimals Decimals, which WordPress also gives to whole bytes.
+	 * @return string|false Text, or false for a negative number.
 	 */
 	function size_format( int $bytes, int $decimals = 0 ): string|false {
-		unset( $decimals );
-
-		return 0 === $bytes ? false : $bytes . ' B';
+		return match ( true ) {
+			$bytes < 0 => false,
+			$bytes < 1024 => number_format( $bytes, $decimals ) . ' B',
+			default => number_format( $bytes / 1024, $decimals ) . ' KB',
+		};
 	}
 }
 
