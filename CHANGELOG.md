@@ -3,6 +3,21 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Delete the options that removed plugins left behind: the Autoloaded Options tab has a "Left behind" list of the options that a search of the installed code found nowhere and that no recorded page read. Before a deletion you see the values and download them as an SQL file, which puts them back when you import it. When the home page or the dashboard answers with a server error after the deletion, the options are put back at once.
+- Delete the post meta that removed plugins and themes left behind: the Post Meta tab has the same list for the meta keys of a post type, and deletes their values from the posts of that type. It also shows where else in the database the name of a key is stored.
+- Nothing is deleted that was not downloaded first, or whose value has changed since the download.
+- Keep an option off: when a plugin lets an option you switched off load on every page again, an hourly check switches it off again. The list of switched-off options shows how often that happened.
+
+### Fixed
+
+- The code search now also reads plugins and themes whose folder is a link, the folders beside the must-use plugins, and drop-ins such as `object-cache.php`. Before, a name that only such code uses was marked as probably left behind.
+- Kept results of the code search end when WordPress, a plugin, or a theme is updated, not only when one is added or removed.
+- The sign-up burst check on the Users tab works on sites that use SQLite.
+
 ## [2.7.1] - 2026-12-29
 
 ### Changed

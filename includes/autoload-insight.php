@@ -426,7 +426,8 @@ function es_optimizer_autoload_matches( array $patterns, string $content ): ?arr
 /**
  * List the PHP files of a plugin or theme: the file itself, or every PHP file under its folder.
  *
- * Folders named node_modules or .git, linked folders, and files over 2 MB are skipped.
+ * Folders named node_modules or .git, linked folders inside a plugin or theme, and files over 2 MB are
+ * skipped. The folder of a plugin or theme can itself be a link; WordPress runs such a plugin like any other.
  *
  * @since 2.5.0
  * @param string $path  Plugin file or folder, or theme folder.
@@ -438,7 +439,7 @@ function es_optimizer_autoload_php_files( string $path, int $depth = 0 ): array 
 		return str_ends_with( $path, '.php' ) && filesize( $path ) <= ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_FILE ? [ $path ] : [];
 	}
 
-	$entries = $depth <= 25 && is_dir( $path ) && ! is_link( $path ) ? scandir( $path ) : false;
+	$entries = $depth <= 25 && is_dir( $path ) && ( 0 === $depth || ! is_link( $path ) ) ? scandir( $path ) : false;
 
 	if ( false === $entries ) {
 		return [];
@@ -566,14 +567,37 @@ function es_optimizer_autoload_search_and_keep( array $names, array $sources ): 
 }
 
 /**
- * Identify the current set of plugins and themes, so that kept results end when it changes.
+ * Identify the current set of plugins and themes with their versions, so that kept results end when it changes.
  *
  * @since 2.5.0
+ * @since 2.8.0 Includes the versions: an update can bring code that uses a name found nowhere before.
  * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}> $sources Installed plugins and themes.
  * @return string Signature.
  */
 function es_optimizer_autoload_sources_signature( array $sources ): string {
-	return hash( 'sha256', implode( '|', array_map( static fn ( array $source ): string => $source['type'] . ':' . $source['slug'], $sources ) ) );
+	$parts = array_map( static fn ( array $source ): string => $source['type'] . ':' . $source['slug'], $sources );
+
+	return hash( 'sha256', implode( '|', array_merge( $parts, es_optimizer_autoload_get_versions() ) ) );
+}
+
+/**
+ * Get the versions of this plugin, of WordPress, and of every installed plugin and theme.
+ *
+ * @since 2.8.0
+ * @return array<int, string> Versions.
+ */
+function es_optimizer_autoload_get_versions(): array {
+	$versions = [ ES_SITE_OPTIMIZER_VERSION, wp_get_wp_version() ];
+
+	foreach ( function_exists( 'get_plugins' ) ? get_plugins() : [] as $plugin ) {
+		$versions[] = es_optimizer_autoload_to_string( $plugin['Version'] ?? '' );
+	}
+
+	foreach ( wp_get_themes() as $theme ) {
+		$versions[] = es_optimizer_autoload_to_string( $theme->get( 'Version' ) );
+	}
+
+	return $versions;
 }
 
 /**

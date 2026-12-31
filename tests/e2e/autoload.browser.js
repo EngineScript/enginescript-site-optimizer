@@ -4,9 +4,12 @@
  * The environment variables are described in tests/e2e/README.md.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, rowOf, searchEveryName, downloadBeforeDeletion, confirmDeletion, importSql, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=autoload`;
+const LEFT_BEHIND = `${ TAB }&view=leftover`;
+const HOSTILE = '<img src=x onerror=alert(2)>';
+const KEEP_HOOK = 'es_optimizer_autoload_keep_off';
 const FLAGGED = { es_e2e_big: 'auto', es_e2e_on: 'on', es_e2e_yes: 'yes', es_e2e_auto_on: 'auto-on' };
 
 /** Put the fixture options back: each with its value and stored flag, and nothing switched off. */
@@ -14,8 +17,9 @@ function reset() {
 	php( `
 		global $wpdb;
 		es_optimizer_autoload_restore_all();
-		foreach (['es_optimizer_autoload_changes','es_optimizer_autoload_recording','es_optimizer_autoload_usage','es_optimizer_meta_blocked'] as $o) { delete_option($o); }
-		delete_transient('es_optimizer_autoload_code');
+		foreach (['es_optimizer_autoload_changes','es_optimizer_autoload_keep','es_optimizer_autoload_recording','es_optimizer_autoload_usage','es_optimizer_meta_blocked','es_test_needs_leftover'] as $o) { delete_option($o); }
+		wp_clear_scheduled_hook('${ KEEP_HOOK }');
+		foreach (['es_optimizer_autoload_code','es_optimizer_autoload_export'] as $t) { delete_transient($t); }
 		$wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE 'es\\\\_e2e\\\\_%' OR option_name = '<img src=x onerror=alert(2)>' OR option_name = 'es_test_break_home'");
 		$set = function ($name, $value, $flag) use ($wpdb) {
 			$wpdb->insert($wpdb->options, ['option_name' => $name, 'option_value' => maybe_serialize($value), 'autoload' => $flag]);
@@ -140,7 +144,7 @@ async function switchOn( { e, page } ) {
 	for ( const box of await page.locator( 'input[name="option_names[]"]' ).all() ) {
 		await box.check();
 	}
-	const on = await submitChange( page );
+	const on = await submitChange( page, 'button[value="switch_on"] >> nth=1' );
 	check( e, 'switch-on notice', on.includes( '3 options are loaded on every page again' ) && on.includes( 'had already been changed or deleted by other code' ), on );
 	check( e, 'exact flags restored', flag( 'es_e2e_big' ) === 'auto' && flag( 'es_e2e_yes' ) === 'yes' && flag( 'es_e2e_auto_on' ) === 'auto-on', [ flag( 'es_e2e_big' ), flag( 'es_e2e_yes' ), flag( 'es_e2e_auto_on' ) ] );
 	check( e, 'other code\'s flag left alone', flag( 'es_e2e_on' ) === 'on' );
@@ -156,7 +160,70 @@ async function breakingSwitchOff( { e, page } ) {
 	check( e, 'its flag is back', flag( 'es_test_break_home' ) === 'on' );
 }
 
-// 9. Recording which options pages read, and which code reads them.
+/**
+ * Save an option the way another plugin does that wants it on every page.
+ *
+ * @param {string} name Option name.
+ */
+function loadAgain( name ) {
+	php( `update_option('${ name }', ['saved' => uniqid()], true); echo wp_json_encode(true);` );
+}
+
+function hourlyCheck() {
+	return php( `$e = wp_get_scheduled_event('${ KEEP_HOOK }'); echo wp_json_encode($e ? $e->schedule : false);` );
+}
+
+async function stateOf( page, name ) {
+	await page.goto( `${ TAB }&view=changed` );
+	return rowOf( page, name ).locator( '.column-state' ).innerText();
+}
+
+// 9. An option that a plugin switches back on is switched off again within the hour, when asked.
+async function keepOff( { e, page } ) {
+	php( `es_optimizer_autoload_switch_off(['es_e2e_on', 'es_e2e_yes']); echo wp_json_encode(true);` );
+	await page.goto( `${ TAB }&view=changed` );
+	await tick( page, [ 'es_e2e_on' ] );
+	const kept = await submitChange( page, 'button[value="keep_off"] >> nth=0' );
+	check( e, 'keep off: notice', kept.includes( '1 option is kept off: when other code lets it load on every page again' ), kept );
+	check( e, 'keep off: the list shows it, for this option alone', await stateOf( page, 'es_e2e_on' ) === 'Not loaded on every page (kept off)' && await stateOf( page, 'es_e2e_yes' ) === 'Not loaded on every page', await stateOf( page, 'es_e2e_on' ) );
+	await axe( page, e, 'An option that is kept off' );
+	await page.goto( `${ BASE }/` );
+	check( e, 'keep off: an hourly check is scheduled', hourlyCheck() === 'hourly', hourlyCheck() );
+
+	loadAgain( 'es_e2e_on' );
+	check( e, 'keep off: another plugin has switched the option on again', flag( 'es_e2e_on' ) === 'on' && await stateOf( page, 'es_e2e_on' ) === 'Loaded on every page again by other code (kept off)', await stateOf( page, 'es_e2e_on' ) );
+	php( `$h = '${ KEEP_HOOK }'; wp_unschedule_event(wp_next_scheduled($h), $h); wp_schedule_event(time() - 5, 'hourly', $h); echo wp_json_encode(true);` );
+	// WP-Cron runs as a visitor's request, without the plugin's dashboard code.
+	const cron = await page.request.get( `${ BASE }/wp-cron.php?doing_wp_cron`, { timeout: 120000 } );
+	check( e, 'keep off: the hourly check switches it off again', cron.ok() && flag( 'es_e2e_on' ) === 'off', [ cron.status(), flag( 'es_e2e_on' ) ] );
+	check( e, 'keep off: the list counts it', await stateOf( page, 'es_e2e_on' ) === 'Not loaded on every page (kept off; switched off again 1 time)', await stateOf( page, 'es_e2e_on' ) );
+
+	wp( 'plugin', 'deactivate', 'enginescript-site-optimizer' );
+	check( e, 'keep off: deactivating the plugin stops the check', JSON.parse( wp( 'cron', 'event', 'list', `--hook=${ KEEP_HOOK }`, '--format=json' ) || '[]' ).length === 0 );
+	wp( 'plugin', 'activate', 'enginescript-site-optimizer' );
+	// Action Scheduler starts its migration again when any plugin is deactivated; docker-site.sh explains why the tests need it finished.
+	wp( 'option', 'update', 'action_scheduler_migration_status', 'complete' );
+	await page.goto( `${ BASE }/` );
+	check( e, 'keep off: the check comes back with the plugin', hourlyCheck() === 'hourly', hourlyCheck() );
+
+	await page.goto( `${ TAB }&view=changed` );
+	await tick( page, [ 'es_e2e_on' ] );
+	const stopped = await submitChange( page, 'button[value="keep_stop"] >> nth=1' );
+	check( e, 'keep off: stopped', stopped.includes( '1 option is no longer kept off.' ) && flag( 'es_e2e_on' ) === 'off', stopped );
+	await page.goto( `${ BASE }/` );
+	check( e, 'keep off: without a kept option there is no check', hourlyCheck() === false && flag( 'es_optimizer_autoload_keep' ) === null, hourlyCheck() );
+
+	loadAgain( 'es_e2e_on' );
+	await page.goto( `${ TAB }&view=changed` );
+	await tick( page, [ 'es_e2e_on', 'es_e2e_yes' ] );
+	const both = await submitChange( page, 'button[value="keep_off"] >> nth=1' );
+	check( e, 'keep off: an option that loads again is switched off at once, and the site checked', both.includes( '2 options are kept off' ) && both.includes( 'still load.' ) && flag( 'es_e2e_on' ) === 'off', both );
+	await tick( page, [ 'es_e2e_on', 'es_e2e_yes' ] );
+	const on = await submitChange( page, 'button[value="switch_on"] >> nth=0' );
+	check( e, 'keep off: loading the options again ends it', on.includes( '2 options are loaded on every page again' ) && flag( 'es_e2e_on' ) === 'on' && flag( 'es_e2e_yes' ) === 'yes' && flag( 'es_optimizer_autoload_keep' ) === null, on );
+}
+
+// 10. Recording which options pages read, and which code reads them.
 async function recording( { e, page, context } ) {
 	await page.goto( TAB );
 	check( e, 'recording started', ( await press( page, 'Record for 10 minutes' ) ).includes( 'Recording started.' ) );
@@ -174,7 +241,7 @@ async function recording( { e, page, context } ) {
 	check( e, 'results cleared', ( await press( page, 'Clear the recorded results' ) ).includes( 'The recorded results were cleared.' ) );
 }
 
-// 10. The code search marks an option no installed code contains.
+// 11. The code search marks an option no installed code contains.
 async function codeSearch( { e, page } ) {
 	await page.goto( `${ TAB }&s=es_e2e_orphan` );
 	const searched = await press( page, 'Search installed plugins and themes for the options on this page' );
@@ -183,7 +250,60 @@ async function codeSearch( { e, page } ) {
 	check( e, 'an option found in no installed code is marked as left behind', orphan.startsWith( 'Not found in any installed plugin or theme' ), orphan );
 }
 
-// 11. The Plugins screen warns while changes exist. 12. WP-CLI, including the rescue with every plugin and theme skipped.
+// 12. Options left behind: found in no installed code, downloaded, deleted, and put back from the file.
+async function leftBehind( { e, page, state } ) {
+	const names = [ 'es_e2e_orphan_value', 'es_e2e_pct%_x', HOSTILE ];
+	function flags() {
+		return names.map( ( name ) => flag( name ) );
+	}
+	await page.goto( LEFT_BEHIND );
+	check( e, 'left behind: the list says how many names are not searched for yet', /names have not been searched for yet[.]/.test( await page.locator( '#wpbody-content .wrap' ).innerText() ) );
+	check( e, 'left behind: every name was searched for', ( await searchEveryName( page, LEFT_BEHIND ) ).includes( 'Every name has been searched for.' ) );
+	const listed = await page.locator( 'td.column-name code' ).allInnerTexts();
+	check( e, 'left behind: options in no installed code are listed', names.every( ( name ) => listed.includes( name ) ), listed );
+	const others = php( `es_optimizer_load_admin_files(); echo wp_json_encode(array_column(es_optimizer_autoload_get_leftovers(es_optimizer_autoload_get_sources()), 'name'));` ).filter( ( name ) => ! name.startsWith( 'es_e2e_' ) && name !== HOSTILE );
+	check( e, 'left behind: no option of WordPress or an installed plugin is listed', others.length === 0, others );
+	await axe( page, e, 'Options left behind' );
+	await narrowList( page, e, 'options left behind' );
+
+	await tick( page, names );
+	await submitForm( page, page.locator( '#es-optimizer-submit-top' ) );
+	const asked = await page.locator( '#wpbody-content .wrap' ).innerText();
+	check( e, 'left behind: the page asks first', asked.includes( 'Delete 3 options?' ) && flags().every( ( each ) => each === 'on' ), asked.slice( 0, 300 ) );
+	check( e, 'left behind: the page shows the hostile name as text, and each value', ( await page.locator( 'img[src="x"]' ).count() ) === 0 && ( await rowOf( page, 'es_e2e_orphan_value' ).locator( '.column-newest' ).innerText() ) === 'o'.repeat( 100 ) );
+	await axe( page, e, 'Before options are deleted' );
+	await narrowList( page, e, 'options about to be deleted' );
+
+	const sql = await downloadBeforeDeletion( page, e, 'options', () => flags().every( ( each ) => each === 'on' ) );
+	const deleted = await confirmDeletion( page );
+	check( e, 'left behind: deleted, and the site checked', deleted.includes( '3 options were deleted.' ) && deleted.includes( 'The home page and the dashboard still load.' ) && flags().every( ( each ) => each === null ), deleted );
+	check( e, 'left behind: the decoy beside the wildcard name is still there', flag( 'es_e2e_pctAx' ) === 'on' );
+	check( e, 'left behind: the file can be imported', importSql( sql ) === true );
+	check( e, 'left behind: the import puts back every value and setting', JSON.stringify( valuesChecksum() ) === JSON.stringify( state.before ) && flags().every( ( each ) => each === 'on' ), flags() );
+	check( e, 'left behind: a second import changes nothing', importSql( sql ) === true && JSON.stringify( valuesChecksum() ) === JSON.stringify( state.before ) );
+}
+
+// 13. A deletion that breaks the home page is undone.
+async function breakingDeletion( { e, page } ) {
+	function stored() {
+		return php( `global $wpdb; echo wp_json_encode($wpdb->get_row("SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = 'es_e2e_must_have'"));` );
+	}
+	php( `add_option('es_e2e_must_have', ['needed' => "it's 100%"], '', true); update_option('es_test_needs_leftover', 'option', false); echo wp_json_encode(true);` );
+	const before = stored();
+	await searchEveryName( page, `${ LEFT_BEHIND }&paged=1` );
+	while ( ( await rowOf( page, 'es_e2e_must_have' ).count() ) === 0 ) {
+		await page.goto( await page.locator( 'a', { hasText: 'Next page' } ).getAttribute( 'href' ) );
+	}
+	await tick( page, [ 'es_e2e_must_have' ] );
+	await submitForm( page, page.locator( '#submit' ) );
+	await downloadBeforeDeletion( page, e, 'an option in use', () => stored() !== null );
+	const undone = await confirmDeletion( page );
+	check( e, 'left behind: a failing home page undoes the deletion', undone.includes( 'answered with a server error, so the deletion was undone: 1 option is back.' ), undone );
+	check( e, 'left behind: the option is back as it was', JSON.stringify( stored() ) === JSON.stringify( before ) && ( await page.goto( `${ BASE }/` ) ).status() === 200, stored() );
+	php( `delete_option('es_test_needs_leftover'); delete_option('es_e2e_must_have'); echo wp_json_encode(true);` );
+}
+
+// 14. The Plugins screen warns while changes exist. 15. WP-CLI, including the rescue with every plugin and theme skipped.
 async function pluginsScreenAndRescue( { e, page } ) {
 	php( `es_optimizer_autoload_switch_off(['es_e2e_big']); echo wp_json_encode(true);` );
 	await page.goto( `${ BASE }/wp-admin/plugins.php` );
@@ -201,7 +321,7 @@ async function pluginsScreenAndRescue( { e, page } ) {
 	check( e, 'Plugins screen warning gone after the restore', ! ( await page.content() ).includes( 'Deleting the plugin loads them on every page again' ) );
 }
 
-// 13. Keyboard.
+// 16. Keyboard.
 async function keyboard( { e, page } ) {
 	await page.goto( `${ TAB }&s=es_e2e_` );
 	const box = page.locator( 'input[name="option_names[]"]' ).first();
@@ -210,7 +330,7 @@ async function keyboard( { e, page } ) {
 	check( e, 'keyboard: Space toggles a row checkbox', await box.isChecked() );
 }
 
-const STEPS = [ tabAndHelp, searchAndLocks, paging, switchOff, changedList, switchOn, breakingSwitchOff, recording, codeSearch, pluginsScreenAndRescue, keyboard ];
+const STEPS = [ tabAndHelp, searchAndLocks, paging, switchOff, changedList, switchOn, breakingSwitchOff, keepOff, recording, codeSearch, leftBehind, breakingDeletion, pluginsScreenAndRescue, keyboard ];
 
 async function run( e, launcher ) {
 	reset();

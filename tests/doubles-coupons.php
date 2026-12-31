@@ -282,6 +282,7 @@ $es_optimizer_test_coupon_doubles = array(
 	},
 	'wp_clear_scheduled_hook'   => static function ( string $hook ): int {
 		$GLOBALS['es_optimizer_test']['unscheduled'][] = array( 'cron', $hook );
+		unset( $GLOBALS['es_optimizer_test']['next_scheduled'][ $hook ] );
 
 		return 0;
 	},

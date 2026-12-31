@@ -53,12 +53,15 @@ process (assumed: trusted code).
 - A6 Personal data of users (emails, names, registration dates) in the Users
   tab and its CSV export.
 - A7 Front-end markup: resource hints printed on every public page.
+- A8 Option and post meta values that something still uses: once deleted, they
+  come back only from the file the administrator downloaded.
 
 ## Wanted
 
 - W1 A principal without `manage_options` (P1, P2, P3), or a forged
   cross-site request, triggers a tab action: block, unblock, or delete users,
   export the user list, remove coupons, switch autoload flags, block meta keys,
+  download or delete left-behind options and meta,
   start a recording, or change settings. Where: S1, S3. Why: these actions
   delete data and change every request. (assumed)
 - W2 Stored script in an admin tab or the CSV export from data that P1, P2,
@@ -81,6 +84,11 @@ process (assumed: trusted code).
   public pages. Where: S1, S2. (assumed)
 - W8 A visitor makes the recording hooks store unbounded data in options that
   load on every request. Where: S5. (assumed)
+- W9 An option or meta value is deleted that installed code names, that was
+  not downloaded, or that changed after the download. Where: S10. Why: the
+  plugin cannot put meta values back itself. (assumed)
+- W10 A stored value from P1, P2, P3, or P6 leaves its quotes in the SQL file,
+  and runs as SQL when the administrator imports it. Where: S10. (assumed)
 
 ## Not wanted
 
@@ -271,6 +279,37 @@ process (assumed: trusted code).
     `.github/workflows/wp-compatibility-test.yml`.
 - sinks: the shipped domain list, release archives
 
+### S10 Left-behind options and post meta: download, deletion, and keeping off
+
+- paths: `includes/leftovers.php`, `includes/autoload-leftovers.php`,
+  `includes/postmeta-leftovers.php`, `includes/autoload-keep.php`
+- reached by: P4; the hourly task by WP-Cron, so by any visitor's request
+- input: selected option names or meta keys, the post type, the box that says
+  the file is saved; stored values, which P1, P2, P3, and P6 can have written
+- invariants:
+  - I26 A name can be downloaded or deleted only when a code search that read
+    every file found it nowhere, and kept results end when a plugin, a theme,
+    or WordPress is added, removed, or updated. Names of WordPress,
+    WooCommerce, this plugin, ACF fields, and registered settings and meta are
+    never offered. It is checked again just before the deletion. Enforced:
+    `es_optimizer_leftovers_is_unfound`, `es_optimizer_autoload_is_leftover`,
+    `es_optimizer_meta_find_leftovers`,
+    `es_optimizer_autoload_sources_signature`.
+  - I27 Nothing is deleted without a complete download by the same
+    administrator in the last day, and only when a digest shows that the
+    values are the same. Meta rows are deleted by the IDs that were compared.
+    Enforced: `es_optimizer_leftovers_get_record`,
+    `es_optimizer_autoload_delete_option`, `es_optimizer_meta_delete_key`.
+  - I28 Every value in the SQL file is quoted by the database connection, and
+    text in its comments holds no line break. Enforced:
+    `es_optimizer_leftovers_sql_value`, `es_optimizer_leftovers_sql_head`.
+  - I29 The hourly task takes no input. It switches off only options that the
+    administrator chose to keep off, and none that is locked. Enforced:
+    `es_optimizer_autoload_run_keep`,
+    `es_optimizer_autoload_switch_off_again`.
+- sinks: `delete_option`, `DELETE` on `wp_postmeta`, the SQL download, the
+  `autoload` column of `wp_options`
+
 ## Global invariants
 
 - G1 Every admin output escapes for its context (`esc_html`, `esc_attr`,
@@ -278,4 +317,5 @@ process (assumed: trusted code).
   must stay as they are). Enforced: each `*-page.php` render function.
 - G2 Database queries with variable parts use `$wpdb->prepare`. Enforced:
   `includes/coupons.php` `es_optimizer_coupons_where`, `includes/users.php`,
-  `includes/postmeta.php`, `includes/autoload.php`.
+  `includes/postmeta.php`, `includes/autoload.php`,
+  `includes/autoload-leftovers.php`, `includes/postmeta-leftovers.php`.

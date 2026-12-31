@@ -1442,6 +1442,14 @@ jobs:
           grep -q '^INFO orders are stored in the HPOS order tables$' "$out"
           grep -q '^INFO orders are stored in the posts table$' "$out"
 
+      - name: Check the update from the last release
+        id: check_update
+        # Installs the latest public release, uses its features, updates it to this version the way WordPress
+        # does, and checks that nothing it stored is lost. It ends by deleting the plugin, so it runs last.
+        # The result does not depend on the browser: one job is enough.
+        if: ${{ !cancelled() && matrix.browser == 'chromium' && steps.start_site.outcome == 'success' }}
+        run: bash tests/e2e/update-check.sh
+
       - name: Remove the test site
         id: remove_site
         if: ${{ always() }}
@@ -1461,6 +1469,7 @@ jobs:
             start_site=${{ steps.start_site.outcome }}
             run_browser_tests=${{ steps.run_browser_tests.outcome }}
             run_database_checks=${{ steps.run_database_checks.outcome }}
+            check_update=${{ steps.check_update.outcome }}
         run: |
           mkdir -p "$RUNNER_TEMP/es-optimizer-e2e"
           printf '%s\n' "$STEP_RESULTS" > "$RUNNER_TEMP/es-optimizer-e2e/steps.txt"
@@ -1495,7 +1504,7 @@ jobs:
         uses: JasonEtco/create-an-issue@1b14a70e4d8dc185e5cc76d3bec9eab20257b2c5  # v2.9.2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          FAILURE_STAGE: ${{ steps.checkout_code.outcome == 'failure' && 'checkout_code' || steps.setup_node.outcome == 'failure' && 'setup_node' || steps.install_npm_dependencies.outcome == 'failure' && 'install_npm_dependencies' || steps.install_browser.outcome == 'failure' && 'install_browser' || steps.start_site.outcome == 'failure' && 'start_site' || steps.run_browser_tests.outcome == 'failure' && 'run_browser_tests' || steps.run_database_checks.outcome == 'failure' && 'run_database_checks' || 'unknown_or_canceled' }}
+          FAILURE_STAGE: ${{ steps.checkout_code.outcome == 'failure' && 'checkout_code' || steps.setup_node.outcome == 'failure' && 'setup_node' || steps.install_npm_dependencies.outcome == 'failure' && 'install_npm_dependencies' || steps.install_browser.outcome == 'failure' && 'install_browser' || steps.start_site.outcome == 'failure' && 'start_site' || steps.run_browser_tests.outcome == 'failure' && 'run_browser_tests' || steps.run_database_checks.outcome == 'failure' && 'run_database_checks' || steps.check_update.outcome == 'failure' && 'check_update' || 'unknown_or_canceled' }}
           BROWSER: ${{ matrix.browser }}
           NODE_VERSION: '24'
           RUN_ID: ${{ github.run_id }}
@@ -2081,10 +2090,10 @@ jobs:
                * @return void
                */
               public function test_virtual_defaults_activation_and_deactivation(): void {
-                  // Activation and deactivation have no callbacks: settings stay virtual until a save and survive deactivation.
+                  // Activation has no callback, and deactivation only stops the hourly check: settings stay virtual until a save and survive deactivation.
                   $basename = plugin_basename(ES_SITE_OPTIMIZER_FILE);
                   $this->assertFalse(has_action('activate_' . $basename));
-                  $this->assertFalse(has_action('deactivate_' . $basename));
+                  $this->assertSame(10, has_action('deactivate_' . $basename, 'es_optimizer_autoload_unschedule_keep'));
                   $this->assertSame(es_optimizer_get_default_options(), es_optimizer_get_options());
                   $this->assertSame('', es_optimizer_get_options()['preconnect_domains']);
                   $this->assertSame('', es_optimizer_get_options()['dns_prefetch_domains']);
@@ -2098,6 +2107,8 @@ jobs:
                   update_option('es_optimizer_options', $saved);
                   $this->assertSame($saved, get_option('es_optimizer_options'));
                   $this->assertSame(1, $this->option_rows());
+                  do_action('deactivate_' . $basename, false);
+                  $this->assertSame($saved, get_option('es_optimizer_options'));
               }
 
               /**
@@ -3134,6 +3145,127 @@ jobs:
               }
 
               /**
+               * An option that is kept off is switched off again by WordPress's own scheduler, and uninstall ends that.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_kept_option_is_switched_off_again_by_cron(): void {
+                  $hook = 'es_optimizer_autoload_keep_off';
+                  $this->option_with_flag('es_t_keep', 'v', 'auto');
+                  es_optimizer_autoload_switch_off(array('es_t_keep'));
+                  try {
+                      $this->assertSame(array('es_t_keep'), es_optimizer_autoload_set_keep(array('es_t_keep'), true)['changed']);
+                      $this->assertSame('on', $this->stored_flag('es_optimizer_autoload_keep'), 'Autoloaded, so looking for it costs no query.');
+                      wp_cache_delete('alloptions', 'options');
+                      es_optimizer_autoload_init_keep();
+                      $this->assertSame(10, has_action('init', 'es_optimizer_autoload_schedule_keep'));
+                      es_optimizer_autoload_schedule_keep();
+                      $this->assertSame('hourly', wp_get_schedule($hook));
+                      es_optimizer_autoload_schedule_keep();
+                      $this->assertCount(1, array_filter(_get_cron_array(), static fn (array $events): bool => isset($events[$hook])), 'It is scheduled once.');
+
+                      $this->assertTrue(update_option('es_t_keep', 'saved by its plugin', true));
+                      $this->assertArrayHasKey('es_t_keep', wp_load_alloptions(true), 'Control: core loads it on every page again.');
+                      do_action($hook);
+                      $this->assertSame('off', $this->stored_flag('es_t_keep'));
+                      $this->assertArrayNotHasKey('es_t_keep', wp_load_alloptions());
+                      $this->assertSame('saved by its plugin', get_option('es_t_keep'));
+                      $this->assertSame(1, es_optimizer_autoload_get_log()['es_t_keep']['again']);
+
+                      do_action('deactivate_' . plugin_basename(ES_SITE_OPTIMIZER_FILE), false);
+                      $this->assertFalse(wp_next_scheduled($hook), 'Deactivation stops the check.');
+                      es_optimizer_autoload_schedule_keep();
+                      es_optimizer_uninstall_current_site_options();
+                      $this->assertFalse(wp_next_scheduled($hook), 'Uninstall stops it too.');
+                      $this->assertNull($this->stored_flag('es_optimizer_autoload_keep'));
+                      $this->assertSame('auto', $this->stored_flag('es_t_keep'), 'The flag from before the first change is back.');
+                  } finally {
+                      remove_action($hook, 'es_optimizer_autoload_run_keep');
+                      remove_action('init', 'es_optimizer_autoload_schedule_keep');
+                  }
+              }
+
+              /**
+               * Run an export to its end.
+               *
+               * @since 2.8.0
+               * @param Generator $parts Parts of the SQL file.
+               * @return array{0: string, 1: array<string, string>} The file, and the digest of each name's values.
+               */
+              private function run_export(Generator $parts): array {
+                  $sql = '';
+                  foreach ($parts as $part) {
+                      $sql .= $part;
+                  }
+                  return array($sql, $parts->getReturn());
+              }
+
+              /**
+               * Import an SQL file as a database client does: its whole text at once.
+               *
+               * @since 2.8.0
+               * @param string $sql Text of the file.
+               * @return void
+               */
+              private function import_sql(string $sql): void {
+                  global $wpdb;
+                  $more = $wpdb->dbh->multi_query($sql);
+                  while ($more && $wpdb->dbh->more_results()) {
+                      $more = $wpdb->dbh->next_result();
+                  }
+                  $this->assertSame('', $wpdb->dbh->error);
+                  wp_cache_flush();
+              }
+
+              /**
+               * Options in no installed code are saved, deleted, and put back exactly: by the plugin, and by the SQL file.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_left_behind_options_are_deleted_and_put_back(): void {
+                  global $wpdb;
+                  wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
+                  $values = array('es_t_left_a' => "It's \"100%\" \\ \u{1F600};\n-- no comment", 'es_t_left_b' => serialize(array('x' => 1)));
+                  foreach ($values as $name => $value) {
+                      $this->option_with_flag($name, $value, 'auto');
+                      $wpdb->update($wpdb->options, array('option_value' => $value), array('option_name' => $name));
+                  }
+                  $this->option_with_flag('es_t_left_c', 'v', 'on');
+                  es_optimizer_autoload_switch_off(array('es_t_left_c'));
+                  $names = array('es_t_left_a', 'es_t_left_b', 'es_t_left_c');
+                  $rows  = static fn (): array => $wpdb->get_results("SELECT option_name, option_value, autoload FROM {$wpdb->options} WHERE option_name LIKE 'es_t_left_%' ORDER BY option_name", ARRAY_A);
+                  $before = $rows();
+                  $this->assertCount(3, $before);
+
+                  $this->assertSame(array('not_leftover' => 3), es_optimizer_autoload_delete_leftovers($names)['skipped'], 'Nothing is deleted before the installed code was searched.');
+                  $this->assertTrue(es_optimizer_autoload_search_and_keep(array_merge($names, array('siteurl')), es_optimizer_autoload_get_sources()));
+                  $this->assertSame(array('not_saved' => 3, 'not_leftover' => 1), es_optimizer_autoload_delete_leftovers(array_merge($names, array('siteurl')))['skipped'], 'Or before the download.');
+
+                  list($sql, $digests) = $this->run_export(es_optimizer_autoload_export_sql($wpdb, $names));
+                  $this->assertTrue(es_optimizer_leftovers_save_record('es_optimizer_autoload_export', 'options', $digests));
+                  $result = es_optimizer_autoload_delete_leftovers($names);
+                  $this->assertSame($names, $result['changed']);
+                  $this->assertSame(array(), $rows());
+                  $this->assertFalse(get_option('es_t_left_a'));
+                  $this->assertSame(array(), es_optimizer_autoload_get_log(), 'A deleted option leaves the list of switched-off options.');
+
+                  $this->assertSame(3, es_optimizer_autoload_undelete($result['rows'], $result['log']));
+                  $this->assertSame($before, $rows());
+                  $this->assertSame($values['es_t_left_a'], get_option('es_t_left_a'));
+                  $this->assertSame('on', es_optimizer_autoload_get_log()['es_t_left_c']['previous']);
+
+                  $this->assertSame($names, es_optimizer_autoload_delete_leftovers($names)['changed']);
+                  $this->import_sql($sql);
+                  $this->assertSame($before, $rows());
+                  $this->assertSame(array('x' => 1), get_option('es_t_left_b'));
+
+                  es_optimizer_uninstall_current_site_options();
+                  $this->assertFalse(get_transient('es_optimizer_autoload_export'), 'Uninstall removes the record of the download.');
+              }
+
+              /**
                * A deleted site leaves the network's list, which the network Plugins screen warns from.
                *
                * @since 2.7.0
@@ -3563,6 +3695,52 @@ jobs:
                   } finally {
                       $this->remove_meta_hooks();
                   }
+              }
+
+              /**
+               * Values in no installed code are deleted for exactly this key and post type, and the SQL file puts them back.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_left_behind_meta_is_deleted_by_exact_key_and_type(): void {
+                  global $wpdb;
+                  wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
+                  $key    = 'es_t_left';
+                  $value  = "It's \"100%\" \\ \u{1F600};\n-- no comment";
+                  $post   = self::factory()->post->create(array('post_type' => 'post'));
+                  $page   = self::factory()->post->create(array('post_type' => 'page'));
+                  $others = array('ES_T_Left', "es_t_l\u{00e9}ft", 'es_t_left ', 'es_t_left_more');
+                  add_post_meta($post, $key, wp_slash($value));
+                  add_post_meta($post, $key, array('a' => 1));
+                  $wpdb->insert($wpdb->postmeta, array('post_id' => $post, 'meta_key' => $key, 'meta_value' => null));
+                  foreach ($others as $other) {
+                      $wpdb->insert($wpdb->postmeta, array('post_id' => $post, 'meta_key' => $other, 'meta_value' => 'other key'));
+                  }
+                  add_post_meta($page, $key, 'other type');
+                  $rows = static function () use ($wpdb, $post, $page): array {
+                      $found = array_map('wp_json_encode', $wpdb->get_results($wpdb->prepare("SELECT post_id, meta_key, meta_value FROM %i WHERE post_id IN (%d, %d) AND meta_key NOT IN ('_pingme', '_encloseme')", $wpdb->postmeta, $post, $page), ARRAY_N));
+                      sort($found);
+                      return $found;
+                  };
+                  $before = $rows();
+                  $this->assertCount(8, $before);
+
+                  $this->assertTrue(es_optimizer_autoload_search_and_keep(array($key), es_optimizer_autoload_get_sources()));
+                  list($sql, $digests) = $this->run_export(es_optimizer_meta_export_sql($wpdb, 'post', array($key)));
+                  $this->assertTrue(es_optimizer_leftovers_save_record('es_optimizer_meta_export', 'post', $digests));
+                  $this->assertSame($value, get_post_meta($post, $key, true), 'The post\'s meta is in the object cache now.');
+                  $result = es_optimizer_meta_delete_leftovers('post', array($key));
+                  $this->assertSame(array('changed' => array($key), 'skipped' => array(), 'values' => 3), $result);
+                  $this->assertSame(array(), get_post_meta($post, $key), 'The object cache does not keep a deleted value.');
+                  $this->assertSame('other type', get_post_meta($page, $key, true));
+                  $after = $rows();
+                  $this->assertSame(array(), array_diff($after, $before));
+                  $this->assertCount(5, $after, 'Keys that differ only in case, an accent, or a trailing space are not deleted.');
+
+                  $this->import_sql($sql);
+                  $this->assertSame($before, $rows());
+                  $this->assertSame($value, get_post_meta($post, $key, true));
               }
 
               /**

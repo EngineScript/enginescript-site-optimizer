@@ -4,9 +4,11 @@
  * The environment variables are described in tests/e2e/README.md.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, rowOf, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, rowOf, searchEveryName, downloadBeforeDeletion, confirmDeletion, importSql, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=postmeta&es_post_type=product`;
+const LEFT_BEHIND = `${ TAB }&view=leftover`;
+const HOSTILE = '<img src=x onerror=alert(1)>';
 
 /**
  * Read the meta of a post.
@@ -21,8 +23,8 @@ function metaOf( id ) {
 /** Put the site back to its fixture state. */
 function reset() {
 	php( `
-		foreach (['es_optimizer_meta_blocked','es_optimizer_meta_recording','es_optimizer_meta_writes','es_test_break_home'] as $o) { delete_option($o); }
-		delete_transient('es_optimizer_meta_scan');
+		foreach (['es_optimizer_meta_blocked','es_optimizer_meta_recording','es_optimizer_meta_writes','es_test_break_home','es_test_needs_leftover','es_e2e_builder'] as $o) { delete_option($o); }
+		foreach (['es_optimizer_meta_scan','es_optimizer_meta_export','es_optimizer_autoload_code'] as $t) { delete_transient($t); }
 		foreach (get_posts(['post_type'=>['product','post'],'post_status'=>'any','numberposts'=>-1,'s'=>'E2E']) as $p) { wp_delete_post($p->ID, true); }
 		$g = acf_get_field_group('group_es_old_theme'); $g['active'] = true; acf_update_field_group($g);
 		$first = get_posts(['post_type'=>'product','title'=>'Existing product 1','fields'=>'ids'])[0];
@@ -265,7 +267,104 @@ async function deactivateFieldGroup( { e, page, state } ) {
 	check( e, 'with the group inactive, a new product gets none of its fields', ! Object.keys( inactiveMeta ).some( ( key ) => /^_?old_/.test( key ) ), Object.keys( inactiveMeta ) );
 }
 
-const STEPS = [ reproduce, scan, recordSave, blockWithConfirmation, newProductsLeaveOutBlockedKeys, existingProductUpdates, blockEditorSave, breakingBlockAndKeyboard, unblockAll, deactivateFieldGroup ];
+/**
+ * Read every meta row of some posts, without the meta IDs, which an import does not keep.
+ *
+ * @param {number[]} ids Post IDs.
+ * @return {string[]} One line per row, sorted.
+ */
+function metaLines( ids ) {
+	const lines = php( `
+		global $wpdb;
+		$rows = $wpdb->get_results("SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE post_id IN (${ ids.map( Number ).join( ',' ) }) AND meta_key NOT IN ('_edit_lock','_edit_last')", ARRAY_A);
+		echo wp_json_encode(array_map(fn($row) => implode('|', $row), $rows));
+	` );
+	return lines.sort();
+}
+
+function linesOf( lines, key ) {
+	return lines.filter( ( line ) => line.split( '|' )[ 1 ] === key );
+}
+
+// 12. Values left behind: found in no installed code, downloaded, deleted from this post type alone, and put back from the file.
+async function leftBehind( { e, page } ) {
+	const keys = [ 'es_e2e_gone_badge', 'es_e2e_gone_note', '_es_e2e_gone_hidden', HOSTILE ];
+	const made = php( `
+		$first = get_posts(['post_type'=>'product','title'=>'Existing product 1','fields'=>'ids'])[0];
+		$ids = [];
+		foreach (['product','product','product','post'] as $i => $type) { $ids[] = wp_insert_post(['post_type' => $type, 'post_status' => 'publish', 'post_title' => "E2E leftover $i"]); }
+		add_post_meta($ids[0], 'es_e2e_gone_badge', wp_slash("It's " . '"100%" ' . chr(92) . " done;\\n-- no comment \\u{1F600}"));
+		add_post_meta($ids[1], 'es_e2e_gone_badge', ['label' => "O'Neil", 'sizes' => [1, 2.5]]);
+		add_post_meta($ids[2], 'es_e2e_gone_badge', '');
+		add_post_meta($ids[3], 'es_e2e_gone_badge', 'on a post, not a product');
+		add_post_meta($ids[0], 'es_e2e_gone_note', 'x');
+		add_post_meta($ids[1], '_es_e2e_gone_hidden', 'h');
+		update_option('es_e2e_builder', ['shows' => 'es_e2e_gone_note'], false);
+		echo wp_json_encode(array_merge($ids, [$first]));
+	` );
+	const before = metaLines( made );
+	function same() {
+		return JSON.stringify( metaLines( made ) ) === JSON.stringify( before );
+	}
+
+	await page.goto( TAB );
+	await pressButton( page, 'Scan again' );
+	check( e, 'left behind: every key was searched for', ( await searchEveryName( page, LEFT_BEHIND ) ).includes( 'Every name has been searched for.' ) );
+	const listed = await page.locator( 'td.column-key code' ).allInnerTexts();
+	check( e, 'left behind: keys in no installed code are listed', keys.every( ( key ) => listed.includes( key ) ), listed );
+	check( e, 'left behind: no key of WordPress, WooCommerce, an installed plugin, or an ACF field is listed', listed.every( ( key ) => /^_?es_e2e_/.test( key ) || key === HOSTILE ), listed );
+	await axe( page, e, 'Keys left behind' );
+	await narrowList( page, e, 'keys left behind' );
+
+	await tickKeys( page, keys );
+	await submitForm( page, page.locator( '#es-optimizer-submit-top' ) );
+	const asked = await page.locator( '#wpbody-content .wrap' ).innerText();
+	check( e, 'left behind: the page asks first', asked.includes( 'Delete 4 meta keys from Products?' ) && same(), asked.slice( 0, 300 ) );
+	check( e, 'left behind: it counts the values of this post type alone', ( await rowOf( page, 'es_e2e_gone_badge' ).locator( '.column-posts' ).innerText() ) === '3' );
+	check( e, 'left behind: it shows the newest value and its post', ( await rowOf( page, 'es_e2e_gone_note' ).locator( '.column-newest' ).innerText() ) === `x (post ${ made[ 0 ] })` );
+	const mentions = await Promise.all( [ 'es_e2e_gone_note', 'es_e2e_gone_badge' ].map( ( key ) => rowOf( page, key ).locator( '.column-mention' ).innerText() ) );
+	check( e, 'left behind: it says where else a name is stored', JSON.stringify( mentions ) === JSON.stringify( [ 'The option es_e2e_builder', '–' ] ), mentions );
+	await axe( page, e, 'Before values are deleted' );
+	await narrowList( page, e, 'keys about to be deleted' );
+
+	const sql = await downloadBeforeDeletion( page, e, 'values', same );
+	php( `update_post_meta(${ made[ 0 ] }, 'es_e2e_gone_note', 'changed since'); echo wp_json_encode(true);` );
+	const deleted = await confirmDeletion( page );
+	check( e, 'left behind: deleted, and the site checked', deleted.includes( '3 meta keys were deleted from the posts of this type. Values deleted: 5.' ) && deleted.includes( 'the "Add New" screen still load.' ), deleted );
+	check( e, 'left behind: a value that changed after the download is kept', deleted.includes( '1 key was not deleted: its values have changed since you downloaded them.' ), deleted );
+	const after = metaLines( made );
+	check( e, 'left behind: the values are gone, and those of another post type are not', linesOf( after, 'es_e2e_gone_badge' ).join() === `${ made[ 3 ] }|es_e2e_gone_badge|on a post, not a product` && linesOf( after, HOSTILE ).length === 0 && linesOf( after, 'es_e2e_gone_note' ).join() === `${ made[ 0 ] }|es_e2e_gone_note|changed since`, after );
+	check( e, 'left behind: every other meta row is as it was', before.filter( ( line ) => ! keys.includes( line.split( '|' )[ 1 ] ) ).join() === after.filter( ( line ) => ! keys.includes( line.split( '|' )[ 1 ] ) ).join() );
+	check( e, 'left behind: the list was scanned again', ( await rowOf( page, 'es_e2e_gone_badge' ).count() ) === 0 && ( await rowOf( page, 'es_e2e_gone_note' ).count() ) === 1 );
+
+	php( `delete_post_meta(${ made[ 0 ] }, 'es_e2e_gone_note'); echo wp_json_encode(true);` );
+	check( e, 'left behind: the file can be imported', importSql( sql ) === true );
+	check( e, 'left behind: the import puts back every value', same(), metaLines( made ).filter( ( line ) => ! before.includes( line ) ) );
+}
+
+// 13. After a deletion that breaks a page, the notice names the file, and importing it repairs the page.
+async function breakingDeletion( { e, page } ) {
+	async function addNew() {
+		return ( await page.goto( `${ BASE }/wp-admin/post-new.php?post_type=product` ) ).status();
+	}
+	function count() {
+		return php( `global $wpdb; echo wp_json_encode((int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = 'es_e2e_must_have'"));` );
+	}
+	php( `add_post_meta(get_posts(['post_type'=>'product','title'=>'E2E leftover 0','fields'=>'ids'])[0], 'es_e2e_must_have', 'needed'); update_option('es_test_needs_leftover', 'meta', false); echo wp_json_encode(true);` );
+	check( e, 'left behind: the page loads with the value', await addNew() === 200 );
+	await page.goto( TAB );
+	await pressButton( page, 'Scan again' );
+	await searchEveryName( page, LEFT_BEHIND );
+	await tickKeys( page, [ 'es_e2e_must_have' ] );
+	await submitForm( page, page.locator( '#submit' ) );
+	const sql = await downloadBeforeDeletion( page, e, 'a value in use', () => count() === 1 );
+	const failed = await confirmDeletion( page );
+	check( e, 'left behind: a failing page is reported, with what to do', failed.includes( 'a page answered with a server error. If it loaded before, import the file you downloaded' ) && await addNew() === 500, failed );
+	check( e, 'left behind: the import repairs the page', importSql( sql ) === true && count() === 1 && await addNew() === 200 );
+	php( `delete_option('es_test_needs_leftover'); echo wp_json_encode(true);` );
+}
+
+const STEPS = [ reproduce, scan, recordSave, blockWithConfirmation, newProductsLeaveOutBlockedKeys, existingProductUpdates, blockEditorSave, breakingBlockAndKeyboard, unblockAll, deactivateFieldGroup, leftBehind, breakingDeletion ];
 
 async function run( e, launcher ) {
 	reset();

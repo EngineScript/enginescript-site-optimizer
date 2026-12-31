@@ -48,7 +48,7 @@ function es_optimizer_autoload_handle_request(): void {
  * Check and apply a submitted change.
  *
  * @since 2.5.0
- * @return string|null Address to redirect to with the result, or null when nothing was submitted.
+ * @return string|null Address to redirect to with the result, or null when nothing was submitted or the page has to ask first.
  */
 function es_optimizer_autoload_process_request(): ?string {
 	if ( ! es_optimizer_autoload_is_submission() ) {
@@ -66,6 +66,11 @@ function es_optimizer_autoload_process_request(): ?string {
 	return match ( $submission['action'] ) {
 		'switch_off' => es_optimizer_autoload_switch_off_and_check( $submission['names'] ),
 		'switch_on' => es_optimizer_autoload_get_result_url( 'switch_on', es_optimizer_autoload_switch_on( $submission['names'] ) ),
+		'keep_off' => es_optimizer_autoload_keep_and_check( $submission['names'] ),
+		'keep_stop' => es_optimizer_autoload_get_result_url( 'keep_stop', es_optimizer_autoload_set_keep( $submission['names'], false ) ),
+		'delete' => es_optimizer_autoload_before_delete( $submission['names'] ),
+		'delete_export' => es_optimizer_autoload_before_delete( $submission['names'] ) ?? es_optimizer_autoload_export( $submission['names'] ),
+		'delete_confirmed' => es_optimizer_autoload_before_delete( $submission['names'] ) ?? es_optimizer_autoload_delete_and_check( $submission['names'], $submission['saved'] ),
 		'record_start' => es_optimizer_autoload_notice_url( es_optimizer_autoload_start_recording( $submission['minutes'] ) ? 'recording_started' : 'recording_failed' ),
 		'record_stop' => es_optimizer_autoload_notice_url( es_optimizer_autoload_stop_recording() ? 'recording_stopped' : 'recording_failed' ),
 		'record_clear' => es_optimizer_autoload_notice_url( es_optimizer_autoload_clear_usage() ? 'results_cleared' : 'recording_failed' ),
@@ -113,6 +118,27 @@ function es_optimizer_autoload_switch_off_and_check( mixed $names ): string {
 		[
 			'es_check'  => $check,
 			'es_undone' => $undone,
+		]
+	);
+}
+
+/**
+ * Keep options off from now on. When one had to be switched off again for that, check that the site still loads, and undo it if it does not.
+ *
+ * @since 2.8.0
+ * @param mixed $names Requested option names.
+ * @return string Address that shows the result.
+ */
+function es_optimizer_autoload_keep_and_check( mixed $names ): string {
+	$result = es_optimizer_autoload_set_keep( $names, true );
+	$check  = [] === $result['again'] ? 'none' : es_optimizer_autoload_check_site();
+
+	return es_optimizer_autoload_get_result_url(
+		'keep_off',
+		$result,
+		[
+			'es_check'  => $check,
+			'es_undone' => 'failed' === $check ? count( es_optimizer_autoload_switch_on( $result['again'] )['changed'] ) : 0,
 		]
 	);
 }
@@ -316,7 +342,7 @@ function es_optimizer_autoload_is_submission(): bool {
  *
  * @since 2.5.0
  * @SuppressWarnings("PHPMD.Superglobals") The one place that reads the submitted form.
- * @return array{action: string, names: mixed, minutes: int} The action key, the names as submitted, and the minutes to record.
+ * @return array{action: string, names: mixed, minutes: int, saved: bool} The action key, the names as submitted, the minutes to record, and whether the administrator has saved the options to delete.
  */
 function es_optimizer_autoload_read_submission(): array {
 	// phpcs:disable WordPress.Security.NonceVerification.Missing -- The caller has checked the nonce.
@@ -324,12 +350,14 @@ function es_optimizer_autoload_read_submission(): array {
 	// Option names are compared exactly with stored names in prepared queries; sanitizing would change some names.
 	$names   = isset( $_POST['option_names'] ) ? wp_unslash( $_POST['option_names'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- See above; each name is validated as a string of at most 191 bytes.
 	$minutes = isset( $_POST['minutes'] ) && is_string( $_POST['minutes'] ) ? absint( $_POST['minutes'] ) : 10;
+	$saved   = isset( $_POST['confirm_saved'] ) && '1' === $_POST['confirm_saved'];
 	// phpcs:enable
 
 	return [
 		'action'  => $action,
 		'names'   => $names,
 		'minutes' => $minutes,
+		'saved'   => $saved,
 	];
 }
 
@@ -337,14 +365,19 @@ function es_optimizer_autoload_read_submission(): array {
  * Build the address that shows the result of a change.
  *
  * @since 2.5.0
- * @param string                                                          $action Action that ran.
- * @param array{changed: array<int, string>, skipped: array<string, int>} $result Its result.
- * @param array<string, int|string>                                       $extra  More query arguments, such as the site check.
+ * @param string                                                                                                                                               $action Action that ran.
+ * @param array{changed: array<int, string>, skipped: array<string, int>, again?: array<int, string>, rows?: array<int, mixed>, log?: array<array-key, mixed>} $result Its result.
+ * @param array<string, int|string>                                                                                                                            $extra  More query arguments, such as the site check.
  * @return string Admin URL with the counts.
  */
 function es_optimizer_autoload_get_result_url( string $action, array $result, array $extra = [] ): string {
 	$args = [
-		'view'       => 'switch_on' === $action ? 'changed' : 'loaded',
+		'view'       => match ( $action ) {
+			'switch_on', 'keep_off', 'keep_stop' => 'changed',
+			'delete' => 'leftover',
+			default => 'loaded',
+		},
+		'es_action'  => $action,
 		'es_changed' => count( $result['changed'] ),
 	] + $extra;
 
@@ -381,6 +414,16 @@ function es_optimizer_autoload_get_skip_message( string $reason, int $count ): s
 		'not_logged' => _n( '%d option was not switched off by Site Optimizer, so it was left as it is.', '%d options were not switched off by Site Optimizer, so they were left as they are.', $count, 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of options. */
 		'changed_elsewhere' => _n( '%d option had already been changed or deleted by other code; it was taken off the list without a change.', '%d options had already been changed or deleted by other code; they were taken off the list without a change.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
+		'already_kept' => _n( '%d option was already kept off.', '%d options were already kept off.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
+		'not_kept' => _n( '%d option was not kept off.', '%d options were not kept off.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
+		'not_leftover' => _n( '%d option was not deleted: it has not been searched for in the last day, or something installed uses it.', '%d options were not deleted: they have not been searched for in the last day, or something installed uses them.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
+		'not_saved' => _n( '%d option was not deleted: it was not downloaded first.', '%d options were not deleted: they were not downloaded first.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
+		'changed_since' => _n( '%d option was not deleted: its value has changed since you downloaded it. Download it again.', '%d options were not deleted: their values have changed since you downloaded them. Download them again.', $count, 'enginescript-site-optimizer' ),
 		'log_failed' => __( 'The list of changes could not be saved. Reload the page to see the current state.', 'enginescript-site-optimizer' ),
 		default => '',
 	};
@@ -392,7 +435,7 @@ function es_optimizer_autoload_get_skip_message( string $reason, int $count ): s
  * Read the result of the last action from the redirect's query arguments.
  *
  * @since 2.5.0
- * @return array{view: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string}|null The result, or null when the page was not reached by a redirect.
+ * @return array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string}|null The result, or null when the page was not reached by a redirect.
  */
 function es_optimizer_autoload_read_result(): ?array {
 	if ( null === es_optimizer_autoload_query_int( 'es_changed' ) && '' === es_optimizer_autoload_query_key( 'es_notice' ) ) {
@@ -401,14 +444,12 @@ function es_optimizer_autoload_read_result(): ?array {
 
 	$skipped = [];
 
-	foreach ( [ 'locked', 'checked_by_code', 'missing', 'not_autoloaded', 'failed', 'invalid', 'not_logged', 'changed_elsewhere', 'log_failed' ] as $reason ) {
+	foreach ( [ 'locked', 'checked_by_code', 'missing', 'not_autoloaded', 'failed', 'invalid', 'not_logged', 'changed_elsewhere', 'already_kept', 'not_kept', 'not_leftover', 'not_saved', 'changed_since', 'log_failed' ] as $reason ) {
 		$skipped[ $reason ] = es_optimizer_autoload_query_int( 'es_skipped_' . $reason ) ?? 0;
 	}
 
-	$view = es_optimizer_autoload_query_key( 'view' );
-
 	return [
-		'view'    => '' !== $view ? $view : 'loaded',
+		'action'  => es_optimizer_autoload_query_key( 'es_action' ),
 		'changed' => es_optimizer_autoload_query_int( 'es_changed' ) ?? 0,
 		'skipped' => array_filter( $skipped ),
 		'check'   => es_optimizer_autoload_query_key( 'es_check' ),
@@ -447,7 +488,7 @@ function es_optimizer_autoload_query_int( string $name ): ?int {
  * Turn the result of an action into the lines of a notice.
  *
  * @since 2.5.0
- * @param array{view: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string} $result Result of the action.
+ * @param array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string} $result Result of the action.
  * @return array{lines: array<int, string>, type: string} Lines, never empty, and the notice type: success, warning, or error.
  */
 function es_optimizer_autoload_get_result_lines( array $result ): array {
@@ -464,17 +505,10 @@ function es_optimizer_autoload_get_result_lines( array $result ): array {
 	$lines   = [];
 
 	if ( $changed > 0 && 'failed' !== $result['check'] ) {
-		$lines[] = sprintf(
-			'changed' === $result['view']
-				/* translators: %d: Number of options. */
-				? _n( '%d option is loaded on every page again, with the setting it had before.', '%d options are loaded on every page again, with the settings they had before.', $changed, 'enginescript-site-optimizer' )
-				/* translators: %d: Number of options. */
-				: _n( '%d option is no longer loaded on every page.', '%d options are no longer loaded on every page.', $changed, 'enginescript-site-optimizer' ),
-			$changed
-		);
+		$lines[] = es_optimizer_autoload_get_changed_message( $result['action'], $changed );
 	}
 
-	$check = es_optimizer_autoload_get_check_message( $result['check'], $result['undone'] );
+	$check = 'delete' === $result['action'] ? es_optimizer_autoload_get_deleted_check_message( $result['check'], $result['undone'] ) : es_optimizer_autoload_get_check_message( $result['check'], $result['undone'] );
 
 	if ( '' !== $check ) {
 		$lines[] = $check;
@@ -491,11 +525,51 @@ function es_optimizer_autoload_get_result_lines( array $result ): array {
 }
 
 /**
+ * Say what an action did with some options.
+ *
+ * @since 2.8.0
+ * @param string $action  Action that ran.
+ * @param int    $changed Number of options it changed.
+ * @return string Message.
+ */
+function es_optimizer_autoload_get_changed_message( string $action, int $changed ): string {
+	$message = match ( $action ) {
+		/* translators: %d: Number of options. */
+		'switch_on' => _n( '%d option is loaded on every page again, with the setting it had before.', '%d options are loaded on every page again, with the settings they had before.', $changed, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
+		'keep_off' => _n( '%d option is kept off: when other code lets it load on every page again, it is switched off again within about an hour.', '%d options are kept off: when other code lets one load on every page again, it is switched off again within about an hour.', $changed, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
+		'keep_stop' => _n( '%d option is no longer kept off. Its current setting was not changed.', '%d options are no longer kept off. Their current settings were not changed.', $changed, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
+		'delete' => _n( '%d option was deleted.', '%d options were deleted.', $changed, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of options. */
+		default => _n( '%d option is no longer loaded on every page.', '%d options are no longer loaded on every page.', $changed, 'enginescript-site-optimizer' ),
+	};
+
+	return sprintf( $message, $changed );
+}
+
+/**
+ * Describe the check that runs after options are deleted.
+ *
+ * @since 2.8.0
+ * @param string $check  'ok', 'failed', 'unchecked', 'none', or empty.
+ * @param int    $undone Number of options put back after a failed check.
+ * @return string Message, or an empty string when there is nothing to say.
+ */
+function es_optimizer_autoload_get_deleted_check_message( string $check, int $undone ): string {
+	return 'failed' === $check
+		/* translators: %d: Number of options. */
+		? sprintf( _n( 'After the deletion, the home page or the dashboard answered with a server error, so the deletion was undone: %d option is back.', 'After the deletion, the home page or the dashboard answered with a server error, so the deletion was undone: %d options are back.', $undone, 'enginescript-site-optimizer' ), $undone )
+		: es_optimizer_autoload_get_check_message( $check, $undone );
+}
+
+/**
  * Choose the notice type of a change's result.
  *
  * @since 2.5.0
- * @param array{view: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string} $result Result of the change.
- * @param int                                                                                                        $lines  Number of lines before the fallback.
+ * @param array{action: string, changed: int, skipped: array<string, int>, check: string, undone: int, notice: string} $result Result of the change.
+ * @param int                                                                                                          $lines  Number of lines before the fallback.
  * @return string success, warning, or error.
  */
 function es_optimizer_autoload_get_result_type( array $result, int $lines ): string {
@@ -572,10 +646,10 @@ function es_optimizer_autoload_render_result(): void {
  */
 function es_optimizer_autoload_get_help(): array {
 	return [
-		'summary'     => __( 'WordPress loads these options from the database on every page. Stop loading the ones that most pages do not need.', 'enginescript-site-optimizer' ),
-		'what'        => __( 'Lists the options that WordPress loads from the database on every page, largest first, and lets you stop loading the ones you select on every page. Only the option\'s autoload setting changes; its value stays in the database, and WordPress still reads it when code asks for it. WordPress does not record which plugin or theme created an option, so the "Probably from" column is an informed guess. To firm it up, search the installed code for the names on a page, or record which options pages actually read and which code reads them. The search also counts a name that code builds from a prefix, and locks an option that code checks against the autoloaded options. The recording starts when Site Optimizer loads, so reads made while plugins earlier in the alphabet load are not counted.', 'enginescript-site-optimizer' ),
-		'effect'      => __( 'Code that needs a switched-off option still gets it, so a site rarely breaks; after each change the plugin loads your home page and the dashboard, and undoes the change at once if either answers with a server error. The best candidates are large options that no recorded page reads, or that no installed plugin or theme contains: those were usually left behind by a removed plugin. A plugin can switch an option back on when it saves it, and the second list shows when that has happened. Options that WordPress and this plugin need are locked. If a site still breaks, WP-CLI can undo every change, even with all plugins skipped: see the plugin\'s FAQ.', 'enginescript-site-optimizer' ),
-		'performance' => __( 'Every page loads all of these options in one query, and with a persistent object cache, such as Redis, they are kept together in one cache entry, which a very large total can push past the cache server\'s size limit. A smaller total makes that load faster and lighter on memory. Each option you switch off that a page still needs costs that page one extra small query when no persistent object cache is in use. Recording adds a little work to each page while it runs, and the code search reads many files once, when you ask for it.', 'enginescript-site-optimizer' ),
+		'summary'     => __( 'WordPress loads these options on every page. Stop loading the ones that most pages do not need, and delete what removed plugins left behind.', 'enginescript-site-optimizer' ),
+		'what'        => __( 'Lists the options that WordPress loads from the database on every page, largest first, and lets you stop loading the ones you select on every page. For that, only the option\'s autoload setting changes; its value stays in the database, and WordPress still reads it when code asks for it. WordPress does not record which plugin or theme created an option, so the "Probably from" column is an informed guess. To firm it up, search the installed code for the names on a page, or record which options pages actually read and which code reads them. The search also counts a name that code builds from a prefix, and locks an option that code checks against the autoloaded options. The recording starts when Site Optimizer loads, so reads made while plugins earlier in the alphabet load are not counted. The "Left behind" list shows the options that the code search found in nothing installed and that no recorded page read; there you can delete them, after you have downloaded them.', 'enginescript-site-optimizer' ),
+		'effect'      => __( 'Code that needs a switched-off option still gets it, so a site rarely breaks; after each change the plugin loads your home page and the dashboard, and undoes the change at once if either answers with a server error. The best candidates are large options that no recorded page reads, or that no installed plugin or theme contains: those were usually left behind by a removed plugin. A plugin can switch an option back on when it saves it, and the second list shows when that has happened; there you can also have an option kept off, which switches it off again within about an hour. Options that WordPress and this plugin need are locked. Deleting an option is permanent: the plugin first makes you download it as an SQL file, which puts it back when you import it into the database, and it undoes the deletion at once when a page then answers with a server error. If a site still breaks, WP-CLI can switch every option on again, even with all plugins skipped: see the plugin\'s FAQ.', 'enginescript-site-optimizer' ),
+		'performance' => __( 'Every page loads all of these options in one query, and with a persistent object cache, such as Redis, they are kept together in one cache entry, which a very large total can push past the cache server\'s size limit. A smaller total makes that load faster and lighter on memory. Each option you switch off that a page still needs costs that page one extra small query when no persistent object cache is in use. Recording adds a little work to each page while it runs, and the code search reads many files once, when you ask for it. While an option is kept off, WordPress runs one small check an hour.', 'enginescript-site-optimizer' ),
 	];
 }
 
@@ -587,16 +661,23 @@ function es_optimizer_autoload_get_help(): array {
  * @since 2.5.0
  */
 function es_optimizer_autoload_render_tab(): void {
-	$view = es_optimizer_autoload_read_view();
-	$log  = es_optimizer_autoload_get_log();
+	$view      = es_optimizer_autoload_read_view();
+	$log       = es_optimizer_autoload_get_log();
+	$selection = es_optimizer_autoload_read_selection();
 
 	es_optimizer_autoload_render_result();
 	es_optimizer_autoload_render_uninstall_notice( $log );
 	es_optimizer_render_tab_help( __( 'Autoloaded Options', 'enginescript-site-optimizer' ), es_optimizer_autoload_get_help() );
+
+	if ( [] !== $selection['rows'] ) {
+		es_optimizer_autoload_render_delete_confirmation( $selection );
+
+		return;
+	}
+
 	es_optimizer_autoload_render_summary();
 	es_optimizer_render_list_title( __( 'Options', 'enginescript-site-optimizer' ) );
-	es_optimizer_autoload_render_views( $view['view'], count( $log ) );
-	es_optimizer_autoload_render_list( $view );
+	es_optimizer_autoload_render_list( $view, count( $log ) );
 }
 
 /**
@@ -607,9 +688,11 @@ function es_optimizer_autoload_render_tab(): void {
  * @return array{view: string, paged: int, search: string, find: bool} View parameters.
  */
 function es_optimizer_autoload_read_view(): array {
+	$view = es_optimizer_autoload_query_key( 'view' );
+
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only view parameters.
 	return [
-		'view'   => isset( $_GET['view'] ) && is_string( $_GET['view'] ) && 'changed' === sanitize_key( wp_unslash( $_GET['view'] ) ) ? 'changed' : 'loaded',
+		'view'   => in_array( $view, [ 'changed', 'leftover' ], true ) ? $view : 'loaded',
 		'paged'  => isset( $_GET['paged'] ) && is_string( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1,
 		'search' => isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ) : '',
 		'find'   => es_optimizer_autoload_read_find(),
@@ -639,7 +722,7 @@ function es_optimizer_autoload_read_find( string $action = 'es_optimizer_autoloa
  * Say that deleting the plugin restores the switched-off options, while there are any.
  *
  * @since 2.5.0
- * @param array<array-key, array{previous: string, time: int}> $log Logged changes.
+ * @param array<array-key, array{previous: string, time: int, keep?: true, again?: int}> $log Logged changes.
  */
 function es_optimizer_autoload_render_uninstall_notice( array $log ): void {
 	if ( [] === $log ) {
@@ -647,23 +730,26 @@ function es_optimizer_autoload_render_uninstall_notice( array $log ): void {
 	}
 	?>
 	<div class="notice notice-info inline">
-		<p><?php esc_html_e( 'When you delete Site Optimizer, it first loads every option it switched off on every page again, with the setting each one had before. Deactivating the plugin changes nothing.', 'enginescript-site-optimizer' ); ?></p>
+		<p><?php esc_html_e( 'When you delete Site Optimizer, it first loads every option it switched off on every page again, with the setting each one had before. Deactivating the plugin changes no option, but options are not kept off while it is inactive.', 'enginescript-site-optimizer' ); ?></p>
 	</div>
 	<?php
 }
 
 /**
- * Print the links between the tab's two lists.
+ * Print the links between the tab's three lists.
  *
  * @since 2.5.0
- * @param string $current Current list: 'loaded' or 'changed'.
- * @param int    $logged  Number of logged options.
+ * @param string $current   Current list: 'loaded', 'changed', or 'leftover'.
+ * @param int    $logged    Number of logged options.
+ * @param int    $leftovers Number of options that a removed plugin or theme left behind.
  */
-function es_optimizer_autoload_render_views( string $current, int $logged ): void {
+function es_optimizer_autoload_render_views( string $current, int $logged, int $leftovers ): void {
 	$views = [
-		'loaded'  => [ es_optimizer_autoload_page_url(), __( 'Loaded on every page', 'enginescript-site-optimizer' ) ],
+		'loaded'   => [ es_optimizer_autoload_page_url(), __( 'Loaded on every page', 'enginescript-site-optimizer' ) ],
 		/* translators: %s: Number of options switched off by the plugin. */
-		'changed' => [ es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ), sprintf( __( 'Switched off by Site Optimizer (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $logged ) ) ],
+		'changed'  => [ es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ), sprintf( __( 'Switched off by Site Optimizer (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $logged ) ) ],
+		/* translators: %s: Number of options or meta keys that a removed plugin or theme left behind. */
+		'leftover' => [ es_optimizer_autoload_page_url( [ 'view' => 'leftover' ] ), sprintf( __( 'Left behind (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $leftovers ) ) ],
 	];
 	$last = array_key_last( $views );
 
@@ -685,19 +771,26 @@ function es_optimizer_autoload_render_views( string $current, int $logged ): voi
 }
 
 /**
- * Print the list of the current tab.
+ * Print the links between the lists, and the current list.
  *
  * @since 2.5.0
- * @param array{view: string, paged: int, search: string, find: bool} $view View parameters.
+ * @param array{view: string, paged: int, search: string, find: bool} $view   View parameters.
+ * @param int                                                         $logged Number of logged options.
  */
-function es_optimizer_autoload_render_list( array $view ): void {
-	if ( 'changed' === $view['view'] ) {
-		es_optimizer_autoload_render_changed_table();
+function es_optimizer_autoload_render_list( array $view, int $logged ): void {
+	$sources = es_optimizer_autoload_get_sources();
 
-		return;
+	if ( 'leftover' === $view['view'] && $view['find'] ) {
+		es_optimizer_autoload_search_next( $sources );
 	}
 
-	es_optimizer_autoload_render_loaded_table( $view );
+	es_optimizer_autoload_render_views( $view['view'], $logged, count( es_optimizer_autoload_get_leftovers( $sources ) ) );
+
+	match ( $view['view'] ) {
+		'changed' => es_optimizer_autoload_render_changed_table(),
+		'leftover' => es_optimizer_autoload_render_leftover_table( $view, $sources ),
+		default => es_optimizer_autoload_render_loaded_table( $view, $sources ),
+	};
 }
 
 /**
@@ -733,7 +826,7 @@ function es_optimizer_autoload_render_summary(): void {
  *
  * @since 2.5.0
  * @since 2.7.1 The $button parameter.
- * @param string                $action   Action the form submits.
+ * @param string                $action   Action the form submits, or an empty string for the list of switched-off options, whose buttons name their own.
  * @param string                $form_url Address the form posts to.
  * @param array<string, string> $columns  Column headings after the checkbox column, keyed by column ID.
  * @param string                $button   Text of the button above the list, or an empty string for none.
@@ -742,10 +835,13 @@ function es_optimizer_autoload_open_form( string $action, string $form_url, arra
 	?>
 	<form method="post" action="<?php echo esc_url( $form_url ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */ ?>">
 		<?php wp_nonce_field( 'es_optimizer_autoload' ); ?>
-		<input type="hidden" name="es_optimizer_autoload_action" value="<?php echo esc_attr( $action ); ?>" />
 		<?php
+		if ( '' !== $action ) {
+			echo '<input type="hidden" name="es_optimizer_autoload_action" value="' . esc_attr( $action ) . '" />';
+		}
+
 		if ( '' !== $button ) {
-			es_optimizer_render_top_button( $button );
+			'' === $action ? es_optimizer_autoload_render_changed_buttons() : es_optimizer_render_top_button( $button );
 		}
 		?>
 		<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title">
@@ -807,16 +903,16 @@ function es_optimizer_autoload_render_switch_off_cell( string $name, int $index,
  * Print the list of options loaded on every page.
  *
  * @since 2.5.0
- * @param array{view: string, paged: int, search: string, find: bool} $view View parameters.
+ * @param array{view: string, paged: int, search: string, find: bool}                                                       $view    View parameters.
+ * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}> $sources Installed plugins and themes.
  */
-function es_optimizer_autoload_render_loaded_table( array $view ): void {
-	$paged   = $view['paged'];
-	$search  = $view['search'];
-	$page    = es_optimizer_autoload_get_page( $paged, $search );
-	$pages   = max( 1, (int) ceil( $page['total'] / ES_SITE_OPTIMIZER_AUTOLOAD_PER_PAGE ) );
-	$sources = es_optimizer_autoload_get_sources();
-	$usage   = es_optimizer_autoload_get_usage();
-	$args    = array_filter(
+function es_optimizer_autoload_render_loaded_table( array $view, array $sources ): void {
+	$paged  = $view['paged'];
+	$search = $view['search'];
+	$page   = es_optimizer_autoload_get_page( $paged, $search );
+	$pages  = max( 1, (int) ceil( $page['total'] / ES_SITE_OPTIMIZER_AUTOLOAD_PER_PAGE ) );
+	$usage  = es_optimizer_autoload_get_usage();
+	$args   = array_filter(
 		[
 			'paged' => $paged > 1 ? $paged : '',
 			's'     => $search,
@@ -844,6 +940,21 @@ function es_optimizer_autoload_render_loaded_table( array $view ): void {
 	foreach ( $page['rows'] as $index => $row ) {
 		es_optimizer_autoload_render_loaded_row( $row, $index, $sources, $code[ $row['name'] ] ?? null, $usage, $checked );
 	}
+
+	es_optimizer_autoload_close_form( $button, $paged, $pages, $page['total'], '' !== $search ? [ 's' => $search ] : [] );
+}
+
+/**
+ * Print the end of a list's form: the button, the page number, and the page links.
+ *
+ * @since 2.8.0
+ * @param string                $button Text of the button.
+ * @param int                   $paged  Current page.
+ * @param int                   $pages  Number of pages.
+ * @param int                   $total  Number of options in the list.
+ * @param array<string, string> $base   Query arguments that lead to the list.
+ */
+function es_optimizer_autoload_close_form( string $button, int $paged, int $pages, int $total, array $base ): void {
 	?>
 			</tbody>
 		</table>
@@ -857,10 +968,10 @@ function es_optimizer_autoload_render_loaded_table( array $view ): void {
 					__( 'Page %1$s of %2$s (%3$s options).', 'enginescript-site-optimizer' ),
 					number_format_i18n( min( $paged, $pages ) ),
 					number_format_i18n( $pages ),
-					number_format_i18n( $page['total'] )
+					number_format_i18n( $total )
 				)
 			);
-			es_optimizer_autoload_render_page_links( $paged, $pages, $search );
+			es_optimizer_autoload_render_page_links( $paged, $pages, $base );
 			?>
 		</p>
 	</form>
@@ -1025,8 +1136,8 @@ function es_optimizer_autoload_render_code_search( array $names, array $sources 
 	$complete = es_optimizer_autoload_search_and_keep( $names, $sources );
 	es_optimizer_autoload_unlock_search();
 	$message = $complete
-		? __( 'The installed plugins and themes were searched for the options on this page.', 'enginescript-site-optimizer' )
-		: __( 'The search stopped after 20 seconds; the options it found are marked. Search again to continue with the rest.', 'enginescript-site-optimizer' );
+		? __( 'The installed plugins and themes were searched for these names.', 'enginescript-site-optimizer' )
+		: __( 'The search stopped after 20 seconds; the names it found are marked. Search again to continue with the rest.', 'enginescript-site-optimizer' );
 
 	printf( '<div class="notice notice-%1$s inline"><p>%2$s</p></div>', $complete ? 'success' : 'warning', esc_html( $message ) );
 }
@@ -1122,13 +1233,11 @@ function es_optimizer_autoload_format_time( int $time ): string {
  * Print the previous and next page links.
  *
  * @since 2.5.0
- * @param int    $paged  Current page.
- * @param int    $pages  Number of pages.
- * @param string $search Name filter.
+ * @param int                   $paged Current page.
+ * @param int                   $pages Number of pages.
+ * @param array<string, string> $base  Query arguments that lead to the list.
  */
-function es_optimizer_autoload_render_page_links( int $paged, int $pages, string $search ): void {
-	$base = '' !== $search ? [ 's' => $search ] : [];
-
+function es_optimizer_autoload_render_page_links( int $paged, int $pages, array $base ): void {
 	if ( $paged > 1 ) {
 		printf( ' <a href="%s">%s</a>', esc_url( es_optimizer_autoload_page_url( $base + [ 'paged' => $paged - 1 ] ) ), esc_html__( 'Previous page', 'enginescript-site-optimizer' ) );
 	}
@@ -1175,8 +1284,8 @@ function es_optimizer_autoload_render_changed_table(): void {
 		'state'    => __( 'Now', 'enginescript-site-optimizer' ),
 		'time'     => __( 'Switched off', 'enginescript-site-optimizer' ),
 	];
-	$button  = __( 'Load the selected options on every page again', 'enginescript-site-optimizer' );
-	es_optimizer_autoload_open_form( 'switch_on', es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ), $columns, [] === $rows ? '' : $button );
+	echo '<p>' . esc_html__( 'Some plugins switch their options on again when they save them. An option that you keep off is then switched off again within about an hour.', 'enginescript-site-optimizer' ) . '</p>';
+	es_optimizer_autoload_open_form( '', es_optimizer_autoload_page_url( [ 'view' => 'changed' ] ), $columns, [] === $rows ? '' : __( 'Load the selected options on every page again', 'enginescript-site-optimizer' ) );
 
 	if ( [] === $rows ) {
 		es_optimizer_render_empty_row( $columns, __( 'Site Optimizer has not switched off any option.', 'enginescript-site-optimizer' ) );
@@ -1191,7 +1300,7 @@ function es_optimizer_autoload_render_changed_table(): void {
 			[
 				'size'     => es_optimizer_autoload_format_bytes( $row['bytes'] ),
 				'previous' => $row['previous'],
-				'state'    => es_optimizer_autoload_get_state_label( $row['state'] ),
+				'state'    => trim( es_optimizer_autoload_get_state_label( $row['state'] ) . ' ' . es_optimizer_autoload_get_keep_label( $row['keep'], $row['again'] ) ),
 				'time'     => es_optimizer_autoload_format_time( $row['time'] ),
 			]
 		);
@@ -1200,9 +1309,44 @@ function es_optimizer_autoload_render_changed_table(): void {
 	?>
 			</tbody>
 		</table>
-		<p><?php submit_button( $button, 'primary', 'submit', false ); ?></p>
+		<?php es_optimizer_autoload_render_changed_buttons(); ?>
 	</form>
 	<?php
+}
+
+/**
+ * Print the buttons that change the selected switched-off options, which stand above and below the list.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_autoload_render_changed_buttons(): void {
+	?>
+	<p>
+		<button type="submit" class="button button-primary" name="es_optimizer_autoload_action" value="switch_on"><?php esc_html_e( 'Load the selected options on every page again', 'enginescript-site-optimizer' ); ?></button>
+		<button type="submit" class="button" name="es_optimizer_autoload_action" value="keep_off"><?php esc_html_e( 'Keep the selected options off', 'enginescript-site-optimizer' ); ?></button>
+		<button type="submit" class="button" name="es_optimizer_autoload_action" value="keep_stop"><?php esc_html_e( 'Stop keeping the selected options off', 'enginescript-site-optimizer' ); ?></button>
+	</p>
+	<?php
+}
+
+/**
+ * Describe whether an option is kept off, and how often that was needed.
+ *
+ * @since 2.8.0
+ * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The option's stored state, not a mode.
+ * @param bool $keep  Whether the option is kept off.
+ * @param int  $again Number of times it was switched off again.
+ * @return string Label, or an empty string when it is not kept off.
+ */
+function es_optimizer_autoload_get_keep_label( bool $keep, int $again ): string {
+	if ( ! $keep ) {
+		return '';
+	}
+
+	return 0 === $again
+		? __( '(kept off)', 'enginescript-site-optimizer' )
+		/* translators: %s: Number of times. */
+		: sprintf( _n( '(kept off; switched off again %s time)', '(kept off; switched off again %s times)', $again, 'enginescript-site-optimizer' ), number_format_i18n( $again ) );
 }
 
 /**
@@ -1223,7 +1367,7 @@ function es_optimizer_autoload_plugin_row_notice(): void {
 	<tr class="plugin-update-tr active">
 		<td colspan="<?php echo esc_attr( (string) $columns ); ?>" class="plugin-update colspanchange">
 			<div class="notice inline notice-warning notice-alt">
-				<p><?php esc_html_e( 'Site Optimizer has stopped some options from loading on every page. Deleting the plugin loads them on every page again, with the settings they had before. Deactivating it changes nothing.', 'enginescript-site-optimizer' ); ?></p>
+				<p><?php esc_html_e( 'Site Optimizer has stopped some options from loading on every page. Deleting the plugin loads them on every page again, with the settings they had before. Deactivating it changes no option, but options are not kept off while it is inactive.', 'enginescript-site-optimizer' ); ?></p>
 			</div>
 		</td>
 	</tr>

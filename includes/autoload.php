@@ -43,6 +43,20 @@ const ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION = 'es_optimizer_autoload_recor
 const ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION = 'es_optimizer_autoload_usage';
 
 /**
+ * Option that exists, autoloaded, only while an option is kept off, so that every other request costs nothing.
+ *
+ * @since 2.8.0
+ */
+const ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION = 'es_optimizer_autoload_keep';
+
+/**
+ * Scheduled event that switches kept options off again.
+ *
+ * @since 2.8.0
+ */
+const ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_HOOK = 'es_optimizer_autoload_keep_off';
+
+/**
  * Most options changed by one request.
  *
  * @since 2.5.0
@@ -440,7 +454,8 @@ function es_optimizer_autoload_get_flags( array $names ): ?array {
  * switched off, so not even an edited log can restore any other value.
  *
  * @since 2.5.0
- * @return array<array-key, array{previous: string, time: int}> The flag each option had before, and when it was switched off, by name. A numeric name is an integer key, as PHP stores it.
+ * @since 2.8.0 The keep and again entries.
+ * @return array<array-key, array{previous: string, time: int, keep?: true, again?: int}> The flag each option had before, and when it was switched off, by name; for an option that is kept off, also how often it was switched off again. A numeric name is an integer key, as PHP stores it.
  */
 function es_optimizer_autoload_get_log(): array {
 	$stored = get_option( ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, [] );
@@ -468,6 +483,11 @@ function es_optimizer_autoload_get_log(): array {
 			'previous' => $previous,
 			'time'     => isset( $entry['time'] ) && is_int( $entry['time'] ) ? $entry['time'] : 0,
 		];
+
+		if ( true === ( $entry['keep'] ?? false ) ) {
+			$log[ $name ]['keep']  = true;
+			$log[ $name ]['again'] = es_optimizer_autoload_to_int( $entry['again'] ?? 0 );
+		}
 	}
 
 	return $log;
@@ -477,10 +497,12 @@ function es_optimizer_autoload_get_log(): array {
  * Store the log, never autoloaded, and keep the network's list of sites with changes current.
  *
  * @since 2.5.0
- * @param array<array-key, array{previous: string, time: int}> $log The whole log.
+ * @param array<array-key, array{previous: string, time: int, keep?: true, again?: int}> $log The whole log.
  * @return bool Whether the log is stored as given.
  */
 function es_optimizer_autoload_save_log( array $log ): bool {
+	es_optimizer_autoload_mark_keep( [] !== array_filter( $log, static fn ( array $entry ): bool => isset( $entry['keep'] ) ) );
+
 	if ( [] === $log ) {
 		delete_option( ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION );
 
@@ -490,6 +512,25 @@ function es_optimizer_autoload_save_log( array $log ): bool {
 	update_option( ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, $log, false );
 
 	return es_optimizer_autoload_confirm_saved( get_option( ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION ) === $log, true );
+}
+
+/**
+ * Note whether any option is kept off. Without one, the hourly check does not run.
+ *
+ * @since 2.8.0
+ * @param bool $keeps Whether the log has an option that is kept off.
+ */
+function es_optimizer_autoload_mark_keep( bool $keeps ): void {
+	$marked = isset( wp_load_alloptions()[ ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION ] );
+
+	if ( $keeps && ! $marked ) {
+		update_option( ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION, '1', true );
+	}
+
+	if ( ! $keeps && $marked ) {
+		delete_option( ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION );
+		wp_clear_scheduled_hook( ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_HOOK );
+	}
 }
 
 /**
@@ -827,6 +868,7 @@ function es_optimizer_autoload_restore_all(): array {
 
 	if ( [] === $failed ) {
 		delete_option( ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION );
+		es_optimizer_autoload_mark_keep( false );
 	}
 
 	return $failed;
@@ -850,7 +892,8 @@ function es_optimizer_autoload_count_skipped( array &$result, string $reason, in
  * Get the state of each logged option.
  *
  * @since 2.5.0
- * @return array<int, array{name: string, previous: string, time: int, state: string, bytes: int}>|null Logged options, oldest first; null when the stored flags cannot be read.
+ * @since 2.8.0 The keep and again entries.
+ * @return array<int, array{name: string, previous: string, time: int, state: string, bytes: int, keep: bool, again: int}>|null Logged options, oldest first; null when the stored flags cannot be read.
  */
 function es_optimizer_autoload_get_logged_rows(): ?array {
 	$log    = es_optimizer_autoload_get_log();
@@ -878,6 +921,8 @@ function es_optimizer_autoload_get_logged_rows(): ?array {
 			'time'     => $entry['time'],
 			'state'    => $state,
 			'bytes'    => $stored[ $name ]['bytes'] ?? 0,
+			'keep'     => isset( $entry['keep'] ),
+			'again'    => $entry['again'] ?? 0,
 		];
 	}
 
@@ -965,7 +1010,7 @@ function es_optimizer_autoload_get_fixed_source( string $name ): ?array {
  */
 function es_optimizer_autoload_get_own_options(): array {
 	// The post meta options are named here as text, so this file still loads on its own, as for the WP-CLI rescue.
-	return [ 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes' ];
+	return [ 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes' ];
 }
 
 /**
@@ -1137,6 +1182,7 @@ function es_optimizer_autoload_get_sources(): array {
 		}
 	}
 
+	$sources       = array_merge( $sources, es_optimizer_autoload_get_unlisted_sources( es_optimizer_autoload_constant( 'WPMU_PLUGIN_DIR' ) ) );
 	$active_themes = [ get_stylesheet(), get_template() ];
 
 	foreach ( wp_get_themes() as $slug => $theme ) {
@@ -1151,6 +1197,34 @@ function es_optimizer_autoload_get_sources(): array {
 			'keys'   => es_optimizer_autoload_source_keys( $slug, es_optimizer_autoload_to_string( $domain ) ),
 			'path'   => $theme->get_stylesheet_directory(),
 		];
+	}
+
+	return $sources;
+}
+
+/**
+ * Get the code that WordPress runs but does not list as a plugin or theme: folders beside the must-use plugins, and drop-ins such as object-cache.php.
+ *
+ * WordPress loads only the files at the top of the must-use plugins folder. Such a file often loads the rest of its code from a folder there.
+ *
+ * @since 2.8.0
+ * @param string $root Must-use plugins folder.
+ * @return array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}> Sources.
+ */
+function es_optimizer_autoload_get_unlisted_sources( string $root ): array {
+	$sources = [];
+	$entries = is_dir( $root ) ? scandir( $root ) : false;
+
+	foreach ( is_array( $entries ) ? array_diff( $entries, [ '.', '..' ] ) : [] as $entry ) {
+		if ( is_dir( $root . '/' . $entry ) ) {
+			$sources[] = es_optimizer_autoload_plugin_source( $entry . '/index.php', [], true, $root );
+		}
+	}
+
+	if ( function_exists( 'get_dropins' ) ) {
+		foreach ( get_dropins() as $file => $data ) {
+			$sources[] = es_optimizer_autoload_plugin_source( (string) $file, $data, true, es_optimizer_autoload_constant( 'WP_CONTENT_DIR' ) );
+		}
 	}
 
 	return $sources;

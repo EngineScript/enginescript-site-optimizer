@@ -414,7 +414,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		);
 
 		$this->assertSame(
-			'https://site.example/wp-admin/options-general.php?page=es-optimizer-settings&tab=autoload&view=loaded&es_changed=1&es_check=ok&es_undone=0&es_skipped_locked=1',
+			'https://site.example/wp-admin/options-general.php?page=es-optimizer-settings&tab=autoload&view=loaded&es_action=switch_off&es_changed=1&es_check=ok&es_undone=0&es_skipped_locked=1',
 			es_optimizer_autoload_process_request()
 		);
 
@@ -422,7 +422,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 			'es_optimizer_autoload_action' => 'switch_on',
 			'option_names'                 => array( 'plugin_cache' ),
 		);
-		$this->assertSame( 'https://site.example/wp-admin/options-general.php?page=es-optimizer-settings&tab=autoload&view=changed&es_changed=1', es_optimizer_autoload_process_request() );
+		$this->assertSame( 'https://site.example/wp-admin/options-general.php?page=es-optimizer-settings&tab=autoload&view=changed&es_action=switch_on&es_changed=1', es_optimizer_autoload_process_request() );
 	}
 
 	/**
@@ -431,6 +431,18 @@ final class AutoloadTest extends EsOptimizerTestCase {
 	 * @return void
 	 */
 	public function test_result_messages(): void {
+		$expected = array(
+			'already_kept'  => '2 options were already kept off.',
+			'not_kept'      => '2 options were not kept off.',
+			'not_leftover'  => '2 options were not deleted: they have not been searched for in the last day, or something installed uses them.',
+			'not_saved'     => '2 options were not deleted: they were not downloaded first.',
+			'changed_since' => '2 options were not deleted: their values have changed since you downloaded them. Download them again.',
+		);
+
+		foreach ( $expected as $reason => $message ) {
+			$this->assertSame( $message, es_optimizer_autoload_get_skip_message( $reason, 2 ), $reason );
+		}
+
 		foreach ( array( 'locked', 'missing', 'not_autoloaded', 'failed', 'invalid', 'not_logged', 'changed_elsewhere', 'log_failed' ) as $reason ) {
 			$this->assertNotSame( '', es_optimizer_autoload_get_skip_message( $reason, 2 ), $reason );
 		}
@@ -511,7 +523,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$page = $this->capture( 'es_optimizer_settings_page' );
 		$this->assertStringContainsString( '128,430 options are loaded on every page', $page );
 		$this->assertStringContainsString( 'Page 1,002 of 1,285 (128,430 options).', $page );
-		$this->assertStringContainsString( 'Switched off by Site Optimizer (1,284)', $this->capture( static fn () => es_optimizer_autoload_render_views( 'loaded', 1284 ) ) );
+		$this->assertStringContainsString( 'Switched off by Site Optimizer (1,284)', $this->capture( static fn () => es_optimizer_autoload_render_views( 'loaded', 1284, 0 ) ) );
 		$this->assertSame( '1,002 of 1,284 recorded pages', es_optimizer_autoload_usage_label( 1002, 1284 ) );
 	}
 
@@ -544,12 +556,14 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( '<code>&lt;b&gt;gone&lt;/b&gt;</code>', $page );
 		$this->assertStringContainsString( 'Deleted by other code', $page );
 		$this->assertSame( 4, substr_count( $page, 'name="option_names[]"' ) );
-		$this->assert_button_above_and_below( 'value="Load the selected options on every page again"', $page );
+		foreach ( array( 'switch_on">Load the selected options on every page again', 'keep_off">Keep the selected options off', 'keep_stop">Stop keeping the selected options off' ) as $button ) {
+			$this->assert_button_above_and_below( 'name="es_optimizer_autoload_action" value="' . $button . '</button>', $page );
+		}
 
 		$this->store_log( array() );
 		$empty = $this->capture( 'es_optimizer_settings_page' );
 		$this->assertStringContainsString( '<tr class="no-items"><td class="colspanchange" colspan="6">Site Optimizer has not switched off any option.</td></tr>', $empty );
-		$this->assertStringNotContainsString( 'id="es-optimizer-submit-top"', $empty, 'An empty list has no button above it.' );
+		$this->assertSame( 1, substr_count( $empty, 'value="switch_on"' ), 'An empty list has no button above it.' );
 
 		$this->database( null );
 		$this->store_log( array( 'x' => array( 'previous' => 'on', 'time' => 1 ) ) );
@@ -562,7 +576,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 	 * @return void
 	 */
 	public function test_page_links(): void {
-		$middle = $this->capture( static fn () => es_optimizer_autoload_render_page_links( 2, 3, 'cache' ) );
+		$middle = $this->capture( static fn () => es_optimizer_autoload_render_page_links( 2, 3, array( 's' => 'cache' ) ) );
 
 		$this->assertStringContainsString( 'paged=1', $middle );
 		$this->assertStringContainsString( '>Previous page</a>', $middle );
@@ -570,8 +584,8 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( '>Next page</a>', $middle );
 		$this->assertSame( 2, substr_count( $middle, 's=cache' ) );
 
-		$this->assertSame( '', $this->capture( static fn () => es_optimizer_autoload_render_page_links( 1, 1, '' ) ) );
-		$this->assertStringNotContainsString( 'Next page', $this->capture( static fn () => es_optimizer_autoload_render_page_links( 3, 3, '' ) ) );
+		$this->assertSame( '', $this->capture( static fn () => es_optimizer_autoload_render_page_links( 1, 1, array() ) ) );
+		$this->assertStringNotContainsString( 'Next page', $this->capture( static fn () => es_optimizer_autoload_render_page_links( 3, 3, array() ) ) );
 	}
 
 	/**
