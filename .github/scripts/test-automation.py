@@ -725,8 +725,8 @@ class SoftwareSupportTests(unittest.TestCase):
         self.assertEqual(found, {"3.1": {"active": "2029-01-01", "end": "2030-01-01"}, "3.0": {"ended": True}})
 
     def test_another_format_product_or_value_is_refused(self) -> None:
-        good = {"name": "2.0", "isEol": False}
-        cases = {
+        good: dict[str, object] = {"name": "2.0", "isEol": False}
+        cases: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = {
             "format": ([good], {"schema_version": "2.0.0"}),
             "product": ([good], {"result": {"name": "ruby", "releases": [good]}}),
             "no releases": ([], {}),
