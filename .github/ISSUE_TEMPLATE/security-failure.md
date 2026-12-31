@@ -38,7 +38,7 @@ channel described in [SECURITY.md](https://github.com/EngineScript/enginescript-
 
 **Resources:**
 
-- [Symfony Security Checker](https://github.com/FriendsOfPHP/security-advisories)
+- [Composer audit](https://getcomposer.org/doc/03-cli.md#audit)
 - [WordPress Security Best Practices](https://developer.wordpress.org/plugins/security/)
 
 This issue was automatically created by the CI/CD pipeline.
