@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T08:52:35+00:00\n"
+"POT-Creation-Date: 2026-12-31T20:22:11+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -374,22 +374,22 @@ msgid "Lookups are cheap, so a longer list does little harm, but each entry only
 msgstr ""
 
 #: includes/admin.php:406
-#: includes/admin.php:772
+#: includes/admin.php:773
 msgid "What it does:"
 msgstr ""
 
 #: includes/admin.php:407
-#: includes/admin.php:773
+#: includes/admin.php:774
 msgid "Effect on your site:"
 msgstr ""
 
 #: includes/admin.php:408
-#: includes/admin.php:774
+#: includes/admin.php:775
 msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:604
-#: includes/admin.php:1046
+#: includes/admin.php:1080
 msgid "Site Optimizer Settings"
 msgstr ""
 
@@ -398,119 +398,147 @@ msgstr ""
 msgid "Site Optimizer"
 msgstr ""
 
-#: includes/admin.php:777
+#: includes/admin.php:778
 msgid "What it does, its effect on your site, and its performance"
 msgstr ""
 
-#: includes/admin.php:848
+#: includes/admin.php:849
 msgid "Show more details"
 msgstr ""
 
-#: includes/admin.php:875
-#: includes/admin.php:966
+#: includes/admin.php:876
+#: includes/admin.php:973
 msgid "Front End"
 msgstr ""
 
-#: includes/admin.php:881
-#: includes/admin.php:967
+#: includes/admin.php:882
+#: includes/admin.php:974
 msgid "Admin & Services"
 msgstr ""
 
-#: includes/admin.php:887
+#: includes/admin.php:888
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:893
+#: includes/admin.php:894
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:902
+#: includes/admin.php:903
 #: includes/coupons-page.php:420
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:912
-#: includes/admin.php:970
+#: includes/admin.php:913
+#: includes/admin.php:977
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:921
-#: includes/uploads-page.php:361
+#: includes/admin.php:922
+#: includes/uploads-page.php:368
 msgid "Uploads Scan"
 msgstr ""
 
-#: includes/admin.php:930
+#: includes/admin.php:928
+#: includes/core-files-page.php:265
+msgid "WordPress Files"
+msgstr ""
+
+#: includes/admin.php:937
 #: includes/support-page.php:145
 msgid "Software Support"
 msgstr ""
 
-#: includes/admin.php:968
+#: includes/admin.php:975
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:971
+#: includes/admin.php:978
+#: includes/core-files-page.php:684
 #: includes/support-page.php:384
 msgid "Security"
 msgstr ""
 
-#: includes/admin.php:975
+#: includes/admin.php:982
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:1000
+#: includes/admin.php:1007
 msgid "Tools on this tab"
 msgstr ""
 
-#: includes/admin.php:1039
-msgid "You do not have sufficient permissions to access this page."
-msgstr ""
-
-#: includes/admin.php:1054
-msgid "This plugin is part of the EngineScript project."
+#. translators: 1: Current page number, 2: Number of pages.
+#: includes/admin.php:1053
+#, php-format
+msgid "Page %1$s of %2$s."
 msgstr ""
 
 #: includes/admin.php:1056
+#: includes/autoload-page.php:1232
+#: includes/coupons-page.php:1132
+#: includes/postmeta-page.php:1175
+#: includes/users-page.php:879
+msgid "Previous page"
+msgstr ""
+
+#: includes/admin.php:1060
+#: includes/autoload-page.php:1236
+#: includes/coupons-page.php:1136
+#: includes/postmeta-page.php:1179
+#: includes/users-page.php:883
+msgid "Next page"
+msgstr ""
+
+#: includes/admin.php:1073
+msgid "You do not have sufficient permissions to access this page."
+msgstr ""
+
+#: includes/admin.php:1088
+msgid "This plugin is part of the EngineScript project."
+msgstr ""
+
+#: includes/admin.php:1090
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:1060
-#: includes/uploads-page.php:765
+#: includes/admin.php:1094
+#: includes/uploads-page.php:775
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1075
+#: includes/admin.php:1109
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1084
+#: includes/admin.php:1118
 msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu."
 msgstr ""
 
-#: includes/admin.php:1106
+#: includes/admin.php:1140
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1164
+#: includes/admin.php:1198
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1166
+#: includes/admin.php:1200
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1172
+#: includes/admin.php:1206
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1174
+#: includes/admin.php:1208
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1193
+#: includes/admin.php:1227
 msgid "Settings"
 msgstr ""
 
@@ -525,7 +553,7 @@ msgstr ""
 #: includes/autoload-page.php:1272
 #: includes/postmeta-leftovers.php:713
 #: includes/postmeta-page.php:1010
-#: includes/uploads-page.php:585
+#: includes/uploads-page.php:591
 msgid "Size"
 msgstr ""
 
@@ -937,22 +965,6 @@ msgstr ""
 msgid "Clear the recorded results"
 msgstr ""
 
-#: includes/autoload-page.php:1232
-#: includes/coupons-page.php:1132
-#: includes/postmeta-page.php:1175
-#: includes/uploads-page.php:854
-#: includes/users-page.php:879
-msgid "Previous page"
-msgstr ""
-
-#: includes/autoload-page.php:1236
-#: includes/coupons-page.php:1136
-#: includes/postmeta-page.php:1179
-#: includes/uploads-page.php:858
-#: includes/users-page.php:883
-msgid "Next page"
-msgstr ""
-
 #: includes/autoload-page.php:1249
 msgid "Not loaded on every page"
 msgstr ""
@@ -1066,8 +1078,245 @@ msgstr ""
 msgid "%s (inactive plugin)"
 msgstr ""
 
-#: includes/bootstrap.php:91
+#: includes/bootstrap.php:106
 msgid "Support of the server software"
+msgstr ""
+
+#: includes/bootstrap.php:113
+msgid "WordPress files"
+msgstr ""
+
+#: includes/core-files-page.php:59
+msgid "You do not have sufficient permissions to check the WordPress files."
+msgstr ""
+
+#: includes/core-files-page.php:165
+msgid "Changed"
+msgstr ""
+
+#: includes/core-files-page.php:166
+msgid "Files of WordPress that are not as WordPress.org published them. A plugin never needs to change them, so this is a common sign of a break-in. An update that stopped halfway, or a change made by hand or by your host, also causes it. Installing the same version again repairs them."
+msgstr ""
+
+#: includes/core-files-page.php:169
+#: includes/core-files-page.php:193
+msgid "Not part of WordPress"
+msgstr ""
+
+#: includes/core-files-page.php:170
+msgid "Files in the folders of WordPress that do not belong to this version, program code beside them in the main folder of the site, and index.php files with code in wp-content. Look at each one before you delete it: security plugins, hosts, and other programs also put files there. Installing the same version again removes only what an earlier version left behind."
+msgstr ""
+
+#: includes/core-files-page.php:173
+#: includes/core-files-page.php:189
+msgid "Missing"
+msgstr ""
+
+#: includes/core-files-page.php:174
+msgid "Files of WordPress that are not there. Installing the same version again brings them back. The readme, the license, and the sample settings file are not needed, and many people delete them on purpose."
+msgstr ""
+
+#: includes/core-files-page.php:188
+msgid "Differs from the official file"
+msgstr ""
+
+#: includes/core-files-page.php:190
+msgid "Missing, but not needed"
+msgstr ""
+
+#: includes/core-files-page.php:191
+msgid "An earlier WordPress had a file here, which updates normally delete"
+msgstr ""
+
+#: includes/core-files-page.php:192
+msgid "Holds code, but this file is normally empty"
+msgstr ""
+
+#: includes/core-files-page.php:209
+msgid "The WordPress files were checked."
+msgstr ""
+
+#: includes/core-files-page.php:210
+msgid "The check is not finished: it stopped to keep the request short. Continue it below."
+msgstr ""
+
+#: includes/core-files-page.php:211
+msgid "The official list could not be downloaded from WordPress.org, so nothing was checked. Try again later. If it keeps failing, ask your host whether the server may contact api.wordpress.org."
+msgstr ""
+
+#: includes/core-files-page.php:212
+msgid "WordPress.org has no list for the installed version in its language, so nothing could be checked. Test versions of WordPress have none."
+msgstr ""
+
+#: includes/core-files-page.php:213
+msgid "Nothing was deleted: this site does not allow changes to its files from the admin area."
+msgstr ""
+
+#: includes/core-files-page.php:214
+msgid "The result could not be kept. Try again."
+msgstr ""
+
+#: includes/core-files-page.php:245
+msgid "Compare the files of WordPress with the official ones, to find files that were changed, added, or lost."
+msgstr ""
+
+#: includes/core-files-page.php:246
+msgid "Downloads the list of files that WordPress.org publishes for your version, and compares every file in wp-admin, wp-includes, and the main folder with it. It also lists files that are not part of WordPress. Not checked: plugins, themes, the uploads folder, wp-config.php, and the database. A listed file is not proven to be harmful, and an empty list does not prove that the site is clean. Someone who can change the files of a site can also change this plugin, so after a break-in also run \"wp core verify-checksums\" on the server, or ask your host to."
+msgstr ""
+
+#: includes/core-files-page.php:247
+msgid "The check changes nothing. It sends WordPress.org the version and the language of your WordPress, not the address of your site. Deleting a file removes it from the server for good, and only a backup can bring it back; only files that are not part of WordPress can be deleted, and only while they are unchanged since the check. The search link opens Google in a new tab and sends it the name of the file; nothing is sent before you click it."
+msgstr ""
+
+#: includes/core-files-page.php:248
+msgid "The check runs only when you start it, and visitors do not wait for it. It reads about 3,500 files, which takes a few seconds on most servers. After 15 seconds it stops, and a button continues it. The result is kept until the next check or the next update of WordPress."
+msgstr ""
+
+#: includes/core-files-page.php:329
+msgid "The files of the installed WordPress have not been checked yet."
+msgstr ""
+
+#: includes/core-files-page.php:330
+msgid "Check the WordPress files"
+msgstr ""
+
+#: includes/core-files-page.php:338
+msgid "Continue the check"
+msgstr ""
+
+#: includes/core-files-page.php:342
+msgid "Check again from the start"
+msgstr ""
+
+#: includes/core-files-page.php:345
+msgid "Each click works for up to 15 seconds."
+msgstr ""
+
+#. translators: 1: Date and time, 2: WordPress version, with its language if it is not English, 3: Number of files, 4: Seconds.
+#: includes/core-files-page.php:361
+#, php-format
+msgid "Checked %1$s against the official list of WordPress %2$s. Files checked: %3$s. Time: %4$s seconds."
+msgstr ""
+
+#. translators: 1: Date and time, 2: WordPress version, with its language if it is not English, 3: Number of files, 4: Seconds.
+#: includes/core-files-page.php:363
+#, php-format
+msgid "Not finished yet; stopped %1$s. Compared with the official list of WordPress %2$s. Files checked so far: %3$s. Time so far: %4$s seconds."
+msgstr ""
+
+#. translators: %s: Number of files and folders.
+#: includes/core-files-page.php:373
+#, php-format
+msgid "%s file or folder could not be read, so it was not checked."
+msgid_plural "%s files or folders could not be read, so they were not checked."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/core-files-page.php:377
+msgid "Nothing is wrong: every file that WordPress needs is the official one, and no unknown file was found."
+msgstr ""
+
+#: includes/core-files-page.php:425
+msgid "Repair WordPress"
+msgstr ""
+
+#: includes/core-files-page.php:428
+msgid "This site does not allow updates from the admin area. To replace the files of WordPress, ask your host, or run \"wp core download --force --skip-content\" with your version on the server."
+msgstr ""
+
+#: includes/core-files-page.php:436
+msgid "WordPress installs only its newest version again, and this site runs another one. Updating WordPress also replaces all its files."
+msgstr ""
+
+#: includes/core-files-page.php:437
+msgid "Go to the Updates screen"
+msgstr ""
+
+#: includes/core-files-page.php:442
+msgid "WordPress can download its version again and replace all its files. This repairs the changed files and brings back the missing ones. Your plugins, themes, uploads, wp-config.php, and the database are not touched. Files that are not part of WordPress stay, except those that an earlier version left behind. Changes that someone made to the files of WordPress on purpose are lost. Visitors may see a maintenance message for a moment. Make a backup first."
+msgstr ""
+
+#. translators: %s: WordPress version.
+#: includes/core-files-page.php:448
+#, php-format
+msgid "Re-install version %s"
+msgstr ""
+
+#: includes/core-files-page.php:506
+#: includes/uploads-page.php:619
+msgid "Listed files"
+msgstr ""
+
+#: includes/core-files-page.php:507
+#: includes/uploads-page.php:620
+msgid "File lists"
+msgstr ""
+
+#. translators: 1: Number of files kept, 2: Number of files found.
+#: includes/core-files-page.php:512
+#, php-format
+msgid "This list keeps %1$s of the %2$s files found. After you have dealt with these, check again for the others."
+msgstr ""
+
+#: includes/core-files-page.php:516
+#: includes/uploads-page.php:678
+msgid "No files of this kind were found."
+msgstr ""
+
+#: includes/core-files-page.php:524
+msgid "The contents of a file named like wp-config.php are not shown, because it probably holds the password of the database. If it is an old copy, delete it."
+msgstr ""
+
+#: includes/core-files-page.php:528
+msgid "\"Modified\" is stored with the file, and whoever writes a file can set it to any date. \"Changed on disk\" is set by the server when the file is written, renamed, or moved here, so it is harder to fake."
+msgstr ""
+
+#: includes/core-files-page.php:542
+#: includes/uploads-page.php:654
+msgid "Delete the selected files"
+msgstr ""
+
+#: includes/core-files-page.php:551
+msgid "This site does not allow changes to its files from the admin area, so the files cannot be deleted here. Delete them over SFTP or SSH, or ask your host."
+msgstr ""
+
+#: includes/core-files-page.php:580
+#: includes/uploads-page.php:670
+msgid "Select all files on this page"
+msgstr ""
+
+#. translators: %s: File name.
+#: includes/core-files-page.php:612
+#: includes/uploads-page.php:716
+#, php-format
+msgid "Select the file %s"
+msgstr ""
+
+#: includes/core-files-page.php:643
+#: includes/uploads-page.php:904
+msgid "Delete this file"
+msgstr ""
+
+#: includes/core-files-page.php:657
+msgid "The files do not go to a trash: only a backup can bring them back. If a plugin, your host, or another program uses one of them, that part of the site stops working."
+msgstr ""
+
+#: includes/core-files-page.php:680
+msgid "The WordPress files are the official ones"
+msgstr ""
+
+#: includes/core-files-page.php:681
+msgid "Some WordPress files are not as they should be"
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of changed files, 3: Number of files that are not part of WordPress, 4: Number of missing files.
+#: includes/core-files-page.php:690
+#, php-format
+msgid "Site Optimizer last compared the files of WordPress with the official list on %1$s. Changed files: %2$s. Files that are not part of WordPress: %3$s. Missing files: %4$s."
+msgstr ""
+
+#: includes/core-files-page.php:697
+msgid "See the files, or check them again"
 msgstr ""
 
 #: includes/coupons-page.php:59
@@ -1331,7 +1580,7 @@ msgstr ""
 #: includes/coupons-page.php:632
 #: includes/coupons-page.php:662
 #: includes/leftovers.php:277
-#: includes/uploads-page.php:1002
+#: includes/uploads-page.php:1026
 msgid "Cancel"
 msgstr ""
 
@@ -2682,92 +2931,92 @@ msgid_plural "%d entries were skipped: they are not on the list of the last scan
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/uploads-page.php:297
+#: includes/uploads-page.php:295
 msgid "The uploads folder was scanned."
 msgstr ""
 
-#: includes/uploads-page.php:298
+#: includes/uploads-page.php:296
 msgid "The scan is not finished: it stopped to keep the request short. Continue it below."
 msgstr ""
 
-#: includes/uploads-page.php:299
+#: includes/uploads-page.php:297
 msgid "The uploads folder could not be scanned, or the result could not be kept. Try again."
 msgstr ""
 
 #. translators: %d: Number of files.
-#: includes/uploads-page.php:315
+#: includes/uploads-page.php:322
 #, php-format
 msgid "%d file was deleted permanently."
 msgid_plural "%d files were deleted permanently."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/uploads-page.php:326
+#: includes/uploads-page.php:333
 msgid "Nothing was selected, so nothing was deleted."
 msgstr ""
 
-#: includes/uploads-page.php:339
+#: includes/uploads-page.php:346
 msgid "Find files in the uploads folder that do not belong there, look at them, and delete them."
 msgstr ""
 
-#: includes/uploads-page.php:340
+#: includes/uploads-page.php:347
 msgid "Looks for files that can run on the server, files that hide what they are, files that change how the server works, files that can harm visitors, and files that should not be public. It checks every name, and reads the first and last 64 KB of most files to find PHP code in images and scripts in SVG files. A listed file is not proven to be harmful: some plugins keep such files there. An empty list does not prove that the site is clean: only the uploads folder is scanned, and code in the middle of a large file is not seen. Files that only protect a folder, such as an index.php without code, are left out."
 msgstr ""
 
-#: includes/uploads-page.php:341
+#: includes/uploads-page.php:348
 msgid "Scanning changes nothing. Deleting a file removes it from the server for good: it does not go to a trash, and only a backup can bring it back. Only files from the last scan can be deleted, and only while they are unchanged. When you delete a link, the file it leads to stays. The search link opens Google in a new tab and sends it the name of the file; nothing is sent before you click it."
 msgstr ""
 
-#: includes/uploads-page.php:342
+#: includes/uploads-page.php:349
 msgid "The scan runs only when you start it, and visitors do not wait for it. Each click scans for up to 15 seconds; with very many files the scan then stops, and a button continues it. The result is kept for a day."
 msgstr ""
 
-#: includes/uploads-page.php:472
+#: includes/uploads-page.php:478
 msgid "The uploads folder has not been scanned yet."
 msgstr ""
 
-#: includes/uploads-page.php:473
+#: includes/uploads-page.php:479
 msgid "Scan the uploads folder"
 msgstr ""
 
-#: includes/uploads-page.php:485
+#: includes/uploads-page.php:491
 msgid "Continue the scan"
 msgstr ""
 
-#: includes/uploads-page.php:488
+#: includes/uploads-page.php:494
 msgid "Scan again from the start"
 msgstr ""
 
-#: includes/uploads-page.php:499
+#: includes/uploads-page.php:505
 msgid "Each click scans for up to 15 seconds."
 msgstr ""
 
-#: includes/uploads-page.php:512
+#: includes/uploads-page.php:518
 msgid "This site keeps its uploads on another service, not on this server, so they cannot be scanned here."
 msgstr ""
 
-#: includes/uploads-page.php:513
+#: includes/uploads-page.php:519
 msgid "The uploads folder of this site also holds WordPress or its plugins, whose PHP files belong there. It cannot be scanned."
 msgstr ""
 
-#: includes/uploads-page.php:514
+#: includes/uploads-page.php:520
 msgid "The uploads folder does not exist or cannot be read."
 msgstr ""
 
 #. translators: 1: Date and time, 2: Number of files, 3: Number of folders, 4: Number of files listed, 5: Seconds.
-#: includes/uploads-page.php:530
+#: includes/uploads-page.php:536
 #, php-format
 msgid "Scanned %1$s. Files checked: %2$s, in %3$s folders. Files listed: %4$s. Time: %5$s seconds."
 msgstr ""
 
 #. translators: 1: Date and time, 2: Number of files, 3: Number of folders, 4: Number of files listed, 5: Seconds.
-#: includes/uploads-page.php:532
+#: includes/uploads-page.php:538
 #, php-format
 msgid "Not finished yet; stopped %1$s. Files checked so far: %2$s, in %3$s folders. Files listed so far: %4$s. Time so far: %5$s seconds."
 msgstr ""
 
 #. translators: %s: Number of files and folders.
-#: includes/uploads-page.php:543
+#: includes/uploads-page.php:549
 #, php-format
 msgid "%s file or folder could not be read, so it was not checked, or only by its name."
 msgid_plural "%s files or folders could not be read, so they were not checked, or only by their names."
@@ -2775,156 +3024,120 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: Number of linked folders.
-#: includes/uploads-page.php:548
+#: includes/uploads-page.php:554
 #, php-format
 msgid "%s linked folder was not scanned, because it leads to another place on the server."
 msgid_plural "%s linked folders were not scanned, because they lead to other places on the server."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/uploads-page.php:552
+#: includes/uploads-page.php:558
 msgid "The scan covers the uploads of this site only. Each site of the network has its own page."
 msgstr ""
 
-#: includes/uploads-page.php:583
+#: includes/uploads-page.php:589
 msgid "File"
 msgstr ""
 
-#: includes/uploads-page.php:584
+#: includes/uploads-page.php:590
 msgid "Why it is listed"
 msgstr ""
 
-#: includes/uploads-page.php:586
+#: includes/uploads-page.php:592
 msgid "Uploaded"
 msgstr ""
 
-#: includes/uploads-page.php:587
+#: includes/uploads-page.php:593
 msgid "Modified"
 msgstr ""
 
-#: includes/uploads-page.php:588
+#: includes/uploads-page.php:594
 msgid "Changed on disk"
 msgstr ""
 
-#: includes/uploads-page.php:613
-msgid "Listed files"
-msgstr ""
-
-#: includes/uploads-page.php:614
-msgid "File lists"
-msgstr ""
-
 #. translators: 1: Number of files kept, 2: Number of files found.
-#: includes/uploads-page.php:619
+#: includes/uploads-page.php:625
 #, php-format
 msgid "This list keeps %1$s of the %2$s files found. After you have dealt with these, scan again for the others."
 msgstr ""
 
-#: includes/uploads-page.php:623
+#: includes/uploads-page.php:629
 msgid "\"Uploaded\" comes from the Media Library; a dash means that the file is not in it. \"Modified\" is stored with the file, and whoever writes a file can set it to any date. \"Changed on disk\" is set by the server when the file is written, renamed, or moved here, so it is harder to fake. Servers do not tell PHP when a file was created."
 msgstr ""
 
-#: includes/uploads-page.php:648
-msgid "Delete the selected files"
-msgstr ""
-
-#: includes/uploads-page.php:664
-msgid "Select all files on this page"
-msgstr ""
-
-#: includes/uploads-page.php:672
-msgid "No files of this kind were found."
-msgstr ""
-
-#. translators: %s: File name.
-#: includes/uploads-page.php:710
-#, php-format
-msgid "Select the file %s"
-msgstr ""
-
-#: includes/uploads-page.php:744
+#: includes/uploads-page.php:752
 msgid "View contents"
 msgstr ""
 
-#: includes/uploads-page.php:762
+#: includes/uploads-page.php:772
 msgid "Search on Google"
 msgstr ""
 
 #. translators: 1: Date and time, 2: Username.
-#: includes/uploads-page.php:814
+#: includes/uploads-page.php:824
 #, php-format
 msgid "%1$s by %2$s"
 msgstr ""
 
-#. translators: 1: Current page number, 2: Number of pages.
-#: includes/uploads-page.php:851
-#, php-format
-msgid "Page %1$s of %2$s."
-msgstr ""
-
 #. translators: %s: File name.
-#: includes/uploads-page.php:877
+#: includes/uploads-page.php:857
 #, php-format
 msgid "Contents of %s"
 msgstr ""
 
-#: includes/uploads-page.php:878
+#: includes/uploads-page.php:858
 msgid "Back to the list"
 msgstr ""
 
 #. translators: %s: Path on the server.
-#: includes/uploads-page.php:890
+#: includes/uploads-page.php:885
 #, php-format
 msgid "This is a link, so its contents are not shown. It leads to: %s"
 msgstr ""
 
-#: includes/uploads-page.php:891
+#: includes/uploads-page.php:886
 msgid "The file is gone, cannot be read, or has changed since the scan. Scan again."
 msgstr ""
 
-#: includes/uploads-page.php:913
-msgid "Delete this file"
-msgstr ""
-
 #. translators: 1: First byte shown, 2: Last byte shown, 3: Size of the file in bytes.
-#: includes/uploads-page.php:929
+#: includes/uploads-page.php:920
 #, php-format
 msgid "Bytes %1$s to %2$s of %3$s, shown as text. Nothing in it runs. Dots stand for what is not text."
 msgstr ""
 
+#: includes/uploads-page.php:958
+msgid "The files do not go to a trash: only a backup can bring them back. If a plugin or a page uses one of them, that part of the site stops working."
+msgstr ""
+
+#: includes/uploads-page.php:966
+msgid "A file with a date under \"Uploaded\" is in the Media Library. Deleting it here leaves its entry there without a file; delete it in the Media Library to remove both."
+msgstr ""
+
 #. translators: %s: Number of files.
-#: includes/uploads-page.php:968
+#: includes/uploads-page.php:992
 #, php-format
 msgid "Delete %s file permanently?"
 msgid_plural "Delete %s files permanently?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/uploads-page.php:971
+#: includes/uploads-page.php:995
 msgid "Nothing was deleted. Tick the box first."
 msgstr ""
 
-#: includes/uploads-page.php:974
+#: includes/uploads-page.php:998
 msgid "This cannot be undone."
 msgstr ""
 
-#: includes/uploads-page.php:975
-msgid "The files do not go to a trash: only a backup can bring them back. If a plugin or a page uses one of them, that part of the site stops working."
-msgstr ""
-
-#: includes/uploads-page.php:983
-msgid "A file with a date under \"Uploaded\" is in the Media Library. Deleting it here leaves its entry there without a file; delete it in the Media Library to remove both."
-msgstr ""
-
-#: includes/uploads-page.php:987
+#: includes/uploads-page.php:1008
 msgid "If one of these files is harmful, someone has probably got into this site, and deleting the file does not close the way in. Also update WordPress, the plugins, and the themes, check the administrators on the Users screen, change the passwords, and ask your host for help or restore a backup from before the break-in."
 msgstr ""
 
-#: includes/uploads-page.php:1000
+#: includes/uploads-page.php:1024
 msgid "I understand that these files are deleted permanently."
 msgstr ""
 
-#: includes/uploads-page.php:1001
+#: includes/uploads-page.php:1025
 msgid "Delete the files permanently"
 msgstr ""
 
@@ -3328,7 +3541,7 @@ msgstr ""
 #: uninstall.php:118
 #: uninstall.php:150
 #: uninstall.php:207
-#: uninstall.php:523
+#: uninstall.php:526
 msgid "The WordPress database object is unavailable."
 msgstr ""
 
@@ -3347,51 +3560,51 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:260
+#: uninstall.php:262
 #, php-format
 msgid "The current site changed while the settings of site %d were being deleted."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:276
+#: uninstall.php:278
 #, php-format
 msgid "The settings of site %d could not be verified as removed."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:286
+#: uninstall.php:288
 #, php-format
 msgid "The settings of site %d are still stored after deletion."
 msgstr ""
 
-#: uninstall.php:311
+#: uninstall.php:313
 msgid "The site-switch state could not be read."
 msgstr ""
 
-#: uninstall.php:346
-#: uninstall.php:352
-#: uninstall.php:359
+#: uninstall.php:348
+#: uninstall.php:354
+#: uninstall.php:361
 msgid "WordPress could not switch back to the original site."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:388
+#: uninstall.php:390
 #, php-format
 msgid "WordPress could not switch to site %d."
 msgstr ""
 
 #. translators: 1: Number of sites, 2: Comma-separated site IDs.
-#: uninstall.php:440
+#: uninstall.php:442
 #, php-format
 msgid "Settings could not be removed from %1$d site. Site ID: %2$s."
 msgid_plural "Settings could not be removed from %1$d sites. Site IDs, at most the first 20: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uninstall.php:499
+#: uninstall.php:501
 msgid "A site was created during removal."
 msgstr ""
 
-#: uninstall.php:548
+#: uninstall.php:551
 msgid "Site Optimizer removal failed"
 msgstr ""

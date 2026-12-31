@@ -605,11 +605,11 @@ final class AutoloadLeftoversTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test']['dropins'] = array( 'object-cache.php' => array( 'Name' => 'Redis Object Cache' ) );
 
 		$sources = es_optimizer_autoload_get_unlisted_sources( $this->folder );
-		$this->assertSame( array( $this->folder . '/loader', '/srv/wp/wp-content/object-cache.php' ), array_column( $sources, 'path' ) );
+		$this->assertSame( array( $this->folder . '/loader', WP_CONTENT_DIR . '/object-cache.php' ), array_column( $sources, 'path' ) );
 		$this->assertSame( array( true, true ), array_column( $sources, 'active' ) );
 		$this->assertSame( array( 'loader', 'Redis Object Cache' ), array_column( $sources, 'name' ) );
 
-		$this->assertSame( array( '/srv/wp/wp-content/object-cache.php' ), array_column( es_optimizer_autoload_get_unlisted_sources( $this->folder . '/none' ), 'path' ) );
-		$this->assertContains( '/srv/wp/wp-content/object-cache.php', array_column( es_optimizer_autoload_get_sources(), 'path' ) );
+		$this->assertSame( array( WP_CONTENT_DIR . '/object-cache.php' ), array_column( es_optimizer_autoload_get_unlisted_sources( $this->folder . '/none' ), 'path' ) );
+		$this->assertContains( WP_CONTENT_DIR . '/object-cache.php', array_column( es_optimizer_autoload_get_sources(), 'path' ) );
 	}
 }

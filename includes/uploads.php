@@ -242,10 +242,21 @@ function es_optimizer_uploads_scan_entry( array &$scan, string $base, string $pa
 	++$scan['files'];
 	$found = es_optimizer_uploads_check_file( $full, $name );
 
-	if ( null === $found || null === $state ) {
-		return;
+	if ( null !== $found && null !== $state ) {
+		es_optimizer_uploads_add_found( $scan, $path, $found, $state );
 	}
+}
 
+/**
+ * Put a file on the list of its group, or only count it when the list is full.
+ *
+ * @since 2.8.0
+ * @param array{time: int, seconds: float, files: int, folders: int, links: int, unread: int, pending: array<int, array{0: string, 1: string}>, counts: array<string, int>, found: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>} $scan Scan so far; it is changed.
+ * @param string                                                                                                                                                                                                                                                                                              $path  Path of the file.
+ * @param array{group: string, reason: string, offset: int}                                                                                                                                                                                                                                                   $found Group of the list, why the file is on it, and where in the file the reason stands.
+ * @param array{size: int, modified: int, changed: int}                                                                                                                                                                                                                                                       $state Size and dates of the file.
+ */
+function es_optimizer_uploads_add_found( array &$scan, string $path, array $found, array $state ): void {
 	$group                    = $found['group'];
 	$scan['counts'][ $group ] = ( $scan['counts'][ $group ] ?? 0 ) + 1;
 
@@ -285,17 +296,28 @@ function es_optimizer_uploads_read_state( string $full ): ?array {
 /**
  * Keep a scan.
  *
- * File names can hold bytes that are not UTF-8, which the database refuses, so paths are kept encoded.
- *
  * @since 2.8.0
  * @param array{time: int, seconds: float, files: int, folders: int, links: int, unread: int, pending: array<int, array{0: string, 1: string}>, counts: array<string, int>, found: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>} $scan Scan.
  * @return bool Whether it was kept.
  */
 function es_optimizer_uploads_save_scan( array $scan ): bool {
+	return set_transient( ES_SITE_OPTIMIZER_UPLOADS_SCAN_TRANSIENT, es_optimizer_uploads_pack_scan( $scan ), ES_SITE_OPTIMIZER_UPLOADS_KEEP_SECONDS );
+}
+
+/**
+ * Prepare a scan for the database.
+ *
+ * File names can hold bytes that are not UTF-8, which the database refuses, so paths are kept encoded.
+ *
+ * @since 2.8.0
+ * @param array{time: int, seconds: float, files: int, folders: int, links: int, unread: int, pending: array<int, array{0: string, 1: string}>, counts: array<string, int>, found: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>} $scan Scan.
+ * @return array{time: int, seconds: float, files: int, folders: int, links: int, unread: int, pending: array<int, array{0: string, 1: string}>, counts: array<string, int>, found: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>} Scan with encoded paths.
+ */
+function es_optimizer_uploads_pack_scan( array $scan ): array {
 	$scan['pending'] = array_map( static fn ( array $entry ): array => array_map( rawurlencode( ... ), $entry ), $scan['pending'] );
 	$scan['found']   = array_map( static fn ( array $file ): array => [ 'path' => rawurlencode( $file['path'] ) ] + $file, $scan['found'] );
 
-	return set_transient( ES_SITE_OPTIMIZER_UPLOADS_SCAN_TRANSIENT, $scan, ES_SITE_OPTIMIZER_UPLOADS_KEEP_SECONDS );
+	return $scan;
 }
 
 /**
@@ -305,8 +327,17 @@ function es_optimizer_uploads_save_scan( array $scan ): bool {
  * @return array{time: int, seconds: float, files: int, folders: int, links: int, unread: int, pending: array<int, array{0: string, 1: string}>, counts: array<string, int>, found: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>}|null Scan, or null when none is kept.
  */
 function es_optimizer_uploads_get_scan(): ?array {
-	$kept = get_transient( ES_SITE_OPTIMIZER_UPLOADS_SCAN_TRANSIENT );
+	return es_optimizer_uploads_unpack_scan( get_transient( ES_SITE_OPTIMIZER_UPLOADS_SCAN_TRANSIENT ) );
+}
 
+/**
+ * Read a scan as it came from the database.
+ *
+ * @since 2.8.0
+ * @param mixed $kept Scan as it was kept.
+ * @return array{time: int, seconds: float, files: int, folders: int, links: int, unread: int, pending: array<int, array{0: string, 1: string}>, counts: array<string, int>, found: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>}|null Scan, or null when it is none.
+ */
+function es_optimizer_uploads_unpack_scan( mixed $kept ): ?array {
 	if ( ! is_array( $kept ) || ! is_array( $kept['found'] ?? null ) || ! is_array( $kept['pending'] ?? null ) || ! is_array( $kept['counts'] ?? null ) ) {
 		return null;
 	}
@@ -386,14 +417,33 @@ function es_optimizer_uploads_pick( mixed $ids, array $found ): array {
  * @return array{changed: int, skipped: array<string, int>} Number of files deleted, and how many were skipped for each reason: 'unlisted', 'changed_since', or 'failed'.
  */
 function es_optimizer_uploads_delete( mixed $ids ): array {
-	$base    = es_optimizer_uploads_folder()['path'];
-	$scan    = es_optimizer_uploads_get_scan() ?? es_optimizer_uploads_new_scan();
-	$picked  = es_optimizer_uploads_pick( $ids, $scan['found'] );
+	$base   = es_optimizer_uploads_folder()['path'];
+	$scan   = es_optimizer_uploads_get_scan() ?? es_optimizer_uploads_new_scan();
+	$result = es_optimizer_uploads_delete_picked( $scan, es_optimizer_uploads_pick( $ids, $scan['found'] ), static fn ( array $file ): string => es_optimizer_uploads_delete_file( $base, $file ) );
+
+	if ( $result['changed'] > 0 ) {
+		es_optimizer_uploads_save_scan( $scan );
+	}
+
+	return $result;
+}
+
+/**
+ * Delete the picked files of a scan, and take them off its list.
+ *
+ * @since 2.8.0
+ * @param array{time: int, seconds: float, files: int, folders: int, links: int, unread: int, pending: array<int, array{0: string, 1: string}>, counts: array<string, int>, found: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>} $scan   Scan; it is changed.
+ * @param array{files: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>, unknown: int}                                                                                                                                               $picked Files by ID, and how many entries were not listed.
+ * @param Closure                                                                                                                                                                                                                                                                                             $delete Deletes one file, and returns an empty string or why it was skipped.
+ * @phpstan-param Closure(array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}): string $delete
+ * @return array{changed: int, skipped: array<string, int>} Number of files deleted, and how many were skipped for each reason: 'unlisted', 'changed_since', or 'failed'.
+ */
+function es_optimizer_uploads_delete_picked( array &$scan, array $picked, Closure $delete ): array {
 	$reasons = array_fill( 0, $picked['unknown'], 'unlisted' );
 	$changed = 0;
 
 	foreach ( $picked['files'] as $id => $file ) {
-		$reason = es_optimizer_uploads_delete_file( $base, $file );
+		$reason = $delete( $file );
 
 		if ( '' !== $reason ) {
 			$reasons[] = $reason;
@@ -403,10 +453,6 @@ function es_optimizer_uploads_delete( mixed $ids ): array {
 		++$changed;
 		$scan['counts'][ $file['group'] ] = max( 0, ( $scan['counts'][ $file['group'] ] ?? 0 ) - 1 );
 		unset( $scan['found'][ $id ] );
-	}
-
-	if ( $changed > 0 ) {
-		es_optimizer_uploads_save_scan( $scan );
 	}
 
 	return [
@@ -419,7 +465,7 @@ function es_optimizer_uploads_delete( mixed $ids ): array {
  * Delete one listed file, when it is still the one that the scan saw.
  *
  * @since 2.8.0
- * @param string                                                                                                  $base Real path of the uploads folder.
+ * @param string                                                                                                  $base Real path of the folder that was scanned.
  * @param array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int} $file Listed file.
  * @return string Empty when the file is gone, or why it was skipped: 'changed_since' or 'failed'.
  */
@@ -440,9 +486,9 @@ function es_optimizer_uploads_delete_file( string $base, array $file ): string {
  * Find a listed file on the disk, when it is still the one that the scan saw.
  *
  * @since 2.8.0
- * @param string                                                                                                  $base Real path of the uploads folder.
+ * @param string                                                                                                  $base Real path of the folder that was scanned.
  * @param array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int} $file Listed file.
- * @return string|null Full path, or null when the file is gone, has changed, or no longer stands in the uploads folder.
+ * @return string|null Full path, or null when the file is gone, has changed, or no longer stands in that folder.
  */
 function es_optimizer_uploads_locate( string $base, array $file ): ?string {
 	$full = $base . '/' . $file['path'];

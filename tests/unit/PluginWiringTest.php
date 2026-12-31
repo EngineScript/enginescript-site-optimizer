@@ -72,6 +72,8 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			// Site Health runs its tests from cron too.
 			array( 'site_status_tests', 'es_optimizer_add_site_health_test', 10, 1 ),
 			array( 'site_status_autoloaded_options_action_to_perform', 'es_optimizer_add_site_health_link', 10, 1 ),
+			// WordPress can update itself from cron.
+			array( '_core_updated_successfully', 'es_optimizer_forget_core_scan', 10, 0 ),
 		);
 
 		$registered = array();

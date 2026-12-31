@@ -197,7 +197,7 @@ function es_optimizer_uninstall_get_site_ids( int $last_id, int $maximum_id ): a
  * @since 2.2.0
  * @since 2.5.0 Restores switched-off options and deletes their log, deletes the post meta block list and recording, and stops a coupon removal.
  * @since 2.6.0 Unblocks the users the plugin blocked and deletes the user scan.
- * @since 2.8.0 Stops keeping options off, and deletes the records of downloaded leftovers, the scan of the uploads folder, and the results of the checks.
+ * @since 2.8.0 Stops keeping options off, and deletes the records of downloaded leftovers, the scans of the uploads folder and the WordPress files, and the results of the checks.
  * @throws RuntimeException If an option cannot be restored, the site changes, verification fails or a row remains.
  */
 function es_optimizer_uninstall_current_site_options(): void {
@@ -239,6 +239,8 @@ function es_optimizer_uninstall_current_site_options(): void {
 	delete_transient( 'es_optimizer_meta_scan' );
 	delete_transient( 'es_optimizer_meta_export' );
 	delete_transient( 'es_optimizer_uploads_scan' );
+	// A network keeps this one among its own options, which are deleted last.
+	delete_option( 'es_optimizer_core_scan' );
 	delete_transient( 'es_optimizer_support_checks' );
 	// A coupon removal that is still running stops here; coupons it already removed stay removed.
 	es_optimizer_coupons_unschedule();
@@ -266,7 +268,7 @@ function es_optimizer_uninstall_current_site_options(): void {
 	// delete_option can mark notoptions even after a failed DELETE; bypass that cache.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Only a successful physical read proves absence after native deletion.
 	$rows = $database->query(
-		(string) $database->prepare( 'SELECT option_id FROM %i WHERE option_name IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) LIMIT 1', $database->options, 'es_optimizer_options', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes', ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION, ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION, ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION, ES_SITE_OPTIMIZER_USERS_SCAN_OPTION, ES_SITE_OPTIMIZER_USERS_MAIL_OPTION, ES_SITE_OPTIMIZER_USERS_ALLOWED_OPTION )
+		(string) $database->prepare( 'SELECT option_id FROM %i WHERE option_name IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) LIMIT 1', $database->options, 'es_optimizer_options', 'es_optimizer_core_scan', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes', ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION, ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION, ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION, ES_SITE_OPTIMIZER_USERS_SCAN_OPTION, ES_SITE_OPTIMIZER_USERS_MAIL_OPTION, ES_SITE_OPTIMIZER_USERS_ALLOWED_OPTION )
 	);
 
 	if ( ! is_int( $rows ) ) {
@@ -506,8 +508,9 @@ function es_optimizer_uninstall_network_options(): void {
 		);
 	}
 
-	// Every site is restored and cleaned, so the network's list of sites with changes goes too.
+	// Every site is restored and cleaned, so the network's list of sites with changes goes too, and what the network keeps.
 	delete_site_option( ES_SITE_OPTIMIZER_AUTOLOAD_SITES_OPTION );
+	delete_site_option( 'es_optimizer_core_scan' );
 }
 
 /**

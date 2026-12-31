@@ -4,10 +4,11 @@
 ## System
 
 A WordPress plugin (minimums WordPress 7.0, PHP 8.3) that turns off optional
-WordPress features, adds resource hints, and gives administrators six tools
+WordPress features, adds resource hints, and gives administrators seven tools
 under Settings > Site Optimizer: Autoloaded Options, Post Meta, Used Coupons
-(WooCommerce only), Users (single sites only), Uploads Scan, and Software
-Support (both on a network for network administrators only). It runs inside every
+(WooCommerce only), Users (single sites only), Uploads Scan, WordPress Files,
+and Software Support (the last three on a network for network administrators
+only). It runs inside every
 WordPress request of the site that activates it, on single sites and multisite.
 Site owners install it from release archives; `.distignore` decides what ships.
 `tests/`, `stubs/`, `.github/`, and the lint and analysis configuration do not
@@ -69,6 +70,7 @@ process (assumed: trusted code).
   cross-site request, triggers a tab action: block, unblock, or delete users,
   export the user list, remove coupons, switch autoload flags, block meta keys,
   download or delete left-behind options and meta, scan the uploads folder,
+  check the WordPress files,
   show or delete a file, start a recording, or change settings. Where: S1, S3.
   Why: these actions
   delete data and change every request. (assumed)
@@ -112,6 +114,16 @@ process (assumed: trusted code).
   P1 or P2, runs as script in the page. Where: S12. (assumed)
 - W16 A changed or faulty source ships dates that call unsupported software
   supported. Where: S9. (assumed)
+- W17 A request deletes a file of WordPress, of a plugin, or of a theme,
+  `wp-config.php`, or a file that has changed since the check of the WordPress
+  files. Where: S13. (assumed)
+- W18 A changed or added file in `wp-admin` or `wp-includes` is on none of the
+  lists after a finished check, and is not one of the harmless files that the
+  check leaves out (I34), for example because the official list was replaced on
+  its way. Someone who can write files can also change this plugin; that is
+  known, and the page says so. Where: S13. (assumed)
+- W19 The page shows the contents of `wp-config.php`, or of a copy that is named
+  like it. Where: S13. (assumed)
 
 ## Not wanted
 
@@ -164,7 +176,8 @@ process (assumed: trusted code).
 
 - paths: `includes/autoload-page.php`, `includes/postmeta-page.php`,
   `includes/coupons-page.php`, `includes/users-page.php`,
-  `includes/uploads-page.php`, `includes/support-page.php`
+  `includes/uploads-page.php`, `includes/core-files-page.php`,
+  `includes/support-page.php`
 - reached by: P4; P1 to P3 by forged requests or direct `load-` requests
 - input: POST fields of each tab form, GET view and paging fields, the
   `es_find` nonce
@@ -176,6 +189,7 @@ process (assumed: trusted code).
     `es_optimizer_coupons_process_request`,
     `es_optimizer_users_process_request`,
     `es_optimizer_uploads_process_request`,
+    `es_optimizer_core_process_request`,
     `es_optimizer_support_process_request`.
   - I6 The Users tab also requires `list_users`, to show it as well as to act
     in it, and each user action checks `edit_user` or `delete_user` for that
@@ -349,7 +363,7 @@ process (assumed: trusted code).
 ### S11 Uploads scan: reading, showing, and deleting files
 
 - paths: `includes/uploads.php`, `includes/uploads-rules.php`,
-  `includes/uploads-page.php`
+  `includes/uploads-page.php` (S13 uses these functions too)
 - reached by: P4, on a network only with `manage_network_options`
 - input: the IDs of the selected files, the ID of the file to show, the box
   that confirms a deletion; names and contents of files in the uploads folder,
@@ -410,6 +424,48 @@ process (assumed: trusted code).
     `es_optimizer_support_run_test`.
 - sinks: HTML of the tab, the transient with the results, the result that Site
   Health shows and keeps
+
+### S13 WordPress files: comparison, showing, and deleting files
+
+- paths: `includes/core-files.php`, `includes/core-files-page.php`,
+  `includes/bootstrap.php`
+- reached by: P4, on a network only with `manage_network_options`; Site Health,
+  also by WP-Cron, reads the kept result
+- input: the answer of `api.wordpress.org`; the IDs of the selected files, the
+  ID of the file to show, the box that confirms a deletion; names and contents
+  of files in the WordPress folder, which P6 or an intruder can have written
+- invariants:
+  - I41 The official list comes over HTTPS alone, with the certificate checked
+    and no redirect followed, and the request holds only the version and the
+    language. A path with `..` or in `wp-content` is dropped, and the list
+    decides only what is compared. Without a complete list nothing is checked.
+    Enforced: `es_optimizer_core_fetch_list`, `es_optimizer_core_read_list`.
+  - I42 Only a file that is not on the official list can be deleted, never one
+    of WordPress, nor `wp-config.php`. In `wp-content`, only an `index.php`
+    with code there or directly in one of its folders is offered. I30 to I32
+    apply to these folders too, except that a linked folder is entered where
+    WordPress has one.
+    Enforced: `es_optimizer_core_judge_unknown`,
+    `es_optimizer_core_scan_index_files`, `es_optimizer_core_get_deletable`,
+    `es_optimizer_core_delete`.
+  - I43 A site that forbids changes to its files (`DISALLOW_FILE_MODS`) refuses
+    the deletion. Enforced: `es_optimizer_core_may_delete`,
+    `es_optimizer_core_before_delete`.
+  - I44 The contents of a file whose name holds `wp-config` are not shown.
+    Enforced: `es_optimizer_core_holds_password`,
+    `es_optimizer_core_render_tab`.
+  - I45 The check runs `wp-admin/includes/update-core.php`, for WordPress's own
+    list of old files, only when that file is the official one. Enforced:
+    `es_optimizer_core_is_old`.
+  - I46 The page is offered, and a request is accepted, only for
+    `manage_options`, on a network for `manage_network_options`. Enforced:
+    `es_optimizer_uploads_available`, `es_optimizer_core_process_request`.
+  - I47 The plugin itself downloads and replaces no file of WordPress. Its
+    button posts to WordPress's Updates screen, which checks the right to
+    update and the nonce. Enforced: `es_optimizer_core_render_repair`.
+- sinks: `wp_delete_file`, `file_get_contents` of listed files, `require_once`
+  of one WordPress file, HTML of the tab, the file name in a link to a Google
+  search, the network option with the result
 
 ## Global invariants
 

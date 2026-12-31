@@ -19,6 +19,7 @@ function es_optimizer_init_plugin(): void {
 	es_optimizer_autoload_init_keep();
 	es_optimizer_coupons_init();
 	es_optimizer_init_site_health();
+	add_action( '_core_updated_successfully', 'es_optimizer_forget_core_scan', 10, 0 );
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
 }
@@ -39,6 +40,8 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/uploads-rules.php';
 	require_once __DIR__ . '/uploads.php';
 	require_once __DIR__ . '/uploads-page.php';
+	require_once __DIR__ . '/core-files.php';
+	require_once __DIR__ . '/core-files-page.php';
 	require_once __DIR__ . '/support.php';
 	require_once __DIR__ . '/support-checks.php';
 	require_once __DIR__ . '/support-page.php';
@@ -67,7 +70,7 @@ function es_optimizer_init_admin(): void {
 }
 
 /**
- * Add the plugin's test and link to WordPress's Site Health, which also runs its tests once a week in the background.
+ * Add the plugin's tests and link to WordPress's Site Health, which also runs its tests once a week in the background.
  *
  * @since 2.8.0
  */
@@ -77,7 +80,16 @@ function es_optimizer_init_site_health(): void {
 }
 
 /**
- * Add the test of the server software to the tests of Site Health.
+ * Delete the last scan of the WordPress files once WordPress has replaced them, by an update or by installing its version again.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_forget_core_scan(): void {
+	delete_site_option( 'es_optimizer_core_scan' );
+}
+
+/**
+ * Add the plugin's tests to the tests of Site Health: the server software, and the WordPress files once they were scanned.
  *
  * @since 2.8.0
  * @param mixed $tests Tests by group.
@@ -86,10 +98,20 @@ function es_optimizer_init_site_health(): void {
 function es_optimizer_add_site_health_test( mixed $tests ): mixed {
 	es_optimizer_load_admin_files();
 
-	if ( is_array( $tests ) && is_array( $tests['direct'] ?? null ) ) {
-		$tests['direct']['es_optimizer_software'] = [
-			'label' => __( 'Support of the server software', 'enginescript-site-optimizer' ),
-			'test'  => es_optimizer_support_test_software( ... ),
+	if ( ! is_array( $tests ) || ! is_array( $tests['direct'] ?? null ) ) {
+		return $tests;
+	}
+
+	$tests['direct']['es_optimizer_software'] = [
+		'label' => __( 'Support of the server software', 'enginescript-site-optimizer' ),
+		'test'  => es_optimizer_support_test_software( ... ),
+	];
+
+	// Site Health only shows the result: a scan takes too long to run each time the screen opens.
+	if ( [] === ( es_optimizer_core_get_scan()['pending'] ?? null ) ) {
+		$tests['direct']['es_optimizer_core_files'] = [
+			'label' => __( 'WordPress files', 'enginescript-site-optimizer' ),
+			'test'  => es_optimizer_core_test_files( ... ),
 		];
 	}
 
