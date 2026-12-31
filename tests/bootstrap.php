@@ -1322,6 +1322,7 @@ require __DIR__ . '/doubles-menu.php';
 require __DIR__ . '/doubles-uploads.php';
 require __DIR__ . '/doubles-support.php';
 require __DIR__ . '/doubles-core.php';
+require __DIR__ . '/doubles-access.php';
 require __DIR__ . '/doubles-sqlite.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 

@@ -4,12 +4,12 @@
 ## System
 
 A WordPress plugin (minimums WordPress 7.0, PHP 8.3) that turns off optional
-WordPress features, adds resource hints, and gives administrators seven tools
+WordPress features, adds resource hints, and gives administrators eight tools
 under Settings > Site Optimizer: Autoloaded Options, Post Meta, Used Coupons
 (WooCommerce only), Users (single sites only), Uploads Scan, WordPress Files,
-and Software Support (the last three on a network for network administrators
-only). It runs inside every
-WordPress request of the site that activates it, on single sites and multisite.
+Who Controls This Site, and Software Support (the last four on a network for
+network administrators only). It runs inside every WordPress request of the
+site that activates it, on single sites and multisite.
 Site owners install it from release archives; `.distignore` decides what ships.
 `tests/`, `stubs/`, `.github/`, and the lint and analysis configuration do not
 ship. The site is reachable from the internet, with public registration
@@ -54,7 +54,8 @@ process (assumed: trusted code).
   forged request, acts with `manage_options`.
 - A5 The administrator's login cookies, sent by the autoload self-check.
 - A6 Personal data of users (emails, names, registration dates) in the Users
-  tab and its CSV export.
+  tab and its CSV export, and of the accounts that can change the site, with
+  the names and last addresses of their application passwords.
 - A7 Front-end markup: resource hints printed on every public page.
 - A8 Option and post meta values that something still uses: once deleted, they
   come back only from the file the administrator downloaded.
@@ -124,6 +125,14 @@ process (assumed: trusted code).
   known, and the page says so. Where: S13. (assumed)
 - W19 The page shows the contents of `wp-config.php`, or of a copy that is named
   like it. Where: S13. (assumed)
+- W20 An account with one of the listed rights in the database is missing from
+  the list of accounts that can change the site, or a hidden one has no mark,
+  for example because of how its rights are written or because P6 filters
+  WordPress's user queries. Code on the site can also change this plugin; that
+  is known. Where: S14. (assumed)
+- W21 A principal without the right to see the accounts (P1, P2, P3, and on a
+  network a site's administrator) sees that list, or the page shows the hash of
+  an application password. Where: S14. (assumed)
 
 ## Not wanted
 
@@ -177,7 +186,8 @@ process (assumed: trusted code).
 - paths: `includes/autoload-page.php`, `includes/postmeta-page.php`,
   `includes/coupons-page.php`, `includes/users-page.php`,
   `includes/uploads-page.php`, `includes/core-files-page.php`,
-  `includes/support-page.php`
+  `includes/support-page.php`; `includes/access-page.php` has no form and
+  takes only a page number
 - reached by: P4; P1 to P3 by forged requests or direct `load-` requests
 - input: POST fields of each tab form, GET view and paging fields, the
   `es_find` nonce
@@ -467,6 +477,33 @@ process (assumed: trusted code).
   of one WordPress file, HTML of the tab, the file name in a link to a Google
   search, the network option with the result
 
+### S14 Who controls this site: the list of accounts
+
+- paths: `includes/access.php`, `includes/access-page.php`
+- reached by: P4 with `list_users`, on a network only with
+  `manage_network_users`
+- input: the stored roles and rights of all accounts; usernames and emails,
+  which P1 and P2 choose; names of application passwords; names of roles, which
+  P6 can write; the page number in the address
+- invariants:
+  - I48 The page is offered only for `manage_options` together with
+    `list_users`, on a network with `manage_network_users`. Enforced:
+    `es_optimizer_access_available`, `includes/admin.php`
+    `es_optimizer_get_settings_pages`.
+  - I49 The accounts are found by a query of the plugin's own, not by
+    WordPress's user queries, which can be filtered. The query finds every
+    stored text that names one of the rights or a role that has one, and every
+    text with a backslash, in which PHP can read names that are written in
+    codes. Enforced: `es_optimizer_access_find_ids`.
+  - I50 The page writes nothing. Enforced: `es_optimizer_access_get_app_passwords`
+    reads the stored entries itself, because WordPress's own function can
+    complete and save them.
+  - I51 Of an application password only its name, creation, last use, and last
+    address leave the function that reads it, and they are printed only for
+    accounts whose application passwords WordPress lets the user list. Enforced:
+    `es_optimizer_access_get_app_passwords`, `es_optimizer_access_render_passwords`.
+- sinks: HTML of the tab, links to WordPress's user screens
+
 ## Global invariants
 
 - G1 Every admin output escapes for its context (`esc_html`, `esc_attr`,
@@ -476,4 +513,4 @@ process (assumed: trusted code).
   `includes/coupons.php` `es_optimizer_coupons_where`, `includes/users.php`,
   `includes/postmeta.php`, `includes/autoload.php`,
   `includes/autoload-leftovers.php`, `includes/postmeta-leftovers.php`,
-  `includes/uploads-page.php`.
+  `includes/uploads-page.php`, `includes/access.php`.

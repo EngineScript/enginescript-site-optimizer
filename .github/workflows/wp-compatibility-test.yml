@@ -1425,6 +1425,7 @@ jobs:
           node tests/e2e/users.browser.js "$BROWSER" || status=$?
           node tests/e2e/uploads.browser.js "$BROWSER" || status=$?
           node tests/e2e/corefiles.browser.js "$BROWSER" || status=$?
+          node tests/e2e/access.browser.js "$BROWSER" || status=$?
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
           node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
@@ -1436,6 +1437,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/users-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/uploads-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/corefiles-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/access-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
           [[ $status == 0 ]]
 
@@ -3970,6 +3972,95 @@ jobs:
                   es_optimizer_uninstall_options();
                   wp_cache_flush();
                   $this->assertFalse(get_site_option('es_optimizer_core_scan'));
+              }
+
+              /**
+               * The list of accounts that can change the site has every one of them, however its rights are stored, and shows what WordPress allows it. On a network it has the super administrators, and is for them.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_accounts_that_can_change_the_site(): void {
+                  global $wpdb;
+
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  $add = static function (string $login, string $role, string $registered = '2020-01-01 00:00:00'): int {
+                      $id = self::factory()->user->create(array('user_login' => $login, 'role' => $role, 'user_registered' => $registered));
+                      return (int) $id;
+                  };
+                  $boss   = $add('es-t-boss', 'administrator', '2030-01-05 00:00:00');
+                  $alone  = $add('es-t-alone', 'subscriber', '2030-01-04 00:00:00');
+                  $coded  = $add('es-t-coded', 'subscriber', '2030-01-03 00:00:00');
+                  $denied = $add('es-t-denied', 'subscriber');
+                  $add('es-t-editor', 'editor');
+                  (new WP_User($alone))->add_cap('manage_options');
+                  (new WP_User($denied))->add_cap('manage_options', false);
+                  $wpdb->update($wpdb->usermeta, array('meta_value' => 'a:1:{S:13:"\61dministrator";b:1;}'), array('user_id' => $coded, 'meta_key' => $wpdb->prefix . 'capabilities'));
+                  wp_cache_flush();
+                  $this->assertTrue(user_can($coded, 'manage_options'), 'WordPress reads the codes as the name.');
+
+                  add_action('pre_user_query', static function (WP_User_Query $query) use ($wpdb): void {
+                      $query->query_where .= " AND {$wpdb->users}.user_login <> 'es-t-alone'";
+                  });
+                  $listed = static function (): array {
+                      $rows = array();
+                      foreach (es_optimizer_access_get_accounts() as $account) {
+                          $rows[$account['user']->user_login] = array(es_optimizer_access_get_powers($account['user']), es_optimizer_access_get_signs($account), $account['super']);
+                      }
+                      return array_filter($rows, static fn (string $login): bool => str_starts_with($login, 'es-t-'), ARRAY_FILTER_USE_KEY);
+                  };
+                  // On a network only a super administrator can change code; an administrator can do so on a single site.
+                  $administrator = is_multisite() ? array('switch', 'settings', 'accounts') : array('code', 'switch', 'settings', 'accounts');
+                  $this->assertSame(
+                      array(
+                          'es-t-boss'  => array($administrator, array(), false),
+                          'es-t-alone' => array(array('settings'), array('hidden', 'alone'), false),
+                          'es-t-coded' => array($administrator, array(), false),
+                      ),
+                      $listed()
+                  );
+
+                  add_filter('file_mod_allowed', '__return_false');
+                  $this->assertSame(array('switch', 'settings', 'accounts'), $listed()['es-t-boss'][0]);
+                  remove_filter('file_mod_allowed', '__return_false');
+
+                  wp_set_current_user($boss);
+                  $this->assertSame(!is_multisite(), isset(es_optimizer_get_settings_pages()['access']));
+                  if (is_multisite()) {
+                      $far = $add('es-t-far', 'subscriber', '2030-01-06 00:00:00');
+                      remove_user_from_blog($far, get_current_blog_id());
+                      grant_super_admin($far);
+                      $this->assertSame(array('es-t-far', 'es-t-boss', 'es-t-alone', 'es-t-coded'), array_keys($listed()));
+                      $this->assertSame(array(array('code', 'switch', 'settings', 'accounts'), array(), true), $listed()['es-t-far']);
+
+                      wp_set_current_user($far);
+                      $this->assertArrayHasKey('access', es_optimizer_get_settings_pages());
+                  }
+              }
+
+              /**
+               * The application passwords are read as WordPress stores them, without their hash, and reading them writes nothing.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_application_passwords_of_an_account(): void {
+                  $user_id = self::factory()->user->create(array('role' => 'administrator'));
+                  [, $item] = WP_Application_Passwords::create_new_application_password($user_id, array('name' => 'Phone'));
+                  WP_Application_Passwords::create_new_application_password($user_id, array('name' => 'Unused'));
+                  $_SERVER['REMOTE_ADDR'] = '192.0.2.7';
+                  $this->assertTrue(WP_Application_Passwords::record_application_password_usage($user_id, $item['uuid']));
+
+                  $stored = get_user_meta($user_id, WP_Application_Passwords::USERMETA_KEY_APPLICATION_PASSWORDS, true);
+                  unset($stored[1]['uuid']);
+                  update_user_meta($user_id, WP_Application_Passwords::USERMETA_KEY_APPLICATION_PASSWORDS, $stored);
+                  $passwords = es_optimizer_access_get_app_passwords($user_id);
+                  $this->assertSame(array('Phone', 'Unused'), array_column($passwords, 'name'));
+                  $this->assertSame(array('name', 'created', 'last_used', 'last_ip'), array_keys($passwords[0]));
+                  $this->assertSame('192.0.2.7', $passwords[0]['last_ip']);
+                  $this->assertEqualsWithDelta(time(), $passwords[0]['last_used'], 60);
+                  $this->assertSame(array(0, ''), array($passwords[1]['last_used'], $passwords[1]['last_ip']));
+                  $this->assertSame($stored, get_user_meta($user_id, WP_Application_Passwords::USERMETA_KEY_APPLICATION_PASSWORDS, true));
               }
 
               /**

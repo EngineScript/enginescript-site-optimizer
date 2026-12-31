@@ -230,6 +230,8 @@ async function narrowList( page, engine, label ) {
 		await countVisible( cells ) === headings.length - 1 && JSON.stringify( names ) === JSON.stringify( headings.slice( 1 ).map( ( heading ) => `"${ heading }"` ) ),
 		{ names, headings },
 	);
+	const edges = await row.locator( 'td.column-primary' ).evaluate( ( node ) => [ node.getBoundingClientRect().bottom, node.nextElementSibling.getBoundingClientRect().top ].map( ( edge ) => Math.round( edge ) ) );
+	check( engine, `${ label }: the opened columns stand below the first one`, edges[ 1 ] >= edges[ 0 ], edges );
 	const overflow = await page.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth );
 	check( engine, `${ label }: the page does not scroll sideways`, overflow <= 0, overflow );
 	await axe( page, engine, `${ label } on a narrow screen` );

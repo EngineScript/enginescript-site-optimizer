@@ -80,7 +80,14 @@ $es_optimizer_test_user_doubles = array(
 
 		return true;
 	},
+	// A test lists the users that a filter leaves out in 'hidden_users'. The arguments of the last call are in 'get_users'.
 	'get_users'         => static function ( array $args = array() ): array {
+		$GLOBALS['es_optimizer_test']['get_users'] = $args;
+
+		if ( isset( $args['include'] ) ) {
+			return array_map( strval( ... ), array_values( array_diff( $args['include'], $GLOBALS['es_optimizer_test']['hidden_users'] ?? array() ) ) );
+		}
+
 		$ids = array();
 
 		foreach ( $GLOBALS['es_optimizer_test']['user_meta'] ?? array() as $user_id => $meta ) {
