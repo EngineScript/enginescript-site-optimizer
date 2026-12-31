@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T06:29:58+00:00\n"
+"POT-Creation-Date: 2026-12-31T07:15:12+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -374,22 +374,22 @@ msgid "Lookups are cheap, so a longer list does little harm, but each entry only
 msgstr ""
 
 #: includes/admin.php:406
-#: includes/admin.php:733
+#: includes/admin.php:738
 msgid "What it does:"
 msgstr ""
 
 #: includes/admin.php:407
-#: includes/admin.php:734
+#: includes/admin.php:739
 msgid "Effect on your site:"
 msgstr ""
 
 #: includes/admin.php:408
-#: includes/admin.php:735
+#: includes/admin.php:740
 msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:604
-#: includes/admin.php:995
+#: includes/admin.php:1009
 msgid "Site Optimizer Settings"
 msgstr ""
 
@@ -398,113 +398,119 @@ msgstr ""
 msgid "Site Optimizer"
 msgstr ""
 
-#: includes/admin.php:738
+#: includes/admin.php:743
 msgid "What it does, its effect on your site, and its performance"
 msgstr ""
 
-#: includes/admin.php:807
+#: includes/admin.php:812
 msgid "Show more details"
 msgstr ""
 
-#: includes/admin.php:834
-#: includes/admin.php:916
+#: includes/admin.php:839
+#: includes/admin.php:930
 msgid "Front End"
 msgstr ""
 
-#: includes/admin.php:840
-#: includes/admin.php:917
+#: includes/admin.php:845
+#: includes/admin.php:931
 msgid "Admin & Services"
 msgstr ""
 
-#: includes/admin.php:846
+#: includes/admin.php:851
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:852
+#: includes/admin.php:857
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:861
+#: includes/admin.php:866
 #: includes/coupons-page.php:420
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:871
-#: includes/admin.php:920
+#: includes/admin.php:876
+#: includes/admin.php:934
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:880
+#: includes/admin.php:885
 #: includes/uploads-page.php:361
 msgid "Uploads Scan"
 msgstr ""
 
-#: includes/admin.php:918
+#: includes/admin.php:894
+#: includes/support-page.php:145
+msgid "Software Support"
+msgstr ""
+
+#: includes/admin.php:932
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:921
+#: includes/admin.php:935
+#: includes/support-page.php:376
 msgid "Security"
 msgstr ""
 
-#: includes/admin.php:925
+#: includes/admin.php:939
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:950
+#: includes/admin.php:964
 msgid "Tools on this tab"
 msgstr ""
 
-#: includes/admin.php:988
+#: includes/admin.php:1002
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:1003
+#: includes/admin.php:1017
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:1005
+#: includes/admin.php:1019
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:1009
+#: includes/admin.php:1023
 #: includes/uploads-page.php:742
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1024
+#: includes/admin.php:1038
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1033
+#: includes/admin.php:1047
 msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu."
 msgstr ""
 
-#: includes/admin.php:1055
+#: includes/admin.php:1069
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1113
+#: includes/admin.php:1127
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1115
+#: includes/admin.php:1129
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1121
+#: includes/admin.php:1135
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1123
+#: includes/admin.php:1137
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1142
+#: includes/admin.php:1156
 msgid "Settings"
 msgstr ""
 
@@ -1058,6 +1064,10 @@ msgstr ""
 #: includes/autoload.php:1033
 #, php-format
 msgid "%s (inactive plugin)"
+msgstr ""
+
+#: includes/bootstrap.php:91
+msgid "Support of the server software"
 msgstr ""
 
 #: includes/coupons-page.php:59
@@ -2290,6 +2300,276 @@ msgstr ""
 msgid "Code in %s, which is no longer installed"
 msgstr ""
 
+#: includes/support-checks.php:188
+msgid "The status data of WooCommerce"
+msgstr ""
+
+#: includes/support-checks.php:221
+msgid "The store uses HTTPS"
+msgstr ""
+
+#: includes/support-checks.php:221
+msgid "The store does not use HTTPS"
+msgstr ""
+
+#: includes/support-checks.php:222
+msgid "WooCommerce can write its logs"
+msgstr ""
+
+#: includes/support-checks.php:222
+msgid "WooCommerce cannot write its logs"
+msgstr ""
+
+#: includes/support-checks.php:223
+msgid "PHP may use 64 MB of memory or more"
+msgstr ""
+
+#: includes/support-checks.php:223
+msgid "PHP may use less than 64 MB of memory, which WooCommerce recommends"
+msgstr ""
+
+#: includes/support-checks.php:261
+msgid "The data of WooCommerce is up to date"
+msgstr ""
+
+#: includes/support-checks.php:261
+msgid "The data of WooCommerce needs its database update"
+msgstr ""
+
+#: includes/support-checks.php:264
+msgid "WooCommerce has all its database tables"
+msgstr ""
+
+#. translators: %s: Names of database tables.
+#: includes/support-checks.php:266
+#, php-format
+msgid "WooCommerce lacks these database tables: %s"
+msgstr ""
+
+#. translators: %s: Name of a page of the shop, such as Checkout.
+#: includes/support-checks.php:296
+#, php-format
+msgid "The page \"%s\" is set up"
+msgstr ""
+
+#. translators: %s: Name of a page of the shop, such as Checkout.
+#: includes/support-checks.php:298
+#, php-format
+msgid "The page \"%s\" is not chosen, not published, or lacks its WooCommerce block or shortcode"
+msgstr ""
+
+#: includes/support-page.php:61
+msgid "You do not have sufficient permissions to run these checks."
+msgstr ""
+
+#: includes/support-page.php:81
+msgid "See whether the makers of your server software still fix its security problems."
+msgstr ""
+
+#: includes/support-page.php:82
+msgid "Compares the versions of PHP, the database, the web server, the object cache server, and the operating system with a list of the dates on which their support ends. Site Health compares the database only with a minimum version, so it accepts releases that get no more fixes. The dates come from endoflife.date, and the list ships with this plugin: update the plugin to get a newer one. The button also runs the tests of the Site Health screen, reads the status data of WooCommerce, and shows both results here."
+msgstr ""
+
+#: includes/support-page.php:83
+msgid "None: it changes nothing on your site or server. The list is read from this plugin, without asking another server. Some tests of Site Health contact WordPress.org and your own site, as they do on their own screen; tests of other plugins may contact others."
+msgstr ""
+
+#: includes/support-page.php:84
+msgid "Visitors do not wait for it. The versions are read when you open this page. The checks run only when you press the button, which can take up to half a minute, and their results are kept for a day."
+msgstr ""
+
+#: includes/support-page.php:97
+msgid "Support has ended"
+msgstr ""
+
+#: includes/support-page.php:98
+msgid "Its makers no longer support it, but your system may"
+msgstr ""
+
+#: includes/support-page.php:99
+msgid "Support ends soon"
+msgstr ""
+
+#: includes/support-page.php:100
+msgid "Supported: security fixes"
+msgstr ""
+
+#: includes/support-page.php:101
+msgid "Supported"
+msgstr ""
+
+#: includes/support-page.php:102
+msgid "Newer than the list"
+msgstr ""
+
+#: includes/support-page.php:103
+msgid "Not known: the server does not tell the version"
+msgstr ""
+
+#: includes/support-page.php:104
+msgid "Not on the list"
+msgstr ""
+
+#. translators: %s: Date.
+#: includes/support-page.php:121
+#, php-format
+msgid "Full support until %s."
+msgstr ""
+
+#. translators: %s: Date.
+#: includes/support-page.php:124
+#, php-format
+msgid "Ended on %s."
+msgstr ""
+
+#. translators: %s: Date.
+#: includes/support-page.php:124
+#, php-format
+msgid "Security fixes until %s."
+msgstr ""
+
+#: includes/support-page.php:125
+msgid "No end date is announced."
+msgstr ""
+
+#. translators: %s: Date.
+#: includes/support-page.php:129
+#, php-format
+msgid "Paid support until %s."
+msgstr ""
+
+#: includes/support-page.php:164
+msgid "The checks have run. Their results are below."
+msgstr ""
+
+#: includes/support-page.php:164
+msgid "The results could not be kept. Try again."
+msgstr ""
+
+#: includes/support-page.php:176
+msgid "Software"
+msgstr ""
+
+#: includes/support-page.php:177
+msgid "Version"
+msgstr ""
+
+#: includes/support-page.php:178
+msgid "Support"
+msgstr ""
+
+#: includes/support-page.php:179
+msgid "Dates"
+msgstr ""
+
+#: includes/support-page.php:192
+msgid "Server software"
+msgstr ""
+
+#: includes/support-page.php:213
+msgid "These are the dates of the makers. Debian, Ubuntu, Red Hat, and similar systems go on fixing the versions in their own packages for as long as the system itself is supported. If your host installed the software from there, the date of the operating system counts. Your host updates this software, unless you run the server yourself."
+msgstr ""
+
+#. translators: %s: Date.
+#: includes/support-page.php:215
+#, php-format
+msgid "Date of the list: %s. Source: endoflife.date."
+msgstr ""
+
+#: includes/support-page.php:226
+msgid "Critical issues"
+msgstr ""
+
+#: includes/support-page.php:227
+msgid "Recommended improvements"
+msgstr ""
+
+#: includes/support-page.php:228
+msgid "Not checked"
+msgstr ""
+
+#: includes/support-page.php:229
+msgid "Passed"
+msgstr ""
+
+#: includes/support-page.php:240
+msgid "Checks of WordPress and WooCommerce"
+msgstr ""
+
+#: includes/support-page.php:240
+msgid "Checks of WordPress"
+msgstr ""
+
+#: includes/support-page.php:243
+msgid "The checks have not been run here yet."
+msgstr ""
+
+#. translators: %s: Date and time.
+#: includes/support-page.php:245
+#, php-format
+msgid "Last run: %s."
+msgstr ""
+
+#: includes/support-page.php:250
+msgid "Run the checks"
+msgstr ""
+
+#: includes/support-page.php:267
+msgid "Open Site Health"
+msgstr ""
+
+#: includes/support-page.php:270
+msgid "Open the status page of WooCommerce"
+msgstr ""
+
+#. translators: 1: Heading, such as "Critical issues", 2: Number of results.
+#: includes/support-page.php:296
+#, php-format
+msgid "%1$s (%2$s)"
+msgstr ""
+
+#: includes/support-page.php:313
+msgid "These checks took too long, failed, or run only on their own page."
+msgstr ""
+
+#: includes/support-page.php:368
+msgid "No server software is known to be without support"
+msgstr ""
+
+#: includes/support-page.php:369
+msgid "Some server software gets no more security fixes"
+msgstr ""
+
+#: includes/support-page.php:381
+msgid "Site Optimizer compared the versions of the server software that it could read with the dates on which their support ends."
+msgstr ""
+
+#. translators: %s: Names and versions of programs, separated by commas.
+#: includes/support-page.php:383
+#, php-format
+msgid "The makers of this software have ended its support: %s. Ask your host for a newer version, or update it yourself if you run the server."
+msgstr ""
+
+#: includes/support-page.php:385
+msgid "See the dates of the server software"
+msgstr ""
+
+#: includes/support-page.php:401
+msgid "See which options load on every page, and switch off the ones you do not need"
+msgstr ""
+
+#: includes/support.php:241
+msgid "Web server"
+msgstr ""
+
+#: includes/support.php:288
+msgid "Operating system"
+msgstr ""
+
+#: includes/support.php:299
+msgid "Object cache server"
+msgstr ""
+
 #: includes/uploads-page.php:73
 msgid "You do not have sufficient permissions to scan the uploads folder."
 msgstr ""
@@ -3032,7 +3312,7 @@ msgstr ""
 #: uninstall.php:118
 #: uninstall.php:150
 #: uninstall.php:207
-#: uninstall.php:522
+#: uninstall.php:523
 msgid "The WordPress database object is unavailable."
 msgstr ""
 
@@ -3051,51 +3331,51 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:259
+#: uninstall.php:260
 #, php-format
 msgid "The current site changed while the settings of site %d were being deleted."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:275
+#: uninstall.php:276
 #, php-format
 msgid "The settings of site %d could not be verified as removed."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:285
+#: uninstall.php:286
 #, php-format
 msgid "The settings of site %d are still stored after deletion."
 msgstr ""
 
-#: uninstall.php:310
+#: uninstall.php:311
 msgid "The site-switch state could not be read."
 msgstr ""
 
-#: uninstall.php:345
-#: uninstall.php:351
-#: uninstall.php:358
+#: uninstall.php:346
+#: uninstall.php:352
+#: uninstall.php:359
 msgid "WordPress could not switch back to the original site."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:387
+#: uninstall.php:388
 #, php-format
 msgid "WordPress could not switch to site %d."
 msgstr ""
 
 #. translators: 1: Number of sites, 2: Comma-separated site IDs.
-#: uninstall.php:439
+#: uninstall.php:440
 #, php-format
 msgid "Settings could not be removed from %1$d site. Site ID: %2$s."
 msgid_plural "Settings could not be removed from %1$d sites. Site IDs, at most the first 20: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uninstall.php:498
+#: uninstall.php:499
 msgid "A site was created during removal."
 msgstr ""
 
-#: uninstall.php:547
+#: uninstall.php:548
 msgid "Site Optimizer removal failed"
 msgstr ""

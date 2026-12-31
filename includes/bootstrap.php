@@ -18,6 +18,7 @@ function es_optimizer_init_plugin(): void {
 	es_optimizer_meta_init();
 	es_optimizer_autoload_init_keep();
 	es_optimizer_coupons_init();
+	es_optimizer_init_site_health();
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
 }
@@ -38,6 +39,9 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/uploads-rules.php';
 	require_once __DIR__ . '/uploads.php';
 	require_once __DIR__ . '/uploads-page.php';
+	require_once __DIR__ . '/support.php';
+	require_once __DIR__ . '/support-checks.php';
+	require_once __DIR__ . '/support-page.php';
 	require_once __DIR__ . '/menu-shortcuts.php';
 	require_once __DIR__ . '/admin.php';
 }
@@ -60,6 +64,49 @@ function es_optimizer_init_admin(): void {
 	// After WordPress, WooCommerce, and other plugins, so that a link they have is not added again.
 	add_action( 'admin_menu', 'es_optimizer_add_menu_shortcuts', 999 );
 	add_filter( 'submenu_file', 'es_optimizer_filter_submenu_file' );
+}
+
+/**
+ * Add the plugin's test and link to WordPress's Site Health, which also runs its tests once a week in the background.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_init_site_health(): void {
+	add_filter( 'site_status_tests', 'es_optimizer_add_site_health_test' );
+	add_filter( 'site_status_autoloaded_options_action_to_perform', 'es_optimizer_add_site_health_link' );
+}
+
+/**
+ * Add the test of the server software to the tests of Site Health.
+ *
+ * @since 2.8.0
+ * @param mixed $tests Tests by group.
+ * @return mixed Tests by group.
+ */
+function es_optimizer_add_site_health_test( mixed $tests ): mixed {
+	es_optimizer_load_admin_files();
+
+	if ( is_array( $tests ) && is_array( $tests['direct'] ?? null ) ) {
+		$tests['direct']['es_optimizer_software'] = [
+			'label' => __( 'Support of the server software', 'enginescript-site-optimizer' ),
+			'test'  => es_optimizer_support_test_software( ... ),
+		];
+	}
+
+	return $tests;
+}
+
+/**
+ * Add a link to the Autoloaded Options page where Site Health warns about these options.
+ *
+ * @since 2.8.0
+ * @param mixed $actions Links that Site Health shows under its warning.
+ * @return string Links.
+ */
+function es_optimizer_add_site_health_link( mixed $actions ): string {
+	es_optimizer_load_admin_files();
+
+	return es_optimizer_support_link_autoload( $actions );
 }
 
 /**

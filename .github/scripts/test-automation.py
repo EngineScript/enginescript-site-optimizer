@@ -44,6 +44,7 @@ def load_helper(filename: str) -> ModuleType:
 metadata = load_helper("check-wordpress-tested-up-to.py")
 package = load_helper("check-plugin-package.py")
 disposable = load_helper("check-disposable-domains.py")
+support = load_helper("update-software-support.py")
 WORKFLOWS = Path(__file__).resolve().parents[1] / "workflows"
 
 
@@ -672,6 +673,111 @@ class DisposableDomainTests(unittest.TestCase):
         text = disposable.summary(candidate, self.current)
         self.assertIn("1400 domains: 300 added and 100 removed", text)
         self.assertNotIn(".example", text)
+
+
+class SoftwareSupportTests(unittest.TestCase):
+    """The monthly update of the shipped support dates."""
+
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory(prefix="es-optimizer-support-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        previous = Path.cwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, previous)
+        (self.root / "includes" / "data").mkdir(parents=True)
+        self.folder = self.root / "downloads"
+        self.folder.mkdir()
+        for product in support.PRODUCTS:
+            self.download(product, [{"name": "2.0", "isEol": False, "eolFrom": "2030-01-31"}])
+
+    def download(self, product: str, releases: list[dict[str, object]], **changes: object) -> None:
+        data = {"schema_version": "1.2.1", "result": {"name": product, "releases": releases}, **changes}
+        (self.folder / f"{product}.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def run_main(self, *extra: str) -> tuple[int, str]:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            status = support.main([str(self.folder), *extra])
+        return status, output.getvalue()
+
+    def test_every_product_of_the_plugin_is_downloaded(self) -> None:
+        source = (Path(__file__).resolve().parents[2] / "includes" / "support.php").read_text(encoding="utf-8")
+        for product in support.PRODUCTS:
+            with self.subTest(product=product):
+                self.assertIn(f"'{product}'", source)
+
+    def test_the_shipped_list_has_every_product(self) -> None:
+        shipped = json.loads((Path(__file__).resolve().parents[2] / support.TARGET).read_text(encoding="utf-8"))
+        self.assertEqual(set(support.PRODUCTS), set(shipped["products"]))
+        self.assertTrue(all(shipped["products"].values()))
+        self.assertEqual(support.LICENSE, shipped["license"])
+        self.assertEqual(4, len(shipped["license"]))
+
+    def test_releases_keep_their_dates_and_names_that_are_not_numbers_are_skipped(self) -> None:
+        releases = [
+            {"name": "3.1", "isEol": False, "eoasFrom": "2029-01-01", "eolFrom": "2030-01-01", "eoesFrom": None},
+            {"name": "3.0", "isEol": True},
+            {"name": "rolling", "isEol": False},
+        ]
+        self.download("php", releases)
+        found = support.read_product("php", (self.folder / "php.json").read_text(encoding="utf-8"))
+        self.assertEqual(found, {"3.1": {"active": "2029-01-01", "end": "2030-01-01"}, "3.0": {"ended": True}})
+
+    def test_another_format_product_or_value_is_refused(self) -> None:
+        good = {"name": "2.0", "isEol": False}
+        cases = {
+            "format": ([good], {"schema_version": "2.0.0"}),
+            "product": ([good], {"result": {"name": "ruby", "releases": [good]}}),
+            "no releases": ([], {}),
+            "date": ([{**good, "eolFrom": "soon"}], {}),
+            "flag": ([{**good, "isEol": "no"}], {}),
+        }
+        for name, (releases, changes) in cases.items():
+            self.download("php", releases, **changes)
+            with self.subTest(name=name):
+                status, output = self.run_main("--write")
+                self.assertEqual(status, 1)
+                self.assertIn("::error::The support list was refused", output)
+                self.assertFalse(support.TARGET.exists())
+
+    def test_a_missing_file_is_refused(self) -> None:
+        (self.folder / "redis.json").unlink()
+        self.assertEqual(self.run_main("--write")[0], 1)
+        self.assertFalse(support.TARGET.exists())
+
+    def test_a_list_that_lost_releases_leaves_the_shipped_one_alone(self) -> None:
+        self.download("php", [{"name": f"{n}.0", "isEol": False} for n in range(1, 11)])
+        self.assertEqual(self.run_main("--write", "--date", "2027-01-01")[0], 0)
+        before = support.TARGET.read_bytes()
+
+        self.download("php", [{"name": f"{n}.0", "isEol": False} for n in range(1, 9)])
+        status, output = self.run_main("--write")
+        self.assertEqual(status, 1)
+        self.assertIn("php keeps only 8 of its 10 releases", output)
+        self.assertEqual(support.TARGET.read_bytes(), before)
+
+    def test_the_summary_names_each_changed_release(self) -> None:
+        self.assertEqual(self.run_main("--write", "--date", "2027-01-01")[0], 0)
+        self.download("nginx", [{"name": "2.0", "isEol": False, "eolFrom": "2031-01-31"}])
+        summary_file = self.root / "summary.md"
+        status, output = self.run_main("--write", "--date", "2027-02-01", "--summary", str(summary_file))
+
+        self.assertEqual(status, 0, output)
+        written = summary_file.read_text(encoding="utf-8")
+        self.assertIn("Changed: 1.", written)
+        self.assertIn("- nginx 2.0: supported until 2031-01-31 (before: supported until 2030-01-31)", written)
+        self.assertIn("MIT", written)
+        shipped = json.loads(support.TARGET.read_text(encoding="utf-8"))
+        self.assertEqual(shipped["checked"], "2027-02-01")
+        self.assertEqual(shipped["products"]["nginx"], {"2.0": {"end": "2031-01-31"}})
+        self.assertNotIn(b"\r", support.TARGET.read_bytes())
+
+    def test_nothing_is_written_when_no_release_changed(self) -> None:
+        self.assertEqual(self.run_main("--write", "--date", "2027-01-01")[0], 0)
+        before = support.TARGET.read_bytes()
+        self.assertEqual(self.run_main("--write", "--date", "2027-02-01")[0], 0)
+        self.assertEqual(support.TARGET.read_bytes(), before)
 
 
 if __name__ == "__main__":

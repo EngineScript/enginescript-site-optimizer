@@ -147,7 +147,7 @@ async function secondRowAndAddresses( { e, page } ) {
 	check( e, 'the second row opens the other tool', await row.filter( { hasText: 'Post Meta' } ).getAttribute( 'aria-current' ) === 'page' && await row.count() === 2 );
 	check( e, 'the tab stays the current one', await page.locator( 'a.nav-tab-active' ).innerText() === 'Database' && await page.locator( 'a.nav-tab-active' ).getAttribute( 'aria-current' ) === 'true' );
 
-	const addresses = { autoload: 'Database', postmeta: 'Database', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', unknown: 'Front End' };
+	const addresses = { autoload: 'Database', postmeta: 'Database', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', support: 'Security', unknown: 'Front End' };
 	for ( const [ key, label ] of Object.entries( addresses ) ) {
 		await page.goto( `${ SETTINGS }&tab=${ key }` );
 		const active = await page.locator( 'a.nav-tab-active' ).innerText();
@@ -248,7 +248,7 @@ async function whoSeesShortcuts( { e, page, context } ) {
 async function narrowScreen( { e, page } ) {
 	const size = page.viewportSize();
 	await page.setViewportSize( { width: 320, height: 800 } );
-	for ( const tab of [ 'frontend', 'services', 'autoload', 'uploads' ] ) {
+	for ( const tab of [ 'frontend', 'services', 'autoload', 'uploads', 'support' ] ) {
 		await page.goto( `${ SETTINGS }&tab=${ tab }` );
 		const overflow = await page.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth );
 		check( e, `${ tab }: the page does not scroll sideways`, overflow <= 0, overflow );

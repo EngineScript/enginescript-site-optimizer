@@ -608,13 +608,14 @@ function es_optimizer_add_settings_page(): void {
 		'es_optimizer_settings_page'
 	);
 
-	// The Autoloaded Options, Post Meta, Used Coupons, Users, and Uploads Scan pages post their changes back to this screen.
+	// The pages of the tools post their forms back to this screen.
 	if ( is_string( $hook ) && '' !== $hook ) {
 		add_action( "load-{$hook}", 'es_optimizer_autoload_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_meta_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_coupons_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_uploads_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_support_handle_request' );
 		add_action( "admin_print_styles-{$hook}", 'es_optimizer_add_page_styles' );
 	}
 }
@@ -667,6 +668,10 @@ function es_optimizer_get_column_widths(): array {
 		'uploaded'   => 13,
 		'modified'   => 11,
 		'changed'    => 11,
+		// Software Support.
+		'version'    => 15,
+		'support'    => 25,
+		'dates'      => 35,
 	];
 }
 
@@ -691,9 +696,9 @@ function es_optimizer_add_page_styles(): void {
 			"\n",
 			[
 				// Lines of text that the eye can follow back.
-				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p) { max-width: 80ch; }",
-				"{$page}.es-optimizer-help { margin-block: 1em; }",
-				"{$page}.es-optimizer-help summary { cursor: pointer; }",
+				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p, .es-optimizer-support-notes p, .es-optimizer-result .description) { max-width: 80ch; }",
+				"{$page}:is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }",
+				"{$page}:is(.es-optimizer-help, .es-optimizer-result) summary { cursor: pointer; }",
 				// Names and contents of files can have long parts without a space.
 				"{$page}.column-file { overflow-wrap: anywhere; }",
 				"{$page}.es-optimizer-preview { max-height: 60vh; overflow: auto; padding: 12px; border: 1px solid #c3c4c7; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }",
@@ -880,6 +885,15 @@ function es_optimizer_get_settings_pages(): array {
 			'label'  => __( 'Uploads Scan', 'enginescript-site-optimizer' ),
 			'url'    => es_optimizer_uploads_page_url(),
 			'render' => es_optimizer_uploads_render_tab( ... ),
+		];
+	}
+
+	if ( es_optimizer_support_available() ) {
+		$pages['support'] = [
+			'tab'    => 'security',
+			'label'  => __( 'Software Support', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_support_page_url(),
+			'render' => es_optimizer_support_render_tab( ... ),
 		];
 	}
 

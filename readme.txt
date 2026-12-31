@@ -33,6 +33,7 @@ Key features:
 * Used Coupons (with WooCommerce): find the coupons that can no longer be used, narrow them down by code, creator, expiry, and last order, and move them to the Trash or delete them
 * Users (single sites): find accounts that are probably bots, block them, and delete blocked ones
 * Uploads Scan: find files in the uploads folder that do not belong there, such as PHP files, disguised files, and backups, look at them, and delete them
+* Software Support: see until when the makers of your PHP, database, web server, object cache server, and operating system fix security problems, and run the checks of Site Health and WooCommerce in one place
 
 == Installation ==
 
@@ -138,6 +139,16 @@ An empty list does not prove that a site is clean. The scan looks at the uploads
 
 Only from a backup. Deleting is permanent, and the page asks before it does it. It deletes only files that the last scan listed and that have not changed since then. When a file is in the Media Library, delete it there instead, so that its entry goes too.
 
+= Where do the dates on the Software Support page come from? =
+
+From [endoflife.date](https://endoflife.date/), a community project that collects the dates of the makers (MIT License). The list ships with the plugin, so the page asks no other server, and an update of the plugin brings a newer list. The page says how old the list is.
+
+The dates are those of the makers. A Linux distribution, such as Debian or Ubuntu, often fixes security problems in its own packages for longer. When a version comes from such packages, the page says that your system may still support it. Some servers do not tell their version; nothing is known about those.
+
+= Why does the page run the checks of Site Health and WooCommerce again? =
+
+To show both in one place, next to the versions. WordPress keeps only how many of its tests passed, not what they found, so the button runs them again and keeps the results for a day. Some of these tests contact WordPress.org and your own site, as they do on the Site Health screen. Of the status report of WooCommerce, the page judges only what Site Health does not test. The button changes nothing on your site.
+
 = Does hiding the WordPress version fix security issues? =
 
 No. The option removes WordPress's generator output from the page head and from feeds; other version indicators, such as version arguments on asset URLs, can remain. Keep WordPress, themes and plugins updated.
@@ -148,6 +159,7 @@ No. The option removes WordPress's generator output from the page head and from 
 = Unreleased =
 * The settings page has new tabs, grouped by what they are about: Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
 * The settings are on two tabs, Front End and Admin & Services. Saving one of them does not change the settings on the other.
+* Software support: the Security tab shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates ship with the plugin and come from endoflife.date. A button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page. Site Health gets a test that warns when the support of your server software has ended, and its warning about autoloaded options links to the Autoloaded Options page.
 * Uploads scan: the Security tab finds files in the uploads folder that do not belong there: PHP and other program code, files that hide what they are, files that change the rules of the server, web pages and programs that can harm visitors, and backups, logs, and keys that should not be public. Each row says why the file is listed and when it was uploaded, modified, and changed on the disk, and has links that show its contents and search Google for its name. You can select files one by one or all on a page, and delete them after a confirmation. This is permanent. On a network the scan is for network administrators.
 * Menu shortcuts: the Admin & Services tab has a list of links you can add to the admin menu, one by one or all at once. They open screens that WordPress and WooCommerce have, but that have no menu item: all patterns, navigation menus, templates, template parts, styles, the Customizer, plugin upload, plugin updates, the Site Health information, and the WooCommerce logs. All are off at first, and people see only the links to screens they may open.
 * Delete the options that removed plugins left behind: the Autoloaded Options page has a "Left behind" list of the options that a search of the installed code found nowhere and that no recorded page read. Before a deletion you see the values and download them as an SQL file, which puts them back when you import it. When the home page or the dashboard answers with a server error after the deletion, the options are put back at once.

@@ -1002,6 +1002,13 @@ if ( ! class_exists( 'wpdb' ) ) {
 		public $options = 'wp_options';
 
 		/**
+		 * What the database server says about itself.
+		 *
+		 * @var string
+		 */
+		public $server_info = '8.4.3';
+
+		/**
 		 * Answers a query: receives the SQL and this object, returns a row count or false.
 		 *
 		 * @var callable|null
@@ -1035,6 +1042,15 @@ if ( ! class_exists( 'wpdb' ) ) {
 		 * @var bool
 		 */
 		public $suppressing = false;
+
+		/**
+		 * Get what the database server says about itself.
+		 *
+		 * @return string Version, such as "10.11.6-MariaDB".
+		 */
+		public function db_server_info(): string {
+			return $this->server_info;
+		}
 
 		/**
 		 * Fill a query's placeholders.
@@ -1302,6 +1318,7 @@ require __DIR__ . '/doubles-wc-orderutil.php';
 require __DIR__ . '/doubles-users.php';
 require __DIR__ . '/doubles-menu.php';
 require __DIR__ . '/doubles-uploads.php';
+require __DIR__ . '/doubles-support.php';
 require __DIR__ . '/doubles-sqlite.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 
