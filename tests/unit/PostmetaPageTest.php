@@ -463,7 +463,7 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 	public function test_tab_before_a_scan(): void {
 		$page = $this->tab( array( 'es_post_type' => 'product' ) );
 
-		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Post Meta</a>', $page );
+		$this->assertStringContainsString( 'tab=postmeta" class="current" aria-current="page">Post Meta</a>', $page );
 		$this->assertStringNotContainsString( 'action="options.php"', $page );
 		$this->assertStringContainsString( '<p><strong>What it does:</strong> ', $page );
 		$this->assertStringContainsString( "<option value=\"product\" selected='selected'>Products (product)</option>", $page );
@@ -474,6 +474,7 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 		$this->assertStringNotContainsString( 'Clear the recorded results', $page );
 		$this->assertStringContainsString( 'No meta keys to show. Scan the post type, or record a save.', $page );
 		$this->assertStringContainsString( 'All keys (0)', $page );
+		$this->assertStringContainsString( 'es_post_type=product&amp;view=blocked">Blocked (0)</a>', $page, 'The other lists are of the same post type.' );
 		$this->assertStringContainsString( '<label for="es-optimizer-meta-select-all">', $page );
 		$this->assertStringContainsString( 'value="Show this post type"', $page );
 		$this->assertStringContainsString( '<h2>Post Meta</h2><p>See which meta keys', $page );
@@ -707,23 +708,11 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * The settings page has three tabs and sends both tabs' posts to their handlers.
+	 * The settings page sends the posts of both database tools to their handlers.
 	 *
 	 * @return void
 	 */
-	public function test_settings_page_tabs_and_handlers(): void {
-		$page = $this->tab();
-
-		$this->assertStringContainsString( '>Settings</a>', $page );
-		$this->assertStringContainsString( 'tab=autoload" class="nav-tab">Autoloaded Options</a>', $page );
-
-		$_GET = array( 'tab' => 'postmeta' );
-		$this->assertSame( 'postmeta', es_optimizer_get_settings_tab() );
-		$_GET = array( 'tab' => 'PostMeta' );
-		$this->assertSame( 'postmeta', es_optimizer_get_settings_tab(), 'A sanitized key.' );
-		$_GET = array( 'tab' => array( 'postmeta' ) );
-		$this->assertSame( 'settings', es_optimizer_get_settings_tab() );
-
+	public function test_settings_page_handlers(): void {
 		es_optimizer_add_settings_page();
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'load-settings_page_es-optimizer-settings', 'es_optimizer_meta_handle_request' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'load-settings_page_es-optimizer-settings', 'es_optimizer_autoload_handle_request' ) );

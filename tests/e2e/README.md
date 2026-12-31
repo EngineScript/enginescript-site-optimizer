@@ -1,10 +1,11 @@
 # End-to-end tests
 
-These tests drive the four features that change data the plugin does not own,
-the Autoloaded Options, Post Meta, Used Coupons, and Users tabs, on a real
-WordPress site. The compatibility workflow runs the browser tests and the database checks
-on every push and pull request, one job per browser. Run them locally too
-before you push a change to any of these features.
+These tests drive the settings screen, and the four features that change data
+the plugin does not own: Autoloaded Options, Post Meta, Used Coupons, and
+Users. They run on a real WordPress site. The compatibility workflow runs the
+browser tests and the database checks on every push and pull request, one job
+per browser. Run them locally too before you push a change to any of these
+features.
 
 | File | What it does |
 | --- | --- |
@@ -13,10 +14,11 @@ before you push a change to any of these features.
 | `compat-check.php` | Checks the four features against the database: exact autoload flags, `LIKE` escaping, checksums of every option value and meta row, the SQL file of what removed plugins left behind (export, deletion, and import, with hard names and values), exactly which coupons each filter finds and which are trashed and deleted (skipped without WooCommerce), and which users the scan lists or passes over (other roles, posts, comments, orders, Sensei LMS students), with blocking, the login refusal, and deletion. It prints which order storage it used; CI runs it with HPOS and again with orders in the posts table |
 | `update-check.sh`, `update-check.php` | Installs the last public release, uses its features, updates it to this copy with WordPress's own updater, and checks that everything it stored still works, and that deleting the plugin afterwards restores the options |
 | `large-site.php` | Adds 300,000 meta rows and 5,000 autoloaded options, then times the scan, a block, the list, and switching options off and on |
-| `autoload.browser.js` | Drives the Autoloaded Options tab in Chromium, Firefox, and WebKit: switching options off and on, keeping one off (through a real WP-Cron request), deleting options left behind with the download first and the import of the file afterwards, and the WP-CLI rescue of both features |
-| `postmeta.browser.js` | Drives the Post Meta tab in the three browsers, with products added through the editor, the REST API, WP-CLI, and duplication, and deletes values left behind, with the download first and the import of the file afterwards |
+| `settings.browser.js` | Opens every tab of the settings screen in Chromium, Firefox, and WebKit, saves both settings forms and checks that each keeps the settings of the other, and opens the addresses the tools had before the tabs were regrouped |
+| `autoload.browser.js` | Drives the Autoloaded Options page in Chromium, Firefox, and WebKit: switching options off and on, keeping one off (through a real WP-Cron request), deleting options left behind with the download first and the import of the file afterwards, and the WP-CLI rescue of both features |
+| `postmeta.browser.js` | Drives the Post Meta page in the three browsers, with products added through the editor, the REST API, WP-CLI, and duplication, and deletes values left behind, with the download first and the import of the file afterwards |
 | `users.browser.js` | Drives the Users tab in the three browsers: the scan, the optional mail-domain check, the filter and normal domains, blocking (with a real login attempt), deleting with its confirmation, marking as real, and the CSV export |
-| `coupons.browser.js` | Drives the Used Coupons tab in the three browsers: the list of used-up and expired coupons and its filters (including expiry and last order, with dated orders), selected and full removal with its batches and Stop, and the tab's absence without WooCommerce. Run it last: it switches WooCommerce off and on again |
+| `coupons.browser.js` | Drives the Used Coupons page in the three browsers: the list of used-up and expired coupons and its filters (including expiry and last order, with dated orders), selected and full removal with its batches and Stop, and the tab's absence without WooCommerce. Run it last: it switches WooCommerce off and on again |
 | `lib.js` | Helpers the browser tests share |
 | `sqlite-site.sh` | Builds a site on SQLite with PHP's built-in server, for running `compat-check.php` on SQLite |
 | `mu-plugins/es-test-breaker.php` | Breaks a page when a chosen key or option is switched off, so the tests can prove the plugin undoes the change |
@@ -67,6 +69,7 @@ Run the browser tests, all three browsers or one (`chromium`, `firefox`, or
 ```bash
 export E2E_ADMIN_PASSWORD=...   # printed by docker-site.sh
 export E2E_WP_CLI='["docker","exec","-u","www-data","-w","/var/www/html","es-e2e-wp","wp"]'
+node tests/e2e/settings.browser.js
 node tests/e2e/autoload.browser.js
 node tests/e2e/postmeta.browser.js chromium
 node tests/e2e/users.browser.js

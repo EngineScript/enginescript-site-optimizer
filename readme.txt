@@ -36,7 +36,7 @@ Key features:
 
 1. Upload the plugin files to the `/wp-content/plugins/enginescript-site-optimizer` directory.
 2. Activate the plugin through the 'Plugins' screen in WordPress.
-3. Configure the plugin under Settings > Site Optimizer.
+3. Configure the plugin under Settings > Site Optimizer. The Front End tab and the Admin & Services tab have the settings, and each is saved on its own; the other tabs have the tools.
 
 == Frequently Asked Questions ==
 
@@ -70,11 +70,11 @@ Deactivation retains settings. Deleting the plugin through WordPress runs uninst
 
 = What happens to options I stopped from loading on every page when I delete the plugin? =
 
-Deleting the plugin loads them on every page again first, with the exact autoload setting each one had before, on every site of a network. An option whose setting other code has changed since is left as that code set it. If an option cannot be restored, nothing on that site is deleted and the uninstall stops, so you can retry. Deactivating the plugin changes no option, but an option you keep off is not switched off again while the plugin is inactive. While any option is switched off, the Autoloaded Options tab and the plugin's row on the Plugins screen say so. To keep an option switched off for good after removing the plugin, switch it off again with another tool or WP-CLI (`wp option set-autoload <name> off`).
+Deleting the plugin loads them on every page again first, with the exact autoload setting each one had before, on every site of a network. An option whose setting other code has changed since is left as that code set it. If an option cannot be restored, nothing on that site is deleted and the uninstall stops, so you can retry. Deactivating the plugin changes no option, but an option you keep off is not switched off again while the plugin is inactive. While any option is switched off, the Autoloaded Options page and the plugin's row on the Plugins screen say so. To keep an option switched off for good after removing the plugin, switch it off again with another tool or WP-CLI (`wp option set-autoload <name> off`).
 
 = How do I find out which plugin an autoloaded option belongs to? =
 
-WordPress does not record it. The Autoloaded Options tab guesses from the name, matching installed plugins' and themes' folder names and text domains. For firmer answers, search the installed code for the options on a page: it names the plugin or theme whose PHP files use each name, and marks a name found nowhere as probably left behind by a removed plugin. You can also record, for 10 minutes or an hour, which options the pages you load actually read, and which plugin or theme reads each one. Options that no recorded page reads and no installed code uses are the safest to switch off.
+WordPress does not record it. The Autoloaded Options page, on the Database tab, guesses from the name, matching installed plugins' and themes' folder names and text domains. For firmer answers, search the installed code for the options on a page: it names the plugin or theme whose PHP files use each name, and marks a name found nowhere as probably left behind by a removed plugin. You can also record, for 10 minutes or an hour, which options the pages you load actually read, and which plugin or theme reads each one. Options that no recorded page reads and no installed code uses are the safest to switch off.
 
 = What if switching an option off breaks my site? =
 
@@ -90,7 +90,7 @@ Some plugins set the autoload setting of an option each time they save it. Selec
 
 = Why do my new posts get meta from a plugin or theme I no longer use? =
 
-Usually because its field definitions are still stored in the database. Field groups made with Advanced Custom Fields (or a plugin that stores fields the same way) stay active after the theme they were made for is gone, and their fields are saved on every new post. The Post Meta tab lists the keys the posts of a type carry and who probably writes each one. To be sure, record your saves for 15 minutes, add a new post, and save it: the tab then lists each key that save wrote, and the plugin or theme that wrote it. For an ACF field, the best fix is to deactivate its field group in ACF, using the link in the list. For any other key, block it: it is then no longer added to new posts. Blocking changes no stored value.
+Usually because its field definitions are still stored in the database. Field groups made with Advanced Custom Fields (or a plugin that stores fields the same way) stay active after the theme they were made for is gone, and their fields are saved on every new post. The Post Meta page, on the Database tab, lists the keys the posts of a type carry and who probably writes each one. To be sure, record your saves for 15 minutes, add a new post, and save it: the page then lists each key that save wrote, and the plugin or theme that wrote it. For an ACF field, the best fix is to deactivate its field group in ACF, using the link in the list. For any other key, block it: it is then no longer added to new posts. Blocking changes no stored value.
 
 = What if blocking a meta key breaks something? =
 
@@ -102,7 +102,7 @@ If the plugin's files are gone, delete the block list with `wp option delete es_
 
 = How do I delete what a removed plugin left behind? =
 
-Open the "Left behind" list on the Autoloaded Options tab or the Post Meta tab and search the installed code. The list then shows the names that the search found in no plugin, no theme, and not in WordPress. Select the ones to delete. The next page shows their values, and for a meta key also where else its name is stored. Download the values as an SQL file, confirm that you saved it, and delete them. Nothing is deleted that you did not download first, or whose value has changed since.
+Open the "Left behind" list on the Autoloaded Options page or the Post Meta page, both on the Database tab, and search the installed code. The list then shows the names that the search found in no plugin, no theme, and not in WordPress. Select the ones to delete. The next page shows their values, and for a meta key also where else its name is stored. Download the values as an SQL file, confirm that you saved it, and delete them. Nothing is deleted that you did not download first, or whose value has changed since.
 
 The search reads PHP files. It cannot see a name that only the settings of a page builder, a script, or another system that reads the database uses, and it skips PHP files over 2 MB, folders named `node_modules`, and linked folders inside a plugin or theme. Names that start like an installed plugin or theme, keys of ACF fields, and registered settings and meta keys are never listed. So look at the values before you delete them, and make a backup of the database.
 
@@ -112,11 +112,11 @@ Import the SQL file you downloaded into the database of the same site, for examp
 
 = Does removing used coupons change my orders? =
 
-No. An order keeps the code and the discount of each coupon it used, so order screens, invoices, and refunds still show them. WooCommerce Analytics keeps counting a removed coupon's orders and discounts, and lists a permanently deleted coupon as "(Deleted)". The Used Coupons tab lists only coupons that can no longer be used: their usage count has reached a usage limit above zero, or their expiry date has passed. It checks each one again just before it is removed, so a coupon that was given a higher limit or a later expiry date in the meantime is left alone.
+No. An order keeps the code and the discount of each coupon it used, so order screens, invoices, and refunds still show them. WooCommerce Analytics keeps counting a removed coupon's orders and discounts, and lists a permanently deleted coupon as "(Deleted)". The Used Coupons page, on the WooCommerce tab, lists only coupons that can no longer be used: their usage count has reached a usage limit above zero, or their expiry date has passed. It checks each one again just before it is removed, so a coupon that was given a higher limit or a later expiry date in the meantime is left alone.
 
-= How does the tab know when a coupon was last used? =
+= How does the plugin know when a coupon was last used? =
 
-WooCommerce does not record it on the coupon, so the tab reads the date of the newest order whose coupon line carries the code, from whichever order storage WooCommerce uses. Orders of every status count. A coupon that was used but whose orders have since been deleted shows "Unknown", and the "Last order" filter leaves it out. Coupons moved to the Trash can be restored from the Trash on the Coupons screen until it is emptied.
+WooCommerce does not record it on the coupon, so the plugin reads the date of the newest order whose coupon line carries the code, from whichever order storage WooCommerce uses. Orders of every status count. A coupon that was used but whose orders have since been deleted shows "Unknown", and the "Last order" filter leaves it out. Coupons moved to the Trash can be restored from the Trash on the Coupons screen until it is emptied.
 
 = Which accounts does the Users tab look at, and what does blocking do? =
 
@@ -134,8 +134,10 @@ No. The option removes WordPress's generator output from the page head and from 
 == Changelog ==
 
 = Unreleased =
-* Delete the options that removed plugins left behind: the Autoloaded Options tab has a "Left behind" list of the options that a search of the installed code found nowhere and that no recorded page read. Before a deletion you see the values and download them as an SQL file, which puts them back when you import it. When the home page or the dashboard answers with a server error after the deletion, the options are put back at once.
-* Delete the post meta that removed plugins and themes left behind: the Post Meta tab has the same list for the meta keys of a post type, and deletes their values from the posts of that type. It also shows where else in the database the name of a key is stored.
+* The settings page has new tabs, grouped by what they are about: Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
+* The settings are on two tabs, Front End and Admin & Services. Saving one of them does not change the settings on the other.
+* Delete the options that removed plugins left behind: the Autoloaded Options page has a "Left behind" list of the options that a search of the installed code found nowhere and that no recorded page read. Before a deletion you see the values and download them as an SQL file, which puts them back when you import it. When the home page or the dashboard answers with a server error after the deletion, the options are put back at once.
+* Delete the post meta that removed plugins and themes left behind: the Post Meta page has the same list for the meta keys of a post type, and deletes their values from the posts of that type. It also shows where else in the database the name of a key is stored.
 * Nothing is deleted that was not downloaded first, or whose value has changed since the download.
 * Keep an option off: when a plugin lets an option you switched off load on every page again, an hourly check switches it off again. The list of switched-off options shows how often that happened.
 * The code search now also reads plugins and themes whose folder is a link, the folders beside the must-use plugins, and drop-ins such as `object-cache.php`. Before, a name that only such code uses was marked as probably left behind.

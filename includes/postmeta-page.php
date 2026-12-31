@@ -1,6 +1,6 @@
 <?php
 /**
- * The Post Meta tab of Settings > Site Optimizer: the meta keys of a post type,
+ * The Post Meta page of Settings > Site Optimizer: the meta keys of a post type,
  * who writes them, a save recording, and the block list.
  *
  * @package EngineScript_Site_Optimizer
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Get the address of the Post Meta tab, with the given query arguments.
+ * Get the address of the Post Meta page, with the given query arguments.
  *
  * @since 2.5.0
  * @param array<string, int|string> $args Query arguments.
@@ -544,7 +544,7 @@ function es_optimizer_meta_get_help(): array {
 }
 
 /**
- * Render the Post Meta tab of the settings page.
+ * Render the Post Meta page of the settings screen.
  *
  * The settings page checks the capability before it prints any tab.
  *
@@ -851,28 +851,19 @@ function es_optimizer_meta_render_views( array $view, array $rows, int $leftover
 		'leftover' => __( 'Left behind (%s)', 'enginescript-site-optimizer' ),
 	];
 
-	printf( '<nav aria-label="%s"><ul class="subsubsub">', esc_attr__( 'Meta key lists', 'enginescript-site-optimizer' ) );
+	$links = [];
 
-	// As in core's list views, the separator sits inside each item, so the list holds list items only.
 	foreach ( $labels as $key => $label ) {
-		$active = $key === $view['view'];
-		printf(
-			'<li><a href="%1$s"%2$s>%3$s</a>%4$s</li>',
-			esc_url(
-				es_optimizer_meta_page_url(
-					[
-						'es_post_type' => $view['post_type'],
-						'view'         => $key,
-					]
-				)
-			),
-			$active ? ' class="current" aria-current="page"' : '',
-			esc_html( sprintf( $label, number_format_i18n( $counts[ $key ] ) ) ),
-			'leftover' === $key ? '' : ' |'
+		$address       = es_optimizer_meta_page_url(
+			[
+				'es_post_type' => $view['post_type'],
+				'view'         => $key,
+			]
 		);
+		$links[ $key ] = [ $address, sprintf( $label, number_format_i18n( $counts[ $key ] ) ) ];
 	}
 
-	echo '</ul></nav><div class="clear"></div>';
+	es_optimizer_render_link_row( __( 'Meta key lists', 'enginescript-site-optimizer' ), $links, $view['view'] );
 }
 
 /**

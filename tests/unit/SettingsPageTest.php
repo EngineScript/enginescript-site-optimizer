@@ -159,7 +159,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * Three sections in order, and one field for every option, each in its section.
+	 * The sections of both forms in order, and one field for every option, each in its section and on the form of its tab.
 	 *
 	 * @return void
 	 */
@@ -168,14 +168,16 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$sections = $GLOBALS['es_optimizer_test']['sections'];
 		$fields   = $GLOBALS['es_optimizer_test']['fields'];
 
-		$this->assertSame( array( 'es_optimizer_performance', 'es_optimizer_header_cleanup', 'es_optimizer_additional_features' ), array_column( $sections, 'id' ) );
-		$this->assertSame( array( 'Performance Optimizations', 'Header Cleanup', 'Additional Features' ), array_column( $sections, 'title' ) );
-		$this->assertSame( array( 'es-optimizer-settings' ), array_values( array_unique( array_column( $sections, 'page' ) ) ) );
+		$this->assertSame( array( 'es_optimizer_assets', 'es_optimizer_page_head', 'es_optimizer_resource_hints', 'es_optimizer_admin_area', 'es_optimizer_services' ), array_column( $sections, 'id' ) );
+		$this->assertSame( array( 'Scripts and Styles', 'Page Head', 'Resource Hints', 'Admin Area', 'Services' ), array_column( $sections, 'title' ) );
+		$pages = array_column( $sections, 'page', 'id' );
+		$this->assertSame( array( 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-services', 'es-optimizer-settings-services' ), array_values( $pages ) );
 
 		$this->assertSame( array_keys( es_optimizer_get_default_options() ), $this->field_options_in_default_order( $fields ), 'Each option has exactly one field.' );
 		$by_section = array();
 		foreach ( $fields as $field ) {
 			$by_section[ $field['section'] ][] = $field['id'];
+			$this->assertSame( $pages[ $field['section'] ], $field['page'], $field['id'] );
 			if ( str_ends_with( $field['id'], '_domains' ) ) {
 				// A text area's title is its label: a click on it only puts the cursor in the box.
 				$this->assertSame( array( 'label_for' => 'es_optimizer_field_' . $field['id'], 'class' => 'es-optimizer-field' ), $field['args'] );
@@ -186,9 +188,35 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			$this->assertSame( array( 'option' => $field['id'], 'class' => 'es-optimizer-field' ), $field['args'], $field['id'] );
 			$this->assertSame( 'es_optimizer_render_checkbox_field', $field['callback'], $field['id'] );
 		}
-		$this->assertSame( array( 'disable_emojis', 'remove_jquery_migrate', 'disable_classic_theme_styles', 'heartbeat_control', 'disable_remote_patterns' ), $by_section['es_optimizer_performance'] );
-		$this->assertSame( array( 'remove_wp_version', 'remove_rsd_link', 'remove_shortlink', 'remove_recent_comments_style', 'remove_rest_api_link', 'remove_oembed_links', 'remove_feed_links' ), $by_section['es_optimizer_header_cleanup'] );
-		$this->assertSame( array( 'disable_jetpack_ads', 'disable_post_via_email', 'disable_ai_features', 'enable_preconnect', 'preconnect_domains', 'enable_dns_prefetch', 'dns_prefetch_domains' ), $by_section['es_optimizer_additional_features'] );
+		$this->assertSame(
+			array(
+				'es_optimizer_assets'         => array( 'disable_emojis', 'remove_jquery_migrate', 'disable_classic_theme_styles', 'remove_recent_comments_style' ),
+				'es_optimizer_page_head'      => array( 'remove_wp_version', 'remove_rsd_link', 'remove_shortlink', 'remove_rest_api_link', 'remove_oembed_links', 'remove_feed_links' ),
+				'es_optimizer_resource_hints' => array( 'enable_preconnect', 'preconnect_domains', 'enable_dns_prefetch', 'dns_prefetch_domains' ),
+				'es_optimizer_admin_area'     => array( 'heartbeat_control', 'disable_remote_patterns', 'disable_jetpack_ads' ),
+				'es_optimizer_services'       => array( 'disable_post_via_email', 'disable_ai_features' ),
+			),
+			$by_section
+		);
+	}
+
+	/**
+	 * The form of each tab knows its own options, and every option is on the form of one tab.
+	 *
+	 * @return void
+	 */
+	public function test_options_of_each_tab(): void {
+		$frontend = es_optimizer_get_tab_options( 'frontend' );
+		$services = es_optimizer_get_tab_options( 'services' );
+
+		$this->assertSame( array( 'heartbeat_control', 'disable_remote_patterns', 'disable_jetpack_ads', 'disable_post_via_email', 'disable_ai_features' ), $services );
+		$this->assertCount( 14, $frontend );
+		$this->assertSame( array(), array_intersect( $frontend, $services ) );
+		$this->assertSame( array(), array_diff( array_keys( es_optimizer_get_default_options() ), $frontend, $services ) );
+
+		foreach ( array( '', 'security', 'autoload', 'es_optimizer_assets' ) as $other ) {
+			$this->assertSame( array(), es_optimizer_get_tab_options( $other ), $other );
+		}
 	}
 
 	/**
@@ -198,7 +226,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	 */
 	public function test_titles_are_escaped_when_registered(): void {
 		$GLOBALS['es_optimizer_test']['translations'] = array(
-			'Header Cleanup'   => '<b>Header</b>',
+			'Page Head'        => '<b>Header</b>',
 			'Remove RSD Link'  => '<i>RSD</i>',
 			'DNS Prefetch Domains' => '"DNS" & <u>lists</u>',
 		);
@@ -227,7 +255,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * The page posts to options.php with the plugin's group, prints all fields, and labels its new-tab link.
+	 * A form posts to options.php with the plugin's group, names its tab, and prints the fields of that tab; the page labels its new-tab link.
 	 *
 	 * @return void
 	 */
@@ -238,7 +266,8 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( '<h1>Site Optimizer Settings</h1>', $page );
 		$this->assertStringContainsString( '<form method="post" action="options.php">', $page );
 		$this->assertStringContainsString( 'name="option_page" value="es_optimizer_settings"', $page );
-		$this->assertSame( 17, substr_count( $page, 'type="checkbox"' ) );
+		$this->assertStringContainsString( '<input type="hidden" name="es_optimizer_options[tab]" value="frontend" />', $page );
+		$this->assertSame( 12, substr_count( $page, 'type="checkbox"' ) );
 		$this->assertSame( 2, substr_count( $page, '<textarea ' ) );
 		$this->assertStringContainsString( 'value="Save Changes"', $page );
 		$this->assertMatchesRegularExpression(
@@ -246,6 +275,94 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			$page,
 			'The link says, inside the link, that it opens a new tab (CR-UI-002).'
 		);
+
+		$_GET = array( 'tab' => 'services' );
+		$page = $this->capture( 'es_optimizer_settings_page' );
+		$this->assertStringContainsString( 'name="option_page" value="es_optimizer_settings"', $page );
+		$this->assertSame( 1, substr_count( $page, 'es_optimizer_options[tab]' ) );
+		$this->assertStringContainsString( '<input type="hidden" name="es_optimizer_options[tab]" value="services" />', $page );
+		$this->assertSame( 5, substr_count( $page, 'type="checkbox"' ) );
+		$this->assertStringNotContainsString( '<textarea ', $page );
+		$this->assertStringContainsString( 'value="Save Changes"', $page );
+	}
+
+	/**
+	 * The tabs in order, each with a link to its first page. Only a tab with more than one page has a second row.
+	 *
+	 * @return void
+	 */
+	public function test_tabs_and_their_pages(): void {
+		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options', 'list_users' );
+
+		$tabs = fn ( string $current ): string => $this->capture( static fn () => es_optimizer_render_settings_tabs( es_optimizer_get_settings_pages(), $current ) );
+		$html = $tabs( 'frontend' );
+
+		preg_match_all( '#<a href="([^"]*)" class="nav-tab[^>]*>([^<]*)</a>#', $html, $links, PREG_SET_ORDER );
+		$this->assertSame(
+			array(
+				'Front End'            => 'page=es-optimizer-settings',
+				'Admin &amp; Services' => 'page=es-optimizer-settings&tab=services',
+				'Database'             => 'page=es-optimizer-settings&tab=autoload',
+				'WooCommerce'          => 'page=es-optimizer-settings&tab=coupons',
+				'Users'                => 'page=es-optimizer-settings&tab=users',
+				'Security'             => 'page=es-optimizer-settings&tab=security',
+			),
+			array_map( static fn ( string $url ): string => (string) wp_parse_url( html_entity_decode( $url ), PHP_URL_QUERY ), array_column( $links, 1, 2 ) )
+		);
+		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Front End</a>', $html );
+		$this->assertSame( 1, substr_count( $html, 'aria-current' ) );
+		$this->assertStringNotContainsString( 'subsubsub', $html );
+
+		$html = $tabs( 'autoload' );
+		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Database</a>', $html );
+		$this->assertStringContainsString( '<nav aria-label="Tools on this tab"><ul class="subsubsub"><li><a href="', $html );
+		$this->assertStringContainsString( 'tab=autoload" class="current" aria-current="page">Autoloaded Options</a> |</li><li>', $html );
+		$this->assertStringContainsString( 'tab=postmeta">Post Meta</a></li></ul></nav>', $html );
+
+		$html = $tabs( 'postmeta' );
+		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="true">Database</a>', $html, 'The tab is the current one, but its link leads to another page.' );
+		$this->assertStringContainsString( 'tab=postmeta" class="current" aria-current="page">Post Meta</a></li>', $html );
+		$this->assertSame( 1, substr_count( $html, 'nav-tab-active' ) );
+	}
+
+	/**
+	 * The address picks a page by its key; anything else shows the first tab.
+	 *
+	 * @return void
+	 */
+	public function test_which_page_is_shown(): void {
+		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options', 'list_users' );
+
+		$page = static fn (): string => es_optimizer_get_current_page_key( es_optimizer_get_settings_pages() );
+		$_GET = array();
+		$this->assertSame( 'frontend', $page() );
+
+		foreach ( array( 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'security' ) as $key ) {
+			$_GET = array( 'tab' => $key );
+			$this->assertSame( $key, $page() );
+		}
+
+		$_GET = array( 'tab' => 'PostMeta' );
+		$this->assertSame( 'postmeta', $page(), 'A sanitized key.' );
+
+		foreach ( array( '<script>', 'database', 'settings', array( 'postmeta' ) ) as $other ) {
+			$_GET = array( 'tab' => $other );
+			$this->assertSame( 'frontend', $page() );
+		}
+	}
+
+	/**
+	 * The Security tab has no form yet.
+	 *
+	 * @return void
+	 */
+	public function test_security_tab(): void {
+		$_GET = array( 'tab' => 'security' );
+		$page = $this->capture( 'es_optimizer_settings_page' );
+
+		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Security</a>', $page );
+		$this->assertStringContainsString( '<h2>Security</h2><p>Tools that check ', $page );
+		$this->assertStringNotContainsString( '<form', $page );
 	}
 
 	/**
@@ -256,7 +373,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	public function test_page_escapes_every_translated_string(): void {
 		$payload                                      = '<img src=x onerror=alert(1)>';
 		$GLOBALS['es_optimizer_test']['translations'] = array_fill_keys(
-			array( 'Site Optimizer Settings', 'Select which optimizations you want to enable and customize the resource hint domains.', 'Save Changes', 'This plugin is part of the EngineScript project.', 'Visit the EngineScript GitHub page', '(opens in a new tab)', 'What it does:', 'Format:', 'Removes one line from each page. No measurable speed change.', 'Disable WordPress Emojis', 'Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints.' ),
+			array( 'Site Optimizer Settings', 'Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints.', 'Front End', 'Security', 'Site Optimizer sections', 'Save Changes', 'This plugin is part of the EngineScript project.', 'Visit the EngineScript GitHub page', '(opens in a new tab)', 'What it does:', 'Format:', 'Removes one line from each page. No measurable speed change.', 'Disable WordPress Emojis', 'Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints.' ),
 			$payload
 		);
 		es_optimizer_init_settings();

@@ -1,6 +1,6 @@
 <?php
 /**
- * The Autoloaded Options tab of Settings > Site Optimizer, and the uninstall warning on the Plugins screen.
+ * The Autoloaded Options page of Settings > Site Optimizer, and the uninstall warning on the Plugins screen.
  *
  * @package EngineScript_Site_Optimizer
  */
@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Get the address of the Autoloaded Options tab, with the given query arguments.
+ * Get the address of the Autoloaded Options page, with the given query arguments.
  *
  * @since 2.5.0
  * @param array<string, int|string> $args Query arguments.
@@ -654,7 +654,7 @@ function es_optimizer_autoload_get_help(): array {
 }
 
 /**
- * Render the Autoloaded Options tab of the settings page.
+ * Render the Autoloaded Options page of the settings screen.
  *
  * The settings page checks the capability before it prints any tab.
  *
@@ -751,23 +751,8 @@ function es_optimizer_autoload_render_views( string $current, int $logged, int $
 		/* translators: %s: Number of options or meta keys that a removed plugin or theme left behind. */
 		'leftover' => [ es_optimizer_autoload_page_url( [ 'view' => 'leftover' ] ), sprintf( __( 'Left behind (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $leftovers ) ) ],
 	];
-	$last = array_key_last( $views );
 
-	printf( '<nav aria-label="%s"><ul class="subsubsub">', esc_attr__( 'Autoloaded option lists', 'enginescript-site-optimizer' ) );
-
-	// As in core's list views, the separator sits inside each item, so the list holds list items only.
-	foreach ( $views as $key => [ $url, $label ] ) {
-		$active = $key === $current;
-		printf(
-			'<li><a href="%1$s"%2$s>%3$s</a>%4$s</li>',
-			esc_url( $url ),
-			$active ? ' class="current" aria-current="page"' : '',
-			esc_html( $label ),
-			$key === $last ? '' : ' |'
-		);
-	}
-
-	echo '</ul></nav><div class="clear"></div>';
+	es_optimizer_render_link_row( __( 'Autoloaded option lists', 'enginescript-site-optimizer' ), $views, $current );
 }
 
 /**

@@ -21,9 +21,9 @@ A WordPress plugin for disabling selected features and configuring resource hint
 - **Editor and Admin:** Stop loading patterns from the WordPress.org Pattern Directory, and turn off WordPress's AI support
 - **Resource Hints:** Configure DNS prefetch and preconnect for HTTPS domains used by your site
 - **Jetpack Promotions:** Disable Jetpack promotional messages and Blaze promotions
-- **Autoloaded Options:** A tab on the settings page that lists the options WordPress loads on every page, largest first, with the plugin or theme each probably belongs to (from folder names, a search of the installed code, or a recording of which options pages read); stop loading the ones you select, with an automatic check that undoes a change that breaks the home page or the dashboard, and WP-CLI commands to restore everything; keep an option off when a plugin switches it on again; delete the options a removed plugin left behind, after downloading them as an SQL file
-- **Post Meta:** A tab on the settings page that lists the meta keys the posts of a type carry and who probably writes each one (WordPress, WooCommerce, an ACF field group, a plugin or theme, or no installed code), records which keys a save writes and which code wrote them, and blocks leftover keys on new posts, with an automatic check that undoes a block that breaks a page, and WP-CLI commands to lift every block; deletes the values a removed plugin or theme left on the posts of a type, after downloading them as an SQL file
-- **Used Coupons:** With WooCommerce active, a tab on the settings page that lists the coupons that can no longer be used (usage limit reached, or expired), with filters for codes that contain or start with some text, the user who created them, one-time coupons, coupons never used, coupons that expired or were last ordered more than 3 to 24 months ago; it moves the selected ones, or all that match, to the Trash or deletes them permanently; each coupon is checked again just before it is removed, removing all of them runs in the background in batches, and orders keep the codes and discounts they used
+- **Autoloaded Options:** A page on the Database tab that lists the options WordPress loads on every page, largest first, with the plugin or theme each probably belongs to (from folder names, a search of the installed code, or a recording of which options pages read); stop loading the ones you select, with an automatic check that undoes a change that breaks the home page or the dashboard, and WP-CLI commands to restore everything; keep an option off when a plugin switches it on again; delete the options a removed plugin left behind, after downloading them as an SQL file
+- **Post Meta:** A page on the Database tab that lists the meta keys the posts of a type carry and who probably writes each one (WordPress, WooCommerce, an ACF field group, a plugin or theme, or no installed code), records which keys a save writes and which code wrote them, and blocks leftover keys on new posts, with an automatic check that undoes a block that breaks a page, and WP-CLI commands to lift every block; deletes the values a removed plugin or theme left on the posts of a type, after downloading them as an SQL file
+- **Used Coupons:** With WooCommerce active, a page on the WooCommerce tab that lists the coupons that can no longer be used (usage limit reached, or expired), with filters for codes that contain or start with some text, the user who created them, one-time coupons, coupons never used, coupons that expired or were last ordered more than 3 to 24 months ago; it moves the selected ones, or all that match, to the Trash or deletes them permanently; each coupon is checked again just before it is removed, removing all of them runs in the background in batches, and orders keep the codes and discounts they used
 - **Users:** On single sites, a tab that scans Subscribers and Customers with no posts, comments, orders, or Sensei LMS course data for signs of bot accounts (disposable or uncommon mail domains, domain endings often used for spam, sign-up bursts, links in the profile, random-looking names), with an optional check of whether uncommon mail domains can receive mail; it blocks the selected accounts, which can be undone, deletes only blocked ones after a confirmation, and exports the list as CSV
 - **Explained Settings:** Every setting says what it does, its effect on the site, and its performance gain or cost
 
@@ -39,9 +39,10 @@ A WordPress plugin for disabling selected features and configuring resource hint
 ## Usage
 
 1. Navigate to the Site Optimizer menu in your WordPress admin dashboard (under Settings)
-2. Enable the optimization features you want to use
-3. Configure resource hint domains if needed
-4. Save your changes
+2. Enable the optimization features you want to use, on the Front End tab and the Admin & Services tab
+3. Configure resource hint domains if needed, on the Front End tab
+4. Save your changes; each of the two tabs is saved on its own
+5. Open the other tabs for the tools: Database, WooCommerce, and Users
 
 All feature toggles start disabled. On multisite, configure each site's settings
 separately; network activation does not create shared network settings.
@@ -130,14 +131,14 @@ fails, the plugin files stay in place and the message gives the reason and, on
 a network, the IDs of the sites that could not be cleaned. Resolve the reported
 problem and retry removal.
 
-Options you stopped from loading on every page on the Autoloaded Options tab
+Options you stopped from loading on every page on the Autoloaded Options page
 are loaded on every page again before anything is deleted, with the exact
 autoload setting each one had, on every site of a network. An option whose
 setting other code has changed since is left alone. If an option cannot be
 restored, nothing on that site is deleted and the uninstall stops.
 Deactivation changes no option, but an option you keep off is not switched off
 again while the plugin is inactive. While any option is switched off, the
-Autoloaded Options tab and the plugin's row on the Plugins screen say so.
+Autoloaded Options page and the plugin's row on the Plugins screen say so.
 
 ### What if switching an autoloaded option off breaks my site?
 
@@ -166,7 +167,7 @@ while an option is kept off, and not while the plugin is inactive.
 Usually because its field definitions are still stored in the database: field
 groups made with Advanced Custom Fields stay active after the theme they were
 made for is gone, and their fields are saved on every new post. The Post Meta
-tab lists the keys the posts of a type carry and who probably writes each one.
+page lists the keys the posts of a type carry and who probably writes each one.
 Record your saves, add a new post, and save it to see exactly which keys a save
 writes and which code wrote them. For an ACF field, deactivate its field group
 in ACF; for any other key, block it on new posts. Blocking changes no stored
@@ -189,7 +190,7 @@ wp --skip-plugins --skip-themes \
 
 ### How do I delete what a removed plugin left behind?
 
-Open the "Left behind" list on the Autoloaded Options tab or the Post Meta tab
+Open the "Left behind" list on the Autoloaded Options page or the Post Meta page
 and search the installed code. The list then shows the names that the search
 found in no plugin, no theme, and not in WordPress. Select the ones to delete.
 The next page shows their values, and for a meta key also where else its name
@@ -262,7 +263,7 @@ the configured matrix alone does not establish a passing result.
 
 ### End-to-End Tests
 
-The Autoloaded Options, Post Meta, Used Coupons, and Users tabs change data
+The Autoloaded Options, Post Meta, Used Coupons, and Users pages change data
 that other plugins own, so they also have end-to-end tests in `tests/e2e/`: browser
 tests in Chromium, Firefox, and WebKit on a disposable WordPress site with
 MariaDB, WooCommerce, and field groups like those a removed theme leaves

@@ -1,6 +1,6 @@
 <?php
 /**
- * What the Autoloaded Options and Post Meta tabs share to delete what a removed plugin or theme left
+ * What the Autoloaded Options and Post Meta pages share to delete what a removed plugin or theme left
  * behind: which names no installed code has, the SQL file that can put the values back, the record of
  * what was downloaded, and the steps that come before a deletion.
  *

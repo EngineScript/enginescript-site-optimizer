@@ -598,7 +598,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$_GET = array( 'page' => 'es-optimizer-settings', 'tab' => 'autoload' );
 		$page = $this->capture( 'es_optimizer_settings_page' );
 
-		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Autoloaded Options</a>', $page );
+		$this->assertStringContainsString( 'tab=autoload" class="current" aria-current="page">Autoloaded Options</a>', $page );
 		$this->assertStringNotContainsString( 'action="options.php"', $page, 'The settings form is on the other tab.' );
 		$this->assertStringContainsString( '<input type="hidden" name="tab" value="autoload" />', $page, 'The search stays on this tab.' );
 		$this->assertStringContainsString( 'class="current" aria-current="page">Loaded on every page</a>', $page );

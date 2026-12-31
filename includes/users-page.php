@@ -580,7 +580,7 @@ function es_optimizer_users_render_domains_form( array $view ): void {
  * @param int                                                             $real    Users marked as real.
  */
 function es_optimizer_users_render_views( array $view, int $flagged, int $blocked, int $real ): void {
-	$lists = [
+	$labels = [
 		/* translators: %s: Number of users. */
 		'flagged' => sprintf( __( 'Flagged (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $flagged ) ),
 		/* translators: %s: Number of users. */
@@ -589,20 +589,13 @@ function es_optimizer_users_render_views( array $view, int $flagged, int $blocke
 		'real'    => sprintf( __( 'Marked as real (%s)', 'enginescript-site-optimizer' ), number_format_i18n( $real ) ),
 	];
 
-	printf( '<nav aria-label="%s"><ul class="subsubsub">', esc_attr__( 'User lists', 'enginescript-site-optimizer' ) );
+	$links = [];
 
-	foreach ( $lists as $key => $label ) {
-		$active = $key === $view['view'];
-		printf(
-			'<li><a href="%1$s"%2$s>%3$s</a>%4$s</li>',
-			esc_url( es_optimizer_users_page_url( [ 'view' => $key ] ) ),
-			$active ? ' class="current" aria-current="page"' : '',
-			esc_html( $label ),
-			'real' === $key ? '' : ' |'
-		);
+	foreach ( $labels as $key => $label ) {
+		$links[ $key ] = [ es_optimizer_users_page_url( [ 'view' => $key ] ), $label ];
 	}
 
-	echo '</ul></nav><div class="clear"></div>';
+	es_optimizer_render_link_row( __( 'User lists', 'enginescript-site-optimizer' ), $links, $view['view'] );
 }
 
 /**

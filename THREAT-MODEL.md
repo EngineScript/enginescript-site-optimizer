@@ -153,7 +153,7 @@ process (assumed: trusted code).
     `es_optimizer_users_process_request`.
   - I6 The Users tab also requires `list_users`, to show it as well as to act
     in it, and each user action checks `edit_user` or `delete_user` for that
-    user. Enforced: `includes/admin.php` `es_optimizer_get_extra_tabs`,
+    user. Enforced: `includes/admin.php` `es_optimizer_get_settings_pages`,
     `includes/users-page.php` `es_optimizer_users_process_request`,
     `includes/users.php` `es_optimizer_users_check`.
   - I7 The code search runs only with a valid `es_find` nonce, and one at a
