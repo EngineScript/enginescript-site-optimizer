@@ -221,6 +221,7 @@ async function menuShortcuts( { e, page } ) {
 async function whoSeesShortcuts( { e, page, context } ) {
 	php( `update_option('es_test_plugin_update', 'none'); delete_option('es_test_no_customize_settings'); echo wp_json_encode(true);` );
 	wp( 'theme', 'activate', 'twentytwentyone' );
+	check( e, 'shortcuts: the site has a classic theme now', wp( 'theme', 'list', '--status=active', '--field=name' ) === 'twentytwentyone' );
 	await page.goto( `${ SETTINGS }&tab=services` );
 	const shown = await shortcutsShown( page );
 	check( e, 'shortcuts: a classic theme has only the links that work with it', shown.join() === 'menu_patterns,menu_upload_plugin,menu_site_health_info', shown );

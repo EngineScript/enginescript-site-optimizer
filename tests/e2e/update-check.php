@@ -108,6 +108,13 @@ if ( 'after' === $phase ) {
 	$check( 'the plugin is active', is_plugin_active( $file ) );
 	$check( 'the new files are in place', function_exists( 'es_optimizer_autoload_get_leftovers' ) );
 	foreach ( $read() as $what => $value ) {
+		if ( 'the settings' === $what ) {
+			// Settings that the old version did not have start switched off.
+			$new   = array_diff_key( $value, $old['read'][ $what ] );
+			$value = array_diff_key( $value, $new );
+			$check( 'new settings are off', [] === array_filter( $new ), $new );
+		}
+
 		$check( "{$what}: read as before", $old['read'][ $what ] === $value, [ 'before' => $old['read'][ $what ], 'after' => $value ] );
 	}
 	$check( 'no option value and no meta row has changed', $old['rows'] === $rows() );
