@@ -32,6 +32,7 @@ Key features:
 * Post Meta: find the meta keys new posts get, and who writes them, stop leftover keys from being added, and delete the values a removed plugin or theme left behind
 * Used Coupons (with WooCommerce): find the coupons that can no longer be used, narrow them down by code, creator, expiry, and last order, and move them to the Trash or delete them
 * Users (single sites): find accounts that are probably bots, block them, and delete blocked ones
+* Uploads Scan: find files in the uploads folder that do not belong there, such as PHP files, disguised files, and backups, look at them, and delete them
 
 == Installation ==
 
@@ -127,6 +128,16 @@ Only Subscribers and Customers who have no posts, comments, WooCommerce orders, 
 
 They are unblocked, and the "real" marks are removed. Deactivating the plugin lets blocked users log in while it is inactive. While users are blocked, the Users tab and the plugin's row on the Plugins screen say so.
 
+= Are the files on the Uploads Scan page harmful? =
+
+Not all of them. The page, on the Security tab, lists files that do not belong in an uploads folder, and says why. A PHP file there is a common sign of a break-in, but some plugins keep templates, caches, or backups there too. Look at the contents, at the plugin that the folder belongs to, and at the date under "Changed on disk", which is harder to fake than the date a file says it was modified. "Search on Google" opens a search for the name of the file in a new tab; Google gets that name only when you click the link. The page has no creation date, because servers do not tell it to PHP.
+
+An empty list does not prove that a site is clean. The scan looks at the uploads folder alone, and reads the first and last 64 KB of large files. If you find a harmful file, someone has probably got into the site, and deleting the file does not close the way in.
+
+= Can I get a file back that I deleted on the Uploads Scan page? =
+
+Only from a backup. Deleting is permanent, and the page asks before it does it. It deletes only files that the last scan listed and that have not changed since then. When a file is in the Media Library, delete it there instead, so that its entry goes too.
+
 = Does hiding the WordPress version fix security issues? =
 
 No. The option removes WordPress's generator output from the page head and from feeds; other version indicators, such as version arguments on asset URLs, can remain. Keep WordPress, themes and plugins updated.
@@ -137,6 +148,7 @@ No. The option removes WordPress's generator output from the page head and from 
 = Unreleased =
 * The settings page has new tabs, grouped by what they are about: Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
 * The settings are on two tabs, Front End and Admin & Services. Saving one of them does not change the settings on the other.
+* Uploads scan: the Security tab finds files in the uploads folder that do not belong there: PHP and other program code, files that hide what they are, files that change the rules of the server, web pages and programs that can harm visitors, and backups, logs, and keys that should not be public. Each row says why the file is listed and when it was uploaded, modified, and changed on the disk, and has links that show its contents and search Google for its name. You can select files one by one or all on a page, and delete them after a confirmation. This is permanent. On a network the scan is for network administrators.
 * Menu shortcuts: the Admin & Services tab has a list of links you can add to the admin menu, one by one or all at once. They open screens that WordPress and WooCommerce have, but that have no menu item: all patterns, navigation menus, templates, template parts, styles, the Customizer, plugin upload, plugin updates, the Site Health information, and the WooCommerce logs. All are off at first, and people see only the links to screens they may open.
 * Delete the options that removed plugins left behind: the Autoloaded Options page has a "Left behind" list of the options that a search of the installed code found nowhere and that no recorded page read. Before a deletion you see the values and download them as an SQL file, which puts them back when you import it. When the home page or the dashboard answers with a server error after the deletion, the options are put back at once.
 * Delete the post meta that removed plugins and themes left behind: the Post Meta page has the same list for the meta keys of a post type, and deletes their values from the posts of that type. It also shows where else in the database the name of a key is stored.

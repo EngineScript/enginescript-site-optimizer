@@ -26,6 +26,7 @@ A WordPress plugin for disabling selected features and configuring resource hint
 - **Post Meta:** A page on the Database tab that lists the meta keys the posts of a type carry and who probably writes each one (WordPress, WooCommerce, an ACF field group, a plugin or theme, or no installed code), records which keys a save writes and which code wrote them, and blocks leftover keys on new posts, with an automatic check that undoes a block that breaks a page, and WP-CLI commands to lift every block; deletes the values a removed plugin or theme left on the posts of a type, after downloading them as an SQL file
 - **Used Coupons:** With WooCommerce active, a page on the WooCommerce tab that lists the coupons that can no longer be used (usage limit reached, or expired), with filters for codes that contain or start with some text, the user who created them, one-time coupons, coupons never used, coupons that expired or were last ordered more than 3 to 24 months ago; it moves the selected ones, or all that match, to the Trash or deletes them permanently; each coupon is checked again just before it is removed, removing all of them runs in the background in batches, and orders keep the codes and discounts they used
 - **Users:** On single sites, a tab that scans Subscribers and Customers with no posts, comments, orders, or Sensei LMS course data for signs of bot accounts (disposable or uncommon mail domains, domain endings often used for spam, sign-up bursts, links in the profile, random-looking names), with an optional check of whether uncommon mail domains can receive mail; it blocks the selected accounts, which can be undone, deletes only blocked ones after a confirmation, and exports the list as CSV
+- **Uploads Scan:** A page on the Security tab that scans the uploads folder for files that do not belong there: program code for the server such as PHP, files that hide what they are (code in an image, two endings, invisible characters in the name, links), files that change the rules of the server, files that can harm visitors, and files that should not be public, such as backups, logs, and keys; each row says why the file is listed, shows its dates, and has links that show its contents as text and search Google for its name; it deletes the selected files permanently after a confirmation, and only while they are unchanged since the scan; on a network it is for network administrators
 - **Explained Settings:** Every setting says what it does, its effect on the site, and its performance gain or cost
 
 ## Installation
@@ -43,7 +44,7 @@ A WordPress plugin for disabling selected features and configuring resource hint
 2. Enable the optimization features you want to use, on the Front End tab and the Admin & Services tab
 3. Configure resource hint domains if needed, on the Front End tab
 4. Save your changes; each of the two tabs is saved on its own
-5. Open the other tabs for the tools: Database, WooCommerce, and Users
+5. Open the other tabs for the tools: Database, WooCommerce, Users, and Security
 
 All feature toggles start disabled. On multisite, configure each site's settings
 separately; network activation does not create shared network settings.

@@ -905,12 +905,12 @@ if ( ! function_exists( 'submit_button' ) ) {
 	 * @param string                $text       Button text.
 	 * @param string                $type       Button type, ignored.
 	 * @param string                $name       Name, or an empty string for none.
-	 * @param bool                  $wrap       Whether to wrap it in a paragraph, ignored.
+	 * @param bool                  $wrap       Whether to wrap it in a paragraph.
 	 * @param array<string, string> $attributes More attributes; only the ID is printed.
 	 * @return void
 	 */
 	function submit_button( string $text = 'Save Changes', string $type = 'primary', string $name = 'submit', bool $wrap = true, array $attributes = array() ): void {
-		unset( $type, $wrap );
+		unset( $type );
 		$names = array_filter(
 			array(
 				'name' => $name,
@@ -918,13 +918,13 @@ if ( ! function_exists( 'submit_button' ) ) {
 			)
 		);
 
-		echo '<input type="submit"';
+		echo $wrap ? '<p class="submit">' : '', '<input type="submit"';
 
 		foreach ( $names as $attribute => $value ) {
 			echo ' ' . esc_attr( $attribute ) . '="' . esc_attr( $value ) . '"';
 		}
 
-		echo ' value="' . esc_attr( $text ) . '" />';
+		echo ' value="' . esc_attr( $text ) . '" />', $wrap ? '</p>' : '';
 	}
 }
 
@@ -1301,6 +1301,7 @@ require __DIR__ . '/doubles-coupons.php';
 require __DIR__ . '/doubles-wc-orderutil.php';
 require __DIR__ . '/doubles-users.php';
 require __DIR__ . '/doubles-menu.php';
+require __DIR__ . '/doubles-uploads.php';
 require __DIR__ . '/doubles-sqlite.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 

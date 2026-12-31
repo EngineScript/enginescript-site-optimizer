@@ -4,9 +4,10 @@
 ## System
 
 A WordPress plugin (minimums WordPress 7.0, PHP 8.3) that turns off optional
-WordPress features, adds resource hints, and gives administrators four tools
+WordPress features, adds resource hints, and gives administrators five tools
 under Settings > Site Optimizer: Autoloaded Options, Post Meta, Used Coupons
-(WooCommerce only), and Users (single sites only). It runs inside every
+(WooCommerce only), Users (single sites only), and Uploads Scan (on a network
+for network administrators only). It runs inside every
 WordPress request of the site that activates it, on single sites and multisite.
 Site owners install it from release archives; `.distignore` decides what ships.
 `tests/`, `stubs/`, `.github/`, and the lint and analysis configuration do not
@@ -27,7 +28,8 @@ process (assumed: trusted code).
   account only.
 - P3 Logged-in user with some admin access but without `manage_options`
   (Author, Editor, Shop Manager). Controls: posts and post meta they can edit,
-  coupons (Shop Manager). Trusted for: their role's capabilities, not for any
+  coupons (Shop Manager), names and contents of files they upload. Trusted
+  for: their role's capabilities, not for any
   Site Optimizer tab or setting.
 - P4 Administrator (`manage_options`; for the Users tab also `list_users`).
   Controls: the settings, every tab form, CSV export. Trusted for: changing the
@@ -55,14 +57,17 @@ process (assumed: trusted code).
 - A7 Front-end markup: resource hints printed on every public page.
 - A8 Option and post meta values that something still uses: once deleted, they
   come back only from the file the administrator downloaded.
+- A9 Files on the server: a deleted file comes back only from a backup, and
+  the contents of `wp-config.php` or of another site must not be shown.
 
 ## Wanted
 
 - W1 A principal without `manage_options` (P1, P2, P3), or a forged
   cross-site request, triggers a tab action: block, unblock, or delete users,
   export the user list, remove coupons, switch autoload flags, block meta keys,
-  download or delete left-behind options and meta,
-  start a recording, or change settings. Where: S1, S3. Why: these actions
+  download or delete left-behind options and meta, scan the uploads folder,
+  show or delete a file, start a recording, or change settings. Where: S1, S3.
+  Why: these actions
   delete data and change every request. (assumed)
 - W2 Stored script in an admin tab or the CSV export from data that P1, P2,
   P3, or P6 control: user login, email, display name, profile URL, meta keys,
@@ -89,6 +94,14 @@ process (assumed: trusted code).
   plugin cannot put meta values back itself. (assumed)
 - W10 A stored value from P1, P2, P3, or P6 leaves its quotes in the SQL file,
   and runs as SQL when the administrator imports it. Where: S10. (assumed)
+- W11 A request shows or deletes a file outside the uploads folder, one that
+  the scan did not list, or one that has changed since: through a path in the
+  form, a link, or a folder replaced by a link. Where: S11. (assumed)
+- W12 The name or the contents of an uploaded file run as script in the page
+  that lists the file or shows its contents. Where: S11. (assumed)
+- W13 A file with an ending that common servers run as PHP is on none of the
+  lists after a finished scan, and is not one of the harmless files that the
+  scan leaves out (I34). Where: S11. (assumed)
 
 ## Not wanted
 
@@ -140,7 +153,8 @@ process (assumed: trusted code).
 ### S3 Admin tab handlers
 
 - paths: `includes/autoload-page.php`, `includes/postmeta-page.php`,
-  `includes/coupons-page.php`, `includes/users-page.php`
+  `includes/coupons-page.php`, `includes/users-page.php`,
+  `includes/uploads-page.php`
 - reached by: P4; P1 to P3 by forged requests or direct `load-` requests
 - input: POST fields of each tab form, GET view and paging fields, the
   `es_find` nonce
@@ -150,7 +164,8 @@ process (assumed: trusted code).
     `es_optimizer_autoload_process_request`,
     `es_optimizer_meta_process_request`,
     `es_optimizer_coupons_process_request`,
-    `es_optimizer_users_process_request`.
+    `es_optimizer_users_process_request`,
+    `es_optimizer_uploads_process_request`.
   - I6 The Users tab also requires `list_users`, to show it as well as to act
     in it, and each user action checks `edit_user` or `delete_user` for that
     user. Enforced: `includes/admin.php` `es_optimizer_get_settings_pages`,
@@ -162,8 +177,8 @@ process (assumed: trusted code).
     (`wp_verify_nonce` on `es_find`), `es_optimizer_autoload_lock_search`.
   - I8 CSV cells that a spreadsheet would read as a formula are neutralised.
     Enforced: `includes/users.php` `es_optimizer_users_csv_cell`.
-- sinks: user deletion, coupon trashing and deletion, option autoload flags,
-  the blocked-keys option, HTML of each tab, the CSV download
+- sinks: user deletion, coupon trashing and deletion, file deletion, option
+  autoload flags, the blocked-keys option, HTML of each tab, the CSV download
 
 ### S4 Users: blocking and scan
 
@@ -313,6 +328,42 @@ process (assumed: trusted code).
 - sinks: `delete_option`, `DELETE` on `wp_postmeta`, the SQL download, the
   `autoload` column of `wp_options`
 
+### S11 Uploads scan: reading, showing, and deleting files
+
+- paths: `includes/uploads.php`, `includes/uploads-rules.php`,
+  `includes/uploads-page.php`
+- reached by: P4, on a network only with `manage_network_options`
+- input: the IDs of the selected files, the ID of the file to show, the box
+  that confirms a deletion; names and contents of files in the uploads folder,
+  which P1 (through forms of other plugins), P2, P3, and P6 can have written
+- invariants:
+  - I30 A request names a file by the ID that the last scan gave it, never by
+    a path. An ID that is not on the list is skipped. Enforced:
+    `es_optimizer_uploads_pick`, `es_optimizer_uploads_render_tab`.
+  - I31 A file is shown or deleted only when the real path of its folder is in
+    the uploads folder, and its size and both its times are the same as at the
+    scan. Enforced: `es_optimizer_uploads_locate`.
+  - I32 A link is listed, but the file it leads to is neither read nor
+    deleted, and a linked folder is not scanned. Enforced:
+    `es_optimizer_uploads_check_file`, `es_optimizer_uploads_scan_entry`,
+    `es_optimizer_uploads_render_preview`.
+  - I33 The page is offered, and a request is accepted, only for
+    `manage_options`, on a network for `manage_network_options`, and the scan
+    leaves out the folders of the other sites. A folder that also holds
+    WordPress or its plugins is not scanned. Enforced:
+    `es_optimizer_uploads_available`, `es_optimizer_uploads_list_names`,
+    `es_optimizer_uploads_folder`.
+  - I34 A PHP file is left out only when it is empty, has nothing but comments,
+    or stops at once, and an `.htaccess` file only when it does nothing but
+    deny access. Enforced: `es_optimizer_uploads_is_harmless`,
+    `es_optimizer_uploads_is_idle_php`, `es_optimizer_uploads_only_denies`.
+  - I35 The contents of a file are only ever printed as escaped text, and a
+    name's invisible characters are printed as codes. Enforced:
+    `es_optimizer_uploads_render_preview`, `es_optimizer_uploads_show_text`,
+    `es_optimizer_uploads_show_name`.
+- sinks: `wp_delete_file`, `file_get_contents` of listed files, HTML of the
+  tab, the file name in a link to a Google search
+
 ## Global invariants
 
 - G1 Every admin output escapes for its context (`esc_html`, `esc_attr`,
@@ -321,4 +372,5 @@ process (assumed: trusted code).
 - G2 Database queries with variable parts use `$wpdb->prepare`. Enforced:
   `includes/coupons.php` `es_optimizer_coupons_where`, `includes/users.php`,
   `includes/postmeta.php`, `includes/autoload.php`,
-  `includes/autoload-leftovers.php`, `includes/postmeta-leftovers.php`.
+  `includes/autoload-leftovers.php`, `includes/postmeta-leftovers.php`,
+  `includes/uploads-page.php`.

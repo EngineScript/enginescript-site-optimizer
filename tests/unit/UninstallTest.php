@@ -120,6 +120,7 @@ final class UninstallTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test']['transients']['es_optimizer_autoload_usage_wait'] = 1;
 		$GLOBALS['es_optimizer_test']['transients']['es_optimizer_autoload_export']     = array();
 		$GLOBALS['es_optimizer_test']['transients']['es_optimizer_meta_export']         = array();
+		$GLOBALS['es_optimizer_test']['transients']['es_optimizer_uploads_scan']        = array();
 		$GLOBALS['es_optimizer_test_options']['es_optimizer_autoload_keep']              = '1';
 		$database = self::database( static fn (): int => 0 );
 
