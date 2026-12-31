@@ -4,10 +4,10 @@
 ## System
 
 A WordPress plugin (minimums WordPress 7.0, PHP 8.3) that turns off optional
-WordPress features, adds resource hints, and gives administrators five tools
+WordPress features, adds resource hints, and gives administrators six tools
 under Settings > Site Optimizer: Autoloaded Options, Post Meta, Used Coupons
-(WooCommerce only), Users (single sites only), and Uploads Scan (on a network
-for network administrators only). It runs inside every
+(WooCommerce only), Users (single sites only), Uploads Scan, and Software
+Support (both on a network for network administrators only). It runs inside every
 WordPress request of the site that activates it, on single sites and multisite.
 Site owners install it from release archives; `.distignore` decides what ships.
 `tests/`, `stubs/`, `.github/`, and the lint and analysis configuration do not
@@ -59,6 +59,9 @@ process (assumed: trusted code).
   come back only from the file the administrator downloaded.
 - A9 Files on the server: a deleted file comes back only from a backup, and
   the contents of `wp-config.php` or of another site must not be shown.
+- A10 The exact versions of the server's software, and what the tests of Site
+  Health say about its settings: they tell an attacker which known defects to
+  try.
 
 ## Wanted
 
@@ -102,6 +105,13 @@ process (assumed: trusted code).
 - W13 A file with an ending that common servers run as PHP is on none of the
   lists after a finished scan, and is not one of the harmless files that the
   scan leaves out (I34). Where: S11. (assumed)
+- W14 A principal without the right to see the Site Health screen (P1, P2, P3,
+  and on a network a site's administrator) sees the versions of the server's
+  software or the kept results of the tests. Where: S12. (assumed)
+- W15 The text of a test result, which P6 writes and which can carry values from
+  P1 or P2, runs as script in the page. Where: S12. (assumed)
+- W16 A changed or faulty source ships dates that call unsupported software
+  supported. Where: S9. (assumed)
 
 ## Not wanted
 
@@ -154,7 +164,7 @@ process (assumed: trusted code).
 
 - paths: `includes/autoload-page.php`, `includes/postmeta-page.php`,
   `includes/coupons-page.php`, `includes/users-page.php`,
-  `includes/uploads-page.php`
+  `includes/uploads-page.php`, `includes/support-page.php`
 - reached by: P4; P1 to P3 by forged requests or direct `load-` requests
 - input: POST fields of each tab form, GET view and paging fields, the
   `es_find` nonce
@@ -165,7 +175,8 @@ process (assumed: trusted code).
     `es_optimizer_meta_process_request`,
     `es_optimizer_coupons_process_request`,
     `es_optimizer_users_process_request`,
-    `es_optimizer_uploads_process_request`.
+    `es_optimizer_uploads_process_request`,
+    `es_optimizer_support_process_request`.
   - I6 The Users tab also requires `list_users`, to show it as well as to act
     in it, and each user action checks `edit_user` or `delete_user` for that
     user. Enforced: `includes/admin.php` `es_optimizer_get_settings_pages`,
@@ -279,8 +290,9 @@ process (assumed: trusted code).
 
 - paths: `.github/workflows/**`, `.github/scripts/**`
 - reached by: contributors through pull requests; the external disposable
-  domain list fetched by the monthly workflow
-- input: pull request content, the downloaded domain list
+  domain list and the support dates of endoflife.date, fetched by the monthly
+  workflows
+- input: pull request content, the downloaded domain list, the downloaded dates
 - invariants:
   - I20 The fetched list is checked before it replaces
     `includes/data/disposable-domains.txt`: it may name no common mail
@@ -292,7 +304,13 @@ process (assumed: trusted code).
     `tools/lint-requirements.txt` and `tools/lint-build-requirements.txt`.
     The job that tests other package versions has only read access. Enforced:
     `.github/workflows/wp-compatibility-test.yml`.
-- sinks: the shipped domain list, release archives
+  - I40 The fetched dates are rebuilt from checked values: version numbers,
+    dates, and a flag. An answer in another format, or one that lost more than a
+    tenth of the releases of a product, is refused. The change lands only through
+    a pull request that names each changed date. Enforced:
+    `.github/scripts/update-software-support.py`,
+    `.github/workflows/software-support.yml`.
+- sinks: the shipped domain list, the shipped support dates, release archives
 
 ### S10 Left-behind options and post meta: download, deletion, and keeping off
 
@@ -363,6 +381,35 @@ process (assumed: trusted code).
     `es_optimizer_uploads_show_name`.
 - sinks: `wp_delete_file`, `file_get_contents` of listed files, HTML of the
   tab, the file name in a link to a Google search
+
+### S12 Software support: versions, and the tests of Site Health and WooCommerce
+
+- paths: `includes/support.php`, `includes/support-checks.php`,
+  `includes/support-page.php`, `includes/data/software-support.json`,
+  `includes/bootstrap.php`
+- reached by: P4 with `view_site_health_checks`, on a network only its
+  administrators; WordPress's weekly run of Site Health by WP-Cron, so by any
+  visitor's request, for the plugin's own test alone
+- input: what the database, the web server, the object cache server, and
+  `/etc/os-release` say about themselves; results of tests, which P6 can write;
+  the answer of WooCommerce's status route; the kept results
+- invariants:
+  - I36 The page is offered, and a request is accepted, only for users with both
+    `manage_options` and `view_site_health_checks`, as WordPress asks for its own
+    screen. Enforced: `es_optimizer_support_available`,
+    `es_optimizer_support_process_request`.
+  - I37 The text of a result passes `wp_kses_post` before it is kept and again
+    when it is printed; its name is printed as escaped text. Enforced:
+    `es_optimizer_support_result`, `es_optimizer_support_render_result`.
+  - I38 The page itself asks no other server. WooCommerce is asked only for the
+    fields that need none, with the rights of the current user. Enforced:
+    `es_optimizer_support_list`, `es_optimizer_support_run_woocommerce`.
+  - I39 The tests run only when an administrator presses the button. No further
+    test starts after 20 seconds, and one that fails does not stop the others.
+    Enforced: `es_optimizer_support_run_site_health`,
+    `es_optimizer_support_run_test`.
+- sinks: HTML of the tab, the transient with the results, the result that Site
+  Health shows and keeps
 
 ## Global invariants
 

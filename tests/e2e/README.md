@@ -1,11 +1,11 @@
 # End-to-end tests
 
-These tests drive the settings screen, and the five features that change data
-the plugin does not own: Autoloaded Options, Post Meta, Used Coupons, Users,
-and Uploads Scan. They run on a real WordPress site. The compatibility workflow
-runs the browser tests and the database checks on every push and pull request,
-one job per browser. Run them locally too before you push a change to any of
-these features.
+These tests drive the settings screen, the five features that change data the
+plugin does not own (Autoloaded Options, Post Meta, Used Coupons, Users, and
+Uploads Scan), and the Software Support page. They run on a real WordPress
+site. The compatibility workflow runs the browser tests and the database checks
+on every push and pull request, one job per browser. Run them locally too
+before you push a change to any of these features.
 
 | File | What it does |
 | --- | --- |
@@ -19,6 +19,7 @@ these features.
 | `postmeta.browser.js` | Drives the Post Meta page in the three browsers, with products added through the editor, the REST API, WP-CLI, and duplication, and deletes values left behind, with the download first and the import of the file afterwards |
 | `users.browser.js` | Drives the Users tab in the three browsers: the scan, the optional mail-domain check, the filter and normal domains, blocking (with a real login attempt), deleting with its confirmation, marking as real, and the CSV export |
 | `uploads.browser.js` | Drives the Uploads Scan page in the three browsers with harmless sample files: the scan and its five lists, the dates and the search link of a row, the preview, the box that selects all, deleting with its confirmation, what is refused (a changed file, a path in the form), a link, and a scan that goes on where it stopped |
+| `support.browser.js` | Drives the Software Support page in the three browsers: the versions against the ones the server really has, the checks of Site Health and WooCommerce (with the number of tests on the Site Health screen), the links, what the plugin adds to Site Health, and that the page asks no other server |
 | `coupons.browser.js` | Drives the Used Coupons page in the three browsers: the list of used-up and expired coupons and its filters (including expiry and last order, with dated orders), selected and full removal with its batches and Stop, and the tab's absence without WooCommerce. Run it last: it switches WooCommerce off and on again |
 | `lib.js` | Helpers the browser tests share |
 | `sqlite-site.sh` | Builds a site on SQLite with PHP's built-in server, for running `compat-check.php` on SQLite |
@@ -75,6 +76,7 @@ node tests/e2e/autoload.browser.js
 node tests/e2e/postmeta.browser.js chromium
 node tests/e2e/users.browser.js
 node tests/e2e/uploads.browser.js
+node tests/e2e/support.browser.js
 node tests/e2e/coupons.browser.js
 ```
 

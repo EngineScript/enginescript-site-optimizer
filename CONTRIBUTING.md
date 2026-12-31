@@ -79,7 +79,7 @@ npm run lint:biome
 
 - **Unit tests** (`tests/unit`, run by `composer test`): PHPUnit tests that run without WordPress. `tests/bootstrap.php` defines stand-ins for the WordPress functions the plugin calls.
 - **WordPress integration tests**: the compatibility workflow writes this suite on the runner and runs it against real WordPress versions, on a single site and on multisite. It is not kept in the repository.
-- **End-to-end tests** (`tests/e2e`): browser tests of the Autoloaded Options, Post Meta, Used Coupons, and Users tabs in Chromium, Firefox, and WebKit, and database checks, on a disposable WordPress site with MariaDB in Docker. The compatibility workflow runs them on every push and pull request; `tests/e2e/README.md` explains how to run them locally.
+- **End-to-end tests** (`tests/e2e`): browser tests of the settings screen and the tools in Chromium, Firefox, and WebKit, and database checks, on a disposable WordPress site with MariaDB in Docker. The compatibility workflow runs them on every push and pull request; `tests/e2e/README.md` explains how to run them locally.
 - **Mutation tests**: Infection changes the shipped PHP one piece at a time and runs the unit tests: a change that no test notices marks a gap. `composer mutation:changed` covers the lines your branch changes; `composer mutation` covers everything and takes about 8 minutes. Run `composer mutation:changed` before you open a pull request that changes the plugin's PHP, and add a test for each gap it shows, or say in the pull request why it is harmless. They run locally only, not in CI, and the PHP ones need Docker: they run in a container on a copy of the repository, because changed code can write or delete at a wrong path.
 
 ## File Structure
@@ -90,6 +90,7 @@ enginescript-site-optimizer/
 |-- uninstall.php                       # Removes the plugin's settings on uninstall
 |-- includes/                           # Plugin PHP functions
 |   |-- data/disposable-domains.txt     # Disposable mail domains (CC0), for the Users tab
+|   |-- data/software-support.json      # Support dates (MIT), for the Software Support page
 |   |-- bootstrap.php                   # Hook registration
 |   |-- options.php                     # Option defaults, retrieval, and validation
 |   |-- admin.php                       # Settings page and Settings API registration
@@ -306,3 +307,30 @@ To run the same update locally:
 curl -sSfL -o /tmp/disposable.txt https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/main/disposable_email_blocklist.conf
 python3 .github/scripts/check-disposable-domains.py /tmp/disposable.txt --write
 ```
+
+## Updating the support dates
+
+`includes/data/software-support.json` holds the dates on which the support of
+server software ends, from [endoflife.date](https://endoflife.date/) (MIT
+License; the file carries its notice). The Software Support Dates workflow
+downloads them on the 3rd of each month (or when started by hand from the
+Actions tab), builds the list with `.github/scripts/update-software-support.py`,
+and opens or updates a pull request that names each release whose dates
+changed. The script refuses an answer in another format, a value that is not a
+date, and a list that lost more than 10% of the releases of a product. Look over
+the changed dates before you merge: a wrong one tells users that supported
+software is out of support, or the other way round.
+
+To run the same update locally:
+
+```bash
+mkdir /tmp/support
+python3 .github/scripts/update-software-support.py --products | while read -r product; do
+  curl -sSfL -o "/tmp/support/$product.json" "https://endoflife.date/api/v1/products/$product/"
+done
+python3 .github/scripts/update-software-support.py /tmp/support --write
+```
+
+A new product also needs a line in `es_optimizer_support_read_server()` or one of
+the other readers in `includes/support.php`, and its name in `PRODUCTS` in the
+script.

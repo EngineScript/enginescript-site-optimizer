@@ -2,7 +2,7 @@
 /**
  * WooCommerce and Action Scheduler symbols used by static analysis.
  *
- * Only what the Used Coupons tab calls. The plugin checks that WooCommerce is
+ * Only what the Used Coupons and Software Support pages call. The plugin checks that WooCommerce is
  * loaded before it uses any of them.
  *
  * @package EngineScript_Site_Optimizer
@@ -20,6 +20,19 @@ namespace {
 	 * WooCommerce's main class; its presence tells that WooCommerce is active.
 	 */
 	final class WooCommerce {
+	}
+
+	/**
+	 * WooCommerce's installer.
+	 */
+	class WC_Install {
+		/**
+		 * Check whether WooCommerce wants to update its data.
+		 *
+		 * @return bool
+		 */
+		public static function needs_db_update() {
+		}
 	}
 
 	/**

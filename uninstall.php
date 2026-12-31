@@ -197,7 +197,7 @@ function es_optimizer_uninstall_get_site_ids( int $last_id, int $maximum_id ): a
  * @since 2.2.0
  * @since 2.5.0 Restores switched-off options and deletes their log, deletes the post meta block list and recording, and stops a coupon removal.
  * @since 2.6.0 Unblocks the users the plugin blocked and deletes the user scan.
- * @since 2.8.0 Stops keeping options off, and deletes the records of downloaded leftovers and the scan of the uploads folder.
+ * @since 2.8.0 Stops keeping options off, and deletes the records of downloaded leftovers, the scan of the uploads folder, and the results of the checks.
  * @throws RuntimeException If an option cannot be restored, the site changes, verification fails or a row remains.
  */
 function es_optimizer_uninstall_current_site_options(): void {
@@ -239,6 +239,7 @@ function es_optimizer_uninstall_current_site_options(): void {
 	delete_transient( 'es_optimizer_meta_scan' );
 	delete_transient( 'es_optimizer_meta_export' );
 	delete_transient( 'es_optimizer_uploads_scan' );
+	delete_transient( 'es_optimizer_support_checks' );
 	// A coupon removal that is still running stops here; coupons it already removed stay removed.
 	es_optimizer_coupons_unschedule();
 	delete_option( ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION );

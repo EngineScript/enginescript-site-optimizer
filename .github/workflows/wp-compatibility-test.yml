@@ -1424,6 +1424,7 @@ jobs:
           node tests/e2e/postmeta.browser.js "$BROWSER" || status=$?
           node tests/e2e/users.browser.js "$BROWSER" || status=$?
           node tests/e2e/uploads.browser.js "$BROWSER" || status=$?
+          node tests/e2e/support.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
           node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
           # A run that made no check must not pass.
@@ -1433,6 +1434,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/coupons-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/users-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/uploads-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
           [[ $status == 0 ]]
 
       - name: Run the database checks
@@ -3863,6 +3865,71 @@ jobs:
                       unlink($base . '/sites/es-t/other.php');
                       rmdir($base . '/sites/es-t');
                   }
+              }
+
+              /**
+               * The support check reads the real versions, and finds a function for the tests of Site Health.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_software_support_reads_this_server(): void {
+                  global $wpdb;
+
+                  $check = es_optimizer_support_check(time());
+                  $this->assertSame(PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION, $check['software']['php']['version']);
+                  $this->assertNotSame('unlisted', $check['software']['php']['state']);
+                  $this->assertNotSame('', $check['software']['database']['version']);
+                  $this->assertStringContainsString($check['software']['database']['version'], $wpdb->db_server_info());
+                  $this->assertNotSame('unlisted', $check['software']['database']['state']);
+
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  $tests = array_column(es_optimizer_support_site_health_tests(), 'run', 'label');
+                  $this->assertGreaterThan(20, count($tests));
+                  // One test needs the headers of a browser, so WordPress gives no function for it.
+                  $this->assertLessThanOrEqual(1, count(array_filter($tests, 'is_null')), implode(', ', array_keys(array_filter($tests, 'is_null'))));
+                  $result = es_optimizer_support_run_test('PHP version', $tests[WP_Site_Health::get_tests()['direct']['php_version']['label']]);
+                  $this->assertSame('site_health', $result['source']);
+                  $this->assertNotSame('not_run', $result['status']);
+                  $this->assertStringContainsString('PHP', $result['label']);
+                  $this->assertStringContainsString('<p>', $result['text']);
+                  $this->assertSame(array(), es_optimizer_support_run_woocommerce(), 'WooCommerce is not here.');
+              }
+
+              /**
+               * Site Health gets the plugin's test, and the link where it warns about autoloaded options.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_site_health_has_the_plugins_test(): void {
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  $test = WP_Site_Health::get_tests()['direct']['es_optimizer_software'];
+                  $this->assertNotSame('', $test['label']);
+                  $result = $test['test'](strtotime('2040-01-01'));
+                  $this->assertSame('critical', $result['status']);
+                  $this->assertStringContainsString('PHP ' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION, $result['description']);
+                  $this->assertStringContainsString('tab=support', $result['actions']);
+
+                  add_filter('site_status_autoloaded_options_size_limit', '__return_zero');
+                  $this->assertStringContainsString('tab=autoload', WP_Site_Health::get_instance()->get_test_autoloaded_options()['actions']);
+              }
+
+              /**
+               * On a network the page is for its administrator, as Site Health is.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_software_support_on_a_network(): void {
+                  $this->require_multisite();
+                  wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
+                  $this->assertFalse(es_optimizer_support_available());
+                  $this->assertArrayNotHasKey('support', es_optimizer_get_settings_pages());
+
+                  grant_super_admin(get_current_user_id());
+                  $this->assertTrue(es_optimizer_support_available());
+                  $this->assertArrayHasKey('support', es_optimizer_get_settings_pages());
               }
 
               /**
