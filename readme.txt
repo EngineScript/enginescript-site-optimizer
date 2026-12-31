@@ -12,7 +12,7 @@ Turn off WordPress features you do not need, set resource hints, and remove left
 
 == Description ==
 
-EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also shows until when the software of your server gets security fixes.
+EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also compares the files of WordPress with the official ones, and shows until when the software of your server gets security fixes.
 
 Every setting starts turned off, and no tool changes anything until you tell it to. Choose what suits your site and check the effects on your theme and plugins.
 
@@ -34,6 +34,7 @@ Key features:
 * Used Coupons (with WooCommerce): find the coupons that can no longer be used, narrow them down by code, creator, expiry, and last order, and move them to the Trash or delete them
 * Users (single sites): find accounts that are probably bots, block them, and delete blocked ones
 * Uploads Scan: find files in the uploads folder that do not belong there, such as PHP files, disguised files, and backups, look at them, and delete them
+* WordPress Files: compare the files of WordPress with the official ones, to find files that were changed, added, or lost, and repair WordPress with its own button
 * Software Support: see until when the makers of your PHP, database, web server, object cache server, and operating system fix security problems, and run the checks of Site Health and WooCommerce in one place
 
 == Installation ==
@@ -144,6 +145,21 @@ An empty list does not prove that a site is clean. The scan looks at the uploads
 
 Only from a backup. Deleting is permanent, and the page asks before it does it. It deletes only files that the last scan listed and that have not changed since then. When a file is in the Media Library, delete it there instead, so that its entry goes too.
 
+= What do I do when the WordPress Files page lists files? =
+
+The page, on the Security tab, has three lists. For changed or missing files, make a backup and use the button that installs the same version of WordPress again. It is WordPress's own, and replaces only the files of WordPress. It can install only the newest version; on an older one, update WordPress instead, which also replaces its files. For files that are not part of WordPress, look at the contents and search for the name before you delete them, because security plugins, hosts, and other programs also put files there. A missing readme, license, or sample settings file does no harm.
+
+A changed file or unknown program code can mean that someone has got into the site. Repairing the files does not close the way in, so also update everything, change all passwords, and ask your host for help. An empty list does not prove that a site is clean: the page does not look into plugins, themes, `wp-config.php`, or the database, and someone who can change the files of a site can also change this plugin. On the server, `wp core verify-checksums` does the same check without it.
+
+= Which other servers does the plugin contact? =
+
+None on its own. Some buttons and links do, when an administrator uses them:
+
+* The check of the WordPress files downloads the official list from WordPress.org (api.wordpress.org). It sends the version and the language of your WordPress, not the address of your site. Like every server that you contact, WordPress.org sees the IP address of yours. See its [privacy policy](https://wordpress.org/about/privacy/).
+* Some of the checks on the Software Support page contact WordPress.org, as they do on the Site Health screen.
+* The check of mail domains on the Users tab asks the DNS server of your host about these domains.
+* "Search on Google" opens Google in a new tab, with the name of the file.
+
 = Where do the dates on the Software Support page come from? =
 
 From [endoflife.date](https://endoflife.date/), a community project that collects the dates of the makers (MIT License). The list ships with the plugin, so the page asks no other server, and an update of the plugin brings a newer list. The page says how old the list is.
@@ -165,6 +181,7 @@ No. The option removes WordPress's generator output from the page head and from 
 * The settings page has new tabs, grouped by what they are about: Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
 * The settings are on two tabs, Front End and Admin & Services. Saving one of them does not change the settings on the other.
 * Software support: the Security tab shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates ship with the plugin and come from endoflife.date. A button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page. Site Health gets a test that warns when the support of your server software has ended, and its warning about autoloaded options links to the Autoloaded Options page.
+* WordPress files: the Security tab compares the files of WordPress with the official list that WordPress.org publishes for your version, when you click a button. It lists files that were changed, files that are not part of WordPress, and files that are missing. Each row says why the file is listed, and has a link that searches Google for its name; another link shows the contents. Files that are not part of WordPress can be deleted after a confirmation. This is permanent. When files were changed or are missing, the page shows WordPress's own button that installs the same version again. Site Health shows the last result. On a network the check is for network administrators.
 * Uploads scan: the Security tab finds files in the uploads folder that do not belong there: PHP and other program code, files that hide what they are, files that change the rules of the server, web pages and programs that can harm visitors, and backups, logs, and keys that should not be public. Each row says why the file is listed and when it was uploaded, modified, and changed on the disk, and has links that show its contents and search Google for its name. You can select files one by one or all on a page, and delete them after a confirmation. This is permanent. On a network the scan is for network administrators.
 * Menu shortcuts: the Admin & Services tab has a list of links you can add to the admin menu, one by one or all at once. They open screens that WordPress and WooCommerce have, but that have no menu item: all patterns, navigation menus, templates, template parts, styles, the Customizer, plugin upload, plugin updates, the Site Health information, and the WooCommerce logs. All are off at first, and people see only the links to screens they may open.
 * Delete the options that removed plugins left behind: the Autoloaded Options page has a "Left behind" list of the options that a search of the installed code found nowhere and that no recorded page read. Before a deletion you see the values and download them as an SQL file, which puts them back when you import it. When the home page or the dashboard answers with a server error after the deletion, the options are put back at once.

@@ -13,7 +13,7 @@ if ( ! defined( 'ARRAY_A' ) ) {
 	define( 'ARRAY_A', 'ARRAY_A' );
 }
 
-foreach ( array( 'MINUTE_IN_SECONDS' => 60, 'DAY_IN_SECONDS' => 86400, 'WP_PLUGIN_DIR' => '/srv/wp/wp-content/plugins', 'WPMU_PLUGIN_DIR' => '/srv/wp/wp-content/mu-plugins', 'WP_CONTENT_DIR' => '/srv/wp/wp-content' ) as $es_optimizer_test_constant => $es_optimizer_test_value ) {
+foreach ( array( 'MINUTE_IN_SECONDS' => 60, 'DAY_IN_SECONDS' => 86400, 'WP_PLUGIN_DIR' => '/srv/wp/wp-content/plugins', 'WPMU_PLUGIN_DIR' => '/srv/wp/wp-content/mu-plugins', 'WP_CONTENT_DIR' => dirname( ABSPATH ) . '/content' ) as $es_optimizer_test_constant => $es_optimizer_test_value ) {
 	if ( ! defined( $es_optimizer_test_constant ) ) {
 		define( $es_optimizer_test_constant, $es_optimizer_test_value );
 	}
@@ -238,7 +238,7 @@ $es_optimizer_test_doubles = array(
 		$GLOBALS['es_optimizer_test']['next_scheduled'][ $hook ] = $timestamp;
 		return true;
 	},
-	// HTTP: a test sets 'http' to a callable that answers each URL with a status code, a redirect target, or a WP_Error.
+	// HTTP: a test sets 'http' to a callable that answers each URL with a status code, a redirect target, a whole response, or a WP_Error.
 	'wp_remote_get'                     => static function ( string $url, array $args = array() ): array|WP_Error {
 		$GLOBALS['es_optimizer_test']['requests'][] = array( $url, $args );
 		$answer                                     = is_callable( $GLOBALS['es_optimizer_test']['http'] ?? null ) ? $GLOBALS['es_optimizer_test']['http']( $url ) : 200;
@@ -247,7 +247,7 @@ $es_optimizer_test_doubles = array(
 			return array( 'response' => array( 'code' => 302 ), 'headers' => array( 'location' => $answer ) );
 		}
 
-		return $answer instanceof WP_Error ? $answer : array( 'response' => array( 'code' => $answer ) );
+		return is_int( $answer ) ? array( 'response' => array( 'code' => $answer ) ) : $answer;
 	},
 	'is_wp_error'                       => static fn ( mixed $thing ): bool => $thing instanceof WP_Error,
 	'wp_remote_retrieve_header'         => static fn ( mixed $response, string $header ): string => is_array( $response ) ? $response['headers'][ $header ] ?? '' : '',
@@ -328,13 +328,17 @@ if ( ! function_exists( 'get_site_option' ) ) {
 
 if ( ! function_exists( 'update_site_option' ) ) {
 	/**
-	 * Store a network option.
+	 * Store a network option, unless a test makes it fail.
 	 *
 	 * @param string $name  Name.
 	 * @param mixed  $value Value.
-	 * @return bool True.
+	 * @return bool Whether it was stored.
 	 */
 	function update_site_option( string $name, mixed $value ): bool {
+		if ( ! empty( $GLOBALS['es_optimizer_test']['fail_site_option'] ) ) {
+			return false;
+		}
+
 		$GLOBALS['es_optimizer_test']['site_options'][ $name ] = $value;
 
 		return true;

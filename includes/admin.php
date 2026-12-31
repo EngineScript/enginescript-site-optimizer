@@ -615,6 +615,7 @@ function es_optimizer_add_settings_page(): void {
 		add_action( "load-{$hook}", 'es_optimizer_coupons_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_uploads_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_core_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_support_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_drop_shown_results' );
 		add_action( "admin_print_styles-{$hook}", 'es_optimizer_add_page_styles' );
@@ -690,7 +691,7 @@ function es_optimizer_get_column_widths(): array {
 		// Menu shortcuts.
 		'menu'       => 20,
 		'shown'      => 45,
-		// Uploads Scan.
+		// Uploads Scan, and WordPress Files.
 		'reason'     => 20,
 		'uploaded'   => 13,
 		'modified'   => 11,
@@ -916,11 +917,17 @@ function es_optimizer_get_settings_pages(): array {
 	}
 
 	if ( es_optimizer_uploads_available() ) {
-		$pages['uploads'] = [
+		$pages['uploads']   = [
 			'tab'    => 'security',
 			'label'  => __( 'Uploads Scan', 'enginescript-site-optimizer' ),
 			'url'    => es_optimizer_uploads_page_url(),
 			'render' => es_optimizer_uploads_render_tab( ... ),
+		];
+		$pages['corefiles'] = [
+			'tab'    => 'security',
+			'label'  => __( 'WordPress Files', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_core_page_url(),
+			'render' => es_optimizer_core_render_tab( ... ),
 		];
 	}
 
@@ -1027,6 +1034,33 @@ function es_optimizer_render_link_row( string $name, array $links, string $curre
 	}
 
 	echo '</ul></nav><div class="clear"></div>';
+}
+
+/**
+ * Print the previous and next page links of a list.
+ *
+ * @since 2.8.0
+ * @param string $url   Address of the list, without a page number.
+ * @param int    $paged Current page.
+ * @param int    $pages Number of pages.
+ */
+function es_optimizer_render_page_links( string $url, int $paged, int $pages ): void {
+	if ( $pages < 2 ) {
+		return;
+	}
+
+	/* translators: 1: Current page number, 2: Number of pages. */
+	echo '<p>' . esc_html( sprintf( __( 'Page %1$s of %2$s.', 'enginescript-site-optimizer' ), number_format_i18n( $paged ), number_format_i18n( $pages ) ) );
+
+	if ( $paged > 1 ) {
+		printf( ' <a href="%s">%s</a>', esc_url( add_query_arg( [ 'paged' => $paged - 1 ], $url ) ), esc_html__( 'Previous page', 'enginescript-site-optimizer' ) );
+	}
+
+	if ( $paged < $pages ) {
+		printf( ' <a href="%s">%s</a>', esc_url( add_query_arg( [ 'paged' => $paged + 1 ], $url ) ), esc_html__( 'Next page', 'enginescript-site-optimizer' ) );
+	}
+
+	echo '</p>';
 }
 
 /**

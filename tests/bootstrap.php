@@ -7,8 +7,9 @@
  * @package EngineScript_Site_Optimizer
  */
 
+// A folder of this process, which is there only while a test of the WordPress files needs one.
 if ( ! defined( 'ABSPATH' ) ) {
-	define( 'ABSPATH', __DIR__ . '/wordpress/' );
+	define( 'ABSPATH', sys_get_temp_dir() . '/es-optimizer-site-' . getmypid() . '/wordpress/' );
 }
 
 /**
@@ -1320,6 +1321,7 @@ require __DIR__ . '/doubles-users.php';
 require __DIR__ . '/doubles-menu.php';
 require __DIR__ . '/doubles-uploads.php';
 require __DIR__ . '/doubles-support.php';
+require __DIR__ . '/doubles-core.php';
 require __DIR__ . '/doubles-sqlite.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 

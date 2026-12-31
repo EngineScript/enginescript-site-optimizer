@@ -1424,6 +1424,7 @@ jobs:
           node tests/e2e/postmeta.browser.js "$BROWSER" || status=$?
           node tests/e2e/users.browser.js "$BROWSER" || status=$?
           node tests/e2e/uploads.browser.js "$BROWSER" || status=$?
+          node tests/e2e/corefiles.browser.js "$BROWSER" || status=$?
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
           node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
@@ -1434,6 +1435,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/coupons-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/users-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/uploads-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/corefiles-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
           [[ $status == 0 ]]
 
@@ -3865,6 +3867,109 @@ jobs:
                       unlink($base . '/sites/es-t/other.php');
                       rmdir($base . '/sites/es-t');
                   }
+              }
+
+              /**
+               * Answer the request for the official list with one that is made from the files of this installation.
+               *
+               * @param array<string, string> $other Sums to change or add.
+               * @return ArrayObject<int, array{0: string, 1: array<string, mixed>}> The requests, as they are made.
+               */
+              private function serve_core_list(array $other): ArrayObject {
+                  $sums = array();
+                  foreach (array('wp-admin', 'wp-includes') as $folder) {
+                      foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(ABSPATH . $folder, FilesystemIterator::SKIP_DOTS)) as $file) {
+                          $sums[substr($file->getPathname(), strlen(ABSPATH))] = md5_file($file->getPathname());
+                      }
+                  }
+                  foreach (array_filter(glob(ABSPATH . '*'), 'is_file') as $file) {
+                      $sums[basename($file)] = md5_file($file);
+                  }
+                  $requests = new ArrayObject();
+                  add_filter('pre_http_request', static function ($answer, array $args, string $url) use ($requests, $sums, $other): array {
+                      $requests[] = array($url, $args);
+                      return array('headers' => array(), 'body' => wp_json_encode(array('checksums' => array_merge($sums, $other))), 'response' => array('code' => 200, 'message' => 'OK'), 'cookies' => array(), 'filename' => null);
+                  }, 10, 3);
+                  return $requests;
+              }
+
+              /**
+               * The check of the WordPress files asks for the list of this version, keeps its result, deletes only unknown files, and forgets the result after an update.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_core_files_check(): void {
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  $id       = es_optimizer_uploads_id(...);
+                  $requests = $this->serve_core_list(array('wp-login.php' => 'other', 'wp-admin/es-t-missing.php' => 'x'));
+                  $folder   = ABSPATH . 'wp-includes/es-t';
+                  wp_mkdir_p($folder);
+                  file_put_contents($folder . "/M\xFCnchen.php", '<?php echo 1;');
+                  file_put_contents($folder . '/keep.php', '<?php echo 1;');
+                  $listed = static function (): array {
+                      wp_cache_flush();
+                      $found = array_column(es_optimizer_core_get_scan()['found'], 'group', 'path');
+                      ksort($found);
+                      return $found;
+                  };
+                  try {
+                      $this->assertArrayNotHasKey('es_optimizer_core_files', WP_Site_Health::get_tests()['direct']);
+                      $this->assertSame('scanned', es_optimizer_core_scan(false, 120.0));
+                      $this->assertCount(1, $requests);
+                      $this->assertSame('https://api.wordpress.org/core/checksums/1.0/?version=' . rawurlencode(wp_get_wp_version()) . '&locale=en_US', $requests[0][0]);
+                      $this->assertSame('WordPress', $requests[0][1]['user-agent']);
+                      $this->assertTrue($requests[0][1]['sslverify']);
+                      $this->assertStringNotContainsString((string) wp_parse_url(home_url(), PHP_URL_HOST), (string) wp_json_encode($requests[0]));
+
+                      $all = array('wp-admin/es-t-missing.php' => 'missing', "wp-includes/es-t/M\xFCnchen.php" => 'unknown', 'wp-includes/es-t/keep.php' => 'unknown', 'wp-login.php' => 'changed');
+                      $this->assertSame($all, $listed());
+                      $this->assertArrayNotHasKey('es_optimizer_core_scan', wp_load_alloptions(), 'It does not load on every page.');
+                      $test = WP_Site_Health::get_tests()['direct']['es_optimizer_core_files']['test']();
+                      $this->assertSame('critical', $test['status']);
+                      $this->assertStringContainsString('tab=corefiles', $test['actions']);
+
+                      $this->assertSame(array('changed' => 1, 'skipped' => array('unlisted' => 2)), es_optimizer_core_delete(array($id("wp-includes/es-t/M\xFCnchen.php"), $id('wp-login.php'), 'wp-includes/es-t/keep.php')));
+                      $this->assertFileDoesNotExist($folder . "/M\xFCnchen.php");
+                      $this->assertFileExists(ABSPATH . 'wp-login.php');
+                      unset($all["wp-includes/es-t/M\xFCnchen.php"]);
+                      $this->assertSame($all, $listed());
+
+                      $this->assertTrue(es_optimizer_core_may_delete());
+                      add_filter('file_mod_allowed', '__return_false');
+                      $this->assertFalse(es_optimizer_core_may_delete());
+
+                      do_action('_core_updated_successfully', wp_get_wp_version());
+                      $this->assertFalse(get_site_option('es_optimizer_core_scan'));
+                  } finally {
+                      array_map('unlink', glob($folder . '/*'));
+                      rmdir($folder);
+                  }
+              }
+
+              /**
+               * On a network the check is for its administrator, and its sites share the result. Uninstall deletes it, also on a single site.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_core_files_result_belongs_to_the_network(): void {
+                  update_option('es_optimizer_options', array('disable_emojis' => 1));
+                  $this->assertTrue(es_optimizer_core_save_scan(es_optimizer_uploads_new_scan()));
+                  if (is_multisite()) {
+                      wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
+                      $this->assertArrayNotHasKey('corefiles', es_optimizer_get_settings_pages());
+                      grant_super_admin(get_current_user_id());
+                      $this->assertArrayHasKey('corefiles', es_optimizer_get_settings_pages());
+
+                      switch_to_blog(self::factory()->blog->create());
+                      $this->assertNotNull(es_optimizer_core_get_scan());
+                      restore_current_blog();
+                  }
+
+                  es_optimizer_uninstall_options();
+                  wp_cache_flush();
+                  $this->assertFalse(get_site_option('es_optimizer_core_scan'));
               }
 
               /**

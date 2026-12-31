@@ -131,6 +131,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			es_optimizer_users_columns(),
 			es_optimizer_get_menu_shortcut_columns(),
 			es_optimizer_uploads_columns(),
+			es_optimizer_core_columns(),
 			es_optimizer_support_columns(),
 		);
 		$used   = array();
@@ -168,7 +169,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			$this->capture( static fn () => es_optimizer_render_tab_help( 'A <tab>', $help ) )
 		);
 
-		foreach ( array( 'es_optimizer_autoload_get_help', 'es_optimizer_meta_get_help', 'es_optimizer_coupons_get_help', 'es_optimizer_users_get_help', 'es_optimizer_get_menu_shortcuts_help', 'es_optimizer_uploads_get_help', 'es_optimizer_support_get_help' ) as $get_help ) {
+		foreach ( array( 'es_optimizer_autoload_get_help', 'es_optimizer_meta_get_help', 'es_optimizer_coupons_get_help', 'es_optimizer_users_get_help', 'es_optimizer_get_menu_shortcuts_help', 'es_optimizer_uploads_get_help', 'es_optimizer_core_get_help', 'es_optimizer_support_get_help' ) as $get_help ) {
 			$texts = $get_help();
 			$this->assertSame( array( 'summary', 'what', 'effect', 'performance' ), array_keys( $texts ) );
 			$this->assertLessThan( 150, strlen( $texts['summary'] ), 'The part that is always shown is short.' );
@@ -392,7 +393,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$_GET = array();
 		$this->assertSame( 'frontend', $page() );
 
-		foreach ( array( 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads', 'support' ) as $key ) {
+		foreach ( array( 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads', 'corefiles', 'support' ) as $key ) {
 			$_GET = array( 'tab' => $key );
 			$this->assertSame( $key, $page() );
 		}
@@ -407,7 +408,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * The Security tab shows the uploads scan. On a network, only a network administrator has the tab.
+	 * The Security tab shows the uploads scan and the WordPress files. On a network, only a network administrator has the tab.
 	 *
 	 * @return void
 	 */
@@ -417,9 +418,14 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 
 		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Security</a>', $page );
 		$this->assertStringContainsString( '<h2>Uploads Scan</h2><p>Find files in the uploads folder ', $page );
+		$this->assertStringContainsString( 'tab=corefiles">WordPress Files</a>', $page );
+
+		$_GET = array( 'tab' => 'corefiles' );
+		$this->assertStringContainsString( '<h2>WordPress Files</h2><p>Compare the files of WordPress ', $this->capture( 'es_optimizer_settings_page' ) );
 
 		$GLOBALS['es_optimizer_test']['multisite'] = true;
 		$this->assertArrayNotHasKey( 'uploads', es_optimizer_get_settings_pages() );
+		$this->assertArrayNotHasKey( 'corefiles', es_optimizer_get_settings_pages() );
 		$this->assertStringNotContainsString( '>Security</a>', $this->capture( 'es_optimizer_settings_page' ) );
 	}
 

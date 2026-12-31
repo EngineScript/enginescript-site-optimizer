@@ -287,25 +287,32 @@ function es_optimizer_uploads_get_skip_message( string $reason, int $count ): st
  * @return array{lines: array<int, string>, type: string}|null Lines and type, or null when the page was not reached by a redirect.
  */
 function es_optimizer_uploads_get_result_lines(): ?array {
-	$notice  = es_optimizer_autoload_query_key( 'es_notice' );
-	$changed = es_optimizer_autoload_query_int( 'es_changed' );
+	$notice = es_optimizer_autoload_query_key( 'es_notice' );
 
-	if ( '' !== $notice ) {
-		return [
-			'lines' => [
-				match ( $notice ) {
-					'scanned' => __( 'The uploads folder was scanned.', 'enginescript-site-optimizer' ),
-					'scan_paused' => __( 'The scan is not finished: it stopped to keep the request short. Continue it below.', 'enginescript-site-optimizer' ),
-					default => __( 'The uploads folder could not be scanned, or the result could not be kept. Try again.', 'enginescript-site-optimizer' ),
-				},
-			],
-			'type'  => match ( $notice ) {
-				'scanned' => 'success',
-				'scan_paused' => 'info',
-				default => 'error',
+	return '' === $notice ? es_optimizer_uploads_get_deletion_lines() : [
+		'lines' => [
+			match ( $notice ) {
+				'scanned' => __( 'The uploads folder was scanned.', 'enginescript-site-optimizer' ),
+				'scan_paused' => __( 'The scan is not finished: it stopped to keep the request short. Continue it below.', 'enginescript-site-optimizer' ),
+				default => __( 'The uploads folder could not be scanned, or the result could not be kept. Try again.', 'enginescript-site-optimizer' ),
 			},
-		];
-	}
+		],
+		'type'  => match ( $notice ) {
+			'scanned' => 'success',
+			'scan_paused' => 'info',
+			default => 'error',
+		},
+	];
+}
+
+/**
+ * Turn the query arguments with the result of a deletion into the lines of a notice.
+ *
+ * @since 2.8.0
+ * @return array{lines: array<int, string>, type: string}|null Lines and type, or null when the address has no result.
+ */
+function es_optimizer_uploads_get_deletion_lines(): ?array {
+	$changed = es_optimizer_autoload_query_int( 'es_changed' );
 
 	if ( null === $changed ) {
 		return null;
@@ -357,7 +364,7 @@ function es_optimizer_uploads_render_tab(): void {
 	$preview   = $found[ es_optimizer_autoload_query_key( 'es_file' ) ] ?? null;
 	$view      = es_optimizer_uploads_read_view();
 
-	es_optimizer_uploads_render_notice();
+	es_optimizer_uploads_render_notice( es_optimizer_uploads_get_result_lines() );
 	es_optimizer_render_tab_help( __( 'Uploads Scan', 'enginescript-site-optimizer' ), es_optimizer_uploads_get_help() );
 
 	if ( [] !== $selection['files'] ) {
@@ -383,10 +390,9 @@ function es_optimizer_uploads_render_tab(): void {
  * Print the result of the last action.
  *
  * @since 2.8.0
+ * @param array{lines: array<int, string>, type: string}|null $result Lines and type, or null when there is no result.
  */
-function es_optimizer_uploads_render_notice(): void {
-	$result = es_optimizer_uploads_get_result_lines();
-
+function es_optimizer_uploads_render_notice( ?array $result ): void {
 	if ( null === $result ) {
 		return;
 	}
@@ -621,7 +627,7 @@ function es_optimizer_uploads_render_list( array $scan, array $view ): void {
 
 	es_optimizer_uploads_render_list_form( $shown, $group );
 	echo '<p>' . esc_html__( '"Uploaded" comes from the Media Library; a dash means that the file is not in it. "Modified" is stored with the file, and whoever writes a file can set it to any date. "Changed on disk" is set by the server when the file is written, renamed, or moved here, so it is harder to fake. Servers do not tell PHP when a file was created.', 'enginescript-site-optimizer' ) . '</p>';
-	es_optimizer_uploads_render_page_links( $group, $paged, $pages );
+	es_optimizer_render_page_links( es_optimizer_uploads_page_url( [ 'view' => $group ] ), $paged, $pages );
 }
 
 /**
@@ -710,7 +716,7 @@ function es_optimizer_uploads_render_rows( array $files, bool $selectable ): voi
 			echo '<label for="' . esc_attr( $field_id ) . '"><span class="screen-reader-text">' . esc_html( sprintf( __( 'Select the file %s', 'enginescript-site-optimizer' ), $name ) ) . '</span></label></th>'; /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
 		}
 
-		es_optimizer_uploads_render_name_cell( (string) $file_id, $file['path'], $name );
+		es_optimizer_uploads_render_name_cell( $file['path'], $name, es_optimizer_uploads_page_url( [ 'es_file' => $file_id ] ) );
 		es_optimizer_render_list_cells(
 			es_optimizer_uploads_columns(),
 			[
@@ -729,21 +735,25 @@ function es_optimizer_uploads_render_rows( array $files, bool $selectable ): voi
  * Print the cell with the name of a file, its folder, and its links.
  *
  * @since 2.8.0
- * @param string $file_id ID of the file.
- * @param string $path    Path in the uploads folder.
- * @param string $name    File name, ready to show.
+ * @param string $path Path in the folder that was scanned.
+ * @param string $name File name, ready to show.
+ * @param string $url  Address that shows the contents, or an empty string when there are none.
  */
-function es_optimizer_uploads_render_name_cell( string $file_id, string $path, string $name ): void {
+function es_optimizer_uploads_render_name_cell( string $path, string $name, string $url ): void {
 	$folder = dirname( $path );
 
 	echo '<td class="column-file column-primary"><strong>' . esc_html( $name ) . '</strong>';
 	echo '<br /><code>' . esc_html( '.' === $folder ? '/' : '/' . es_optimizer_uploads_show_name( $folder ) . '/' ) . '</code><br />';
-	printf(
-		'<a href="%1$s">%2$s<span class="screen-reader-text"> %3$s</span></a> | ',
-		esc_url( es_optimizer_uploads_page_url( [ 'es_file' => $file_id ] ) ),
-		esc_html__( 'View contents', 'enginescript-site-optimizer' ),
-		esc_html( $name )
-	);
+
+	if ( '' !== $url ) {
+		printf(
+			'<a href="%1$s">%2$s<span class="screen-reader-text"> %3$s</span></a> | ',
+			esc_url( $url ),
+			esc_html__( 'View contents', 'enginescript-site-optimizer' ),
+			esc_html( $name )
+		);
+	}
+
 	es_optimizer_uploads_render_search_link( $name );
 	es_optimizer_render_row_toggle();
 	echo '</td>';
@@ -818,84 +828,65 @@ function es_optimizer_uploads_get_library( array $paths ): array {
 }
 
 /**
- * Get the address of a page of a list.
- *
- * @since 2.8.0
- * @param string $group Group shown.
- * @param int    $paged Page number.
- * @return string Admin URL.
- */
-function es_optimizer_uploads_list_url( string $group, int $paged ): string {
-	return es_optimizer_uploads_page_url(
-		[
-			'view'  => $group,
-			'paged' => $paged,
-		]
-	);
-}
-
-/**
- * Print the previous and next page links.
- *
- * @since 2.8.0
- * @param string $group Group shown.
- * @param int    $paged Current page.
- * @param int    $pages Number of pages.
- */
-function es_optimizer_uploads_render_page_links( string $group, int $paged, int $pages ): void {
-	if ( $pages < 2 ) {
-		return;
-	}
-
-	/* translators: 1: Current page number, 2: Number of pages. */
-	echo '<p>' . esc_html( sprintf( __( 'Page %1$s of %2$s.', 'enginescript-site-optimizer' ), number_format_i18n( $paged ), number_format_i18n( $pages ) ) );
-
-	if ( $paged > 1 ) {
-		printf( ' <a href="%s">%s</a>', esc_url( es_optimizer_uploads_list_url( $group, $paged - 1 ) ), esc_html__( 'Previous page', 'enginescript-site-optimizer' ) );
-	}
-
-	if ( $paged < $pages ) {
-		printf( ' <a href="%s">%s</a>', esc_url( es_optimizer_uploads_list_url( $group, $paged + 1 ) ), esc_html__( 'Next page', 'enginescript-site-optimizer' ) );
-	}
-
-	echo '</p>';
-}
-
-/**
  * Print a listed file: what it contains, as plain text, the search for its name, and the button that deletes it.
  *
  * @since 2.8.0
  * @param array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int} $file Listed file.
  */
 function es_optimizer_uploads_render_preview( array $file ): void {
-	$full = es_optimizer_uploads_locate( es_optimizer_uploads_folder()['path'], $file );
-	$from = max( 0, $file['offset'] - 200 );
-	$text = null === $full || is_link( $full ) ? null : es_optimizer_uploads_read( $full, $from, ES_SITE_OPTIMIZER_UPLOADS_PREVIEW_BYTES );
-	$name = es_optimizer_uploads_show_name( basename( $file['path'] ) );
+	es_optimizer_uploads_render_preview_head( $file['path'], es_optimizer_uploads_page_url( [ 'view' => $file['group'] ] ), es_optimizer_uploads_reason_label( $file['reason'] ) );
+
+	// A file that is gone or has changed cannot be deleted before the next scan.
+	if ( es_optimizer_uploads_render_file( es_optimizer_uploads_folder()['path'], $file ) ) {
+		es_optimizer_uploads_render_delete_button( $file );
+	}
+}
+
+/**
+ * Print the start of a preview: the name of the file, the way back, the search, and why the file is listed.
+ *
+ * @since 2.8.0
+ * @param string $path   Path in the folder that was scanned.
+ * @param string $back   Address of the list.
+ * @param string $reason Why the file is listed.
+ */
+function es_optimizer_uploads_render_preview_head( string $path, string $back, string $reason ): void {
+	$name = es_optimizer_uploads_show_name( basename( $path ) );
 
 	/* translators: %s: File name. */
 	es_optimizer_render_list_title( sprintf( __( 'Contents of %s', 'enginescript-site-optimizer' ), $name ) );
-	printf( '<p><a href="%1$s">%2$s</a> | ', esc_url( es_optimizer_uploads_page_url( [ 'view' => $file['group'] ] ) ), esc_html__( 'Back to the list', 'enginescript-site-optimizer' ) );
+	printf( '<p><a href="%1$s">%2$s</a> | ', esc_url( $back ), esc_html__( 'Back to the list', 'enginescript-site-optimizer' ) );
 	es_optimizer_uploads_render_search_link( $name );
-	echo '</p><p><code>/' . esc_html( es_optimizer_uploads_show_name( $file['path'] ) ) . '</code>: ' . esc_html( es_optimizer_uploads_reason_label( $file['reason'] ) ) . '</p>';
+	echo '</p><p><code>/' . esc_html( es_optimizer_uploads_show_name( $path ) ) . '</code>: ' . esc_html( $reason ) . '</p>';
+}
+
+/**
+ * Print what a listed file contains, or why that is not shown.
+ *
+ * @since 2.8.0
+ * @param string                                                                                                  $base Real path of the folder that was scanned.
+ * @param array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int} $file Listed file, with its path in that folder.
+ * @return bool Whether the file is still the one that the scan saw.
+ */
+function es_optimizer_uploads_render_file( string $base, array $file ): bool {
+	$full = es_optimizer_uploads_locate( $base, $file );
+	$from = max( 0, $file['offset'] - 200 );
+	$text = null === $full || is_link( $full ) ? null : es_optimizer_uploads_read( $full, $from, ES_SITE_OPTIMIZER_UPLOADS_PREVIEW_BYTES );
 
 	if ( null !== $text ) {
 		es_optimizer_uploads_render_contents( $text, $from, $file['size'] );
+
+		return true;
 	}
 
-	if ( null === $text ) {
-		echo '<p>' . esc_html(
-			null !== $full && is_link( $full )
-				/* translators: %s: Path on the server. */
-				? sprintf( __( 'This is a link, so its contents are not shown. It leads to: %s', 'enginescript-site-optimizer' ), es_optimizer_uploads_show_name( (string) readlink( $full ) ) )
-				: __( 'The file is gone, cannot be read, or has changed since the scan. Scan again.', 'enginescript-site-optimizer' )
-		) . '</p>';
-	}
+	echo '<p>' . esc_html(
+		null !== $full && is_link( $full )
+			/* translators: %s: Path on the server. */
+			? sprintf( __( 'This is a link, so its contents are not shown. It leads to: %s', 'enginescript-site-optimizer' ), es_optimizer_uploads_show_name( (string) readlink( $full ) ) )
+			: __( 'The file is gone, cannot be read, or has changed since the scan. Scan again.', 'enginescript-site-optimizer' )
+	) . '</p>';
 
-	// A file that is gone or has changed cannot be deleted before the next scan.
-	if ( null !== $full ) {
-		es_optimizer_uploads_render_delete_button( $file );
-	}
+	return null !== $full;
 }
 
 /**
@@ -964,15 +955,7 @@ function es_optimizer_uploads_render_confirmation( array $selection ): void {
 	$files = $selection['files'];
 	$url   = es_optimizer_uploads_page_url( [ 'view' => $selection['view'] ] );
 
-	/* translators: %s: Number of files. */
-	es_optimizer_render_list_title( sprintf( _n( 'Delete %s file permanently?', 'Delete %s files permanently?', count( $files ), 'enginescript-site-optimizer' ), number_format_i18n( count( $files ) ) ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
-
-	if ( $selection['refused'] ) {
-		echo '<div class="notice notice-error inline"><p>' . esc_html__( 'Nothing was deleted. Tick the box first.', 'enginescript-site-optimizer' ) . '</p></div>';
-	}
-
-	echo '<div class="notice notice-warning inline"><p><strong>' . esc_html__( 'This cannot be undone.', 'enginescript-site-optimizer' ) . '</strong> ';
-	echo esc_html__( 'The files do not go to a trash: only a backup can bring them back. If a plugin or a page uses one of them, that part of the site stops working.', 'enginescript-site-optimizer' ) . '</p></div>';
+	es_optimizer_uploads_render_warning( count( $files ), $selection['refused'], __( 'The files do not go to a trash: only a backup can bring them back. If a plugin or a page uses one of them, that part of the site stops working.', 'enginescript-site-optimizer' ) );
 	echo '<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title"><thead><tr>';
 	es_optimizer_render_list_headings( es_optimizer_uploads_columns() );
 	echo '</tr></thead><tbody>';
@@ -984,20 +967,61 @@ function es_optimizer_uploads_render_confirmation( array $selection ): void {
 	}
 
 	if ( in_array( $selection['view'], [ 'server', 'hidden', 'rules' ], true ) ) {
-		echo '<p>' . esc_html__( 'If one of these files is harmful, someone has probably got into this site, and deleting the file does not close the way in. Also update WordPress, the plugins, and the themes, check the administrators on the Users screen, change the passwords, and ask your host for help or restore a backup from before the break-in.', 'enginescript-site-optimizer' ) . '</p>';
+		echo '<p>' . esc_html( es_optimizer_uploads_break_in_advice() ) . '</p>';
 	}
 
 	echo '<form method="post" action="' . esc_url( $url ) . '">'; /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */
 	wp_nonce_field( 'es_optimizer_uploads' );
 	echo '<input type="hidden" name="es_optimizer_uploads_action" value="delete_confirmed" />';
 	echo '<input type="hidden" name="es_view" value="' . esc_attr( $selection['view'] ) . '" />';
+	es_optimizer_uploads_render_confirm_fields( array_keys( $files ), $url );
+	echo '</form>';
+}
 
-	foreach ( array_keys( $files ) as $file_id ) {
+/**
+ * Print the question whether to delete files, and the warning that this is permanent.
+ *
+ * @since 2.8.0
+ * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The page shows the same warning again when the box was not ticked.
+ * @param int    $count   Number of files.
+ * @param bool   $refused Whether a deletion was just refused, because the box was not ticked.
+ * @param string $text    What the deletion can cause.
+ */
+function es_optimizer_uploads_render_warning( int $count, bool $refused, string $text ): void {
+	/* translators: %s: Number of files. */
+	es_optimizer_render_list_title( sprintf( _n( 'Delete %s file permanently?', 'Delete %s files permanently?', $count, 'enginescript-site-optimizer' ), number_format_i18n( $count ) ) ); /* nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string */
+
+	if ( $refused ) {
+		echo '<div class="notice notice-error inline"><p>' . esc_html__( 'Nothing was deleted. Tick the box first.', 'enginescript-site-optimizer' ) . '</p></div>';
+	}
+
+	echo '<div class="notice notice-warning inline"><p><strong>' . esc_html__( 'This cannot be undone.', 'enginescript-site-optimizer' ) . '</strong> ' . esc_html( $text ) . '</p></div>';
+}
+
+/**
+ * Get the advice for a site on which a harmful file was found.
+ *
+ * @since 2.8.0
+ * @return string Advice.
+ */
+function es_optimizer_uploads_break_in_advice(): string {
+	return __( 'If one of these files is harmful, someone has probably got into this site, and deleting the file does not close the way in. Also update WordPress, the plugins, and the themes, check the administrators on the Users screen, change the passwords, and ask your host for help or restore a backup from before the break-in.', 'enginescript-site-optimizer' );
+}
+
+/**
+ * Print the fields and buttons of a confirmation: the selected files, the box to tick, and the way back.
+ *
+ * @since 2.8.0
+ * @param array<int, int|string> $ids    IDs of the selected files.
+ * @param string                 $cancel Address of the list.
+ */
+function es_optimizer_uploads_render_confirm_fields( array $ids, string $cancel ): void {
+	foreach ( $ids as $file_id ) {
 		echo '<input type="hidden" name="file_ids[]" value="' . esc_attr( (string) $file_id ) . '" />';
 	}
 
 	echo '<p><input id="es-optimizer-confirm-delete" type="checkbox" name="confirm_delete" value="1" required /> ';
 	echo '<label for="es-optimizer-confirm-delete">' . esc_html__( 'I understand that these files are deleted permanently.', 'enginescript-site-optimizer' ) . '</label></p><p>';
 	submit_button( __( 'Delete the files permanently', 'enginescript-site-optimizer' ), 'primary', '', false );
-	printf( ' <a href="%1$s" class="button">%2$s</a></p></form>', esc_url( $url ), esc_html__( 'Cancel', 'enginescript-site-optimizer' ) ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */
+	printf( ' <a href="%1$s" class="button">%2$s</a></p>', esc_url( $cancel ), esc_html__( 'Cancel', 'enginescript-site-optimizer' ) ); /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request */
 }
