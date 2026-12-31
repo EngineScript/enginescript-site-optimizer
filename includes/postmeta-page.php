@@ -343,9 +343,11 @@ function es_optimizer_meta_get_skip_message( string $reason, int $count ): strin
 		/* translators: %d: Number of keys. */
 		'changed_since' => _n( '%d key was not deleted: its values have changed since you downloaded them. Download them again.', '%d keys were not deleted: their values have changed since you downloaded them. Download them again.', $count, 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of keys. */
-		'out_of_time' => _n( '%d key was not deleted yet: the time for one request was over. Select it again to go on; the download is still valid.', '%d keys were not deleted yet: the time for one request was over. Select them again to go on; the download is still valid.', $count, 'enginescript-site-optimizer' ),
+		'out_of_time' => _n( '%d key could not be checked in the time for one request. Select fewer keys at once.', '%d keys could not be checked in the time for one request. Select fewer keys at once.', $count, 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of keys. */
-		'delete_failed' => _n( '%d key could not be deleted, or not completely, because the database refused it. The file you downloaded has all its values.', '%d keys could not be deleted, or not completely, because the database refused it. The file you downloaded has all their values.', $count, 'enginescript-site-optimizer' ),
+		'held_back' => _n( '%d other key was not deleted either: the file you downloaded has to hold exactly what is deleted. Select it again to download and delete it.', '%d other keys were not deleted either: the file you downloaded has to hold exactly what is deleted. Select them again to download and delete them.', $count, 'enginescript-site-optimizer' ),
+		/* translators: %d: Number of keys. */
+		'delete_failed' => _n( '%d key could not be deleted, or not completely, because the database refused it. The file you downloaded has all its values, and importing it puts back only the missing ones.', '%d keys could not be deleted, or not completely, because the database refused it. The file you downloaded has all their values, and importing it puts back only the missing ones.', $count, 'enginescript-site-optimizer' ),
 		/* translators: %d: Number of entries. */
 		'invalid' => _n( '%d entry was not a valid meta key or was over the limit of 100 keys per change.', '%d entries were not valid meta keys or were over the limit of 100 keys per change.', $count, 'enginescript-site-optimizer' ),
 		default => '',
@@ -386,7 +388,7 @@ function es_optimizer_meta_read_result(): ?array {
 
 	$skipped = [];
 
-	foreach ( [ 'locked', 'rest', 'already_blocked', 'not_blocked', 'over_limit', 'active_writer', 'failed', 'not_leftover', 'not_saved', 'changed_since', 'out_of_time', 'delete_failed', 'invalid' ] as $reason ) {
+	foreach ( [ 'locked', 'rest', 'already_blocked', 'not_blocked', 'over_limit', 'active_writer', 'failed', 'not_leftover', 'not_saved', 'changed_since', 'out_of_time', 'delete_failed', 'held_back', 'invalid' ] as $reason ) {
 		$skipped[ $reason ] = es_optimizer_autoload_query_int( 'es_skipped_' . $reason ) ?? 0;
 	}
 

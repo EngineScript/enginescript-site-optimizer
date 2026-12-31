@@ -298,8 +298,11 @@ process (assumed: trusted code).
   - I27 Nothing is deleted without a complete download by the same
     administrator in the last day, and only when a digest shows that the
     values are the same. Meta rows are deleted by the IDs that were compared.
-    Enforced: `es_optimizer_leftovers_get_record`,
-    `es_optimizer_autoload_delete_option`, `es_optimizer_meta_delete_key`.
+    Meta keys are deleted together or not at all: the download must hold
+    exactly the selected keys, and all are compared before the first is
+    deleted. Enforced: `es_optimizer_leftovers_get_record`,
+    `es_optimizer_autoload_delete_option`, `es_optimizer_meta_file_matches`,
+    `es_optimizer_meta_check_leftovers`, `es_optimizer_meta_delete_key`.
   - I28 Every value in the SQL file is quoted by the database connection, and
     text in its comments holds no line break. Enforced:
     `es_optimizer_leftovers_sql_value`, `es_optimizer_leftovers_sql_head`.

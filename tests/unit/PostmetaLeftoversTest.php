@@ -6,6 +6,8 @@
  * @package EngineScript_Site_Optimizer
  */
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 /**
  * Exercises includes/postmeta-leftovers.php.
  */
@@ -205,7 +207,25 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 
 		$this->assertSame( array( 1000, 1000 ), array_map( 'count', $batches ) );
 		$this->assertSame( $ids, array_column( array_merge( ...$batches ), 'id' ) );
-		$this->assertCount( 5, $this->database->queries, 'The third read of IDs finds no more.' );
+		$this->assertCount( 3, $this->database->queries, 'One list of the rows, and two reads of values.' );
+	}
+
+	/**
+	 * A key with very many values is listed in several queries, also without a gap or a repetition.
+	 *
+	 * @return void
+	 */
+	public function test_very_many_values_are_listed_in_steps(): void {
+		$product = $this->database->add_test_post();
+
+		$this->database->query( "INSERT INTO wp_postmeta (post_id, meta_key, meta_value) WITH RECURSIVE numbers(number) AS (SELECT 1 UNION ALL SELECT number + 1 FROM numbers WHERE number < 20001) SELECT {$product}, 'old_key', number FROM numbers" );
+
+		$this->database->queries = array();
+		$batches                 = $this->batches( 'old_key' );
+
+		$this->assertSame( array( ...array_fill( 0, 20, 1000 ), 1 ), array_map( 'count', $batches ) );
+		$this->assertSame( array_map( 'strval', range( 1, 20001 ) ), array_column( array_merge( ...$batches ), 'value' ) );
+		$this->assertCount( 23, $this->database->queries, 'Two lists of rows, and 21 reads of values.' );
 	}
 
 	/**
@@ -265,15 +285,18 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 		$export = $this->export( array( 'old_key', "odd'key%", 'empty_key' ) );
 
 		$this->assertStringStartsWith( '-- EngineScript Site Optimizer: post meta of the post type "product"' . "\n", $export['file'] );
-		$this->assertStringContainsString( 'Import it only once', $export['file'] );
-		$this->assertStringContainsString( 'INSERT INTO `wp_postmeta` (`post_id`, `meta_key`, `meta_value`) VALUES', $export['file'] );
+		$this->assertStringContainsString( '-- A value that is still there, or was already put back, is left as it is.', $export['file'] );
+		$this->assertStringContainsString( 'INSERT IGNORE INTO `wp_postmeta` (`meta_id`, `post_id`, `meta_key`, `meta_value`) VALUES', $export['file'] );
 		$this->assertStringEndsWith( "\n-- Complete: 6 values.\n", $export['file'] );
 		$this->assertSame( array( 'old_key', "odd'key%", 'empty_key' ), array_keys( $export['digests'] ) );
 		$this->assertSame( hash( 'sha256', '' ), $export['digests']['empty_key'] );
 
 		$copy = new Es_Optimizer_Test_Sqlite();
 		$copy->import( $export['file'] );
-		$this->assertSame( array_values( array_filter( $this->database->meta_lines(), static fn ( string $line ): bool => ! str_contains( $line, '|kept|' ) ) ), $copy->meta_lines() );
+		$exported = array_values( array_filter( $this->database->meta_lines(), static fn ( string $line ): bool => ! str_contains( $line, '|kept|' ) ) );
+		$this->assertSame( $exported, $copy->meta_lines() );
+		$copy->import( $export['file'] );
+		$this->assertSame( $exported, $copy->meta_lines(), 'A second import adds nothing.' );
 	}
 
 	/**
@@ -347,7 +370,7 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 		$this->assertSame( 2, $GLOBALS['es_optimizer_test']['posts_changed'] );
 
 		$this->database->import( $file );
-		$this->assertEqualsCanonicalizing( $before, $this->database->meta_lines(), 'The file puts everything back.' );
+		$this->assertSame( $before, $this->database->meta_lines(), 'The file puts everything back, in its old place.' );
 	}
 
 	/**
@@ -368,6 +391,108 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * When one key has changed since the download, none is deleted.
+	 *
+	 * @param callable(Es_Optimizer_Test_Sqlite, int, int): void $change What happens after the download: receives the database, the post, and the ID of its value.
+	 * @return void
+	 */
+	#[DataProvider( 'changeProvider' )]
+	public function test_one_changed_key_holds_back_all( callable $change ): void {
+		$product = $this->database->add_test_post();
+		$second  = $this->database->add_test_post();
+		$meta    = $this->database->add_test_meta( $product, 'old_key', 'one' );
+		$this->database->add_test_meta( $second, 'old_key', 'two' );
+		$this->database->add_test_meta( $product, 'gone_key', 'three' );
+		$this->database->add_test_meta( $second, 'last_key', 'four' );
+		$this->not_in_code( array( 'old_key', 'gone_key', 'last_key' ) );
+		$this->download( array( 'gone_key', 'old_key', 'last_key' ) );
+		$change( $this->database, $product, $meta );
+		$before = $this->database->meta_lines();
+
+		$this->assertSame(
+			array( 'changed' => array(), 'skipped' => array( 'changed_since' => 1, 'held_back' => 2 ), 'values' => 0 ),
+			es_optimizer_meta_delete_leftovers( 'product', array( 'gone_key', 'old_key', 'last_key' ) )
+		);
+		$this->assertSame( $before, $this->database->meta_lines() );
+	}
+
+	/**
+	 * Provide the ways in which a value can change after the download.
+	 *
+	 * @return array<string, array{0: callable(Es_Optimizer_Test_Sqlite, int, int): void}>
+	 */
+	public static function changeProvider(): array {
+		return array(
+			'updated'                   => array(
+				static function ( Es_Optimizer_Test_Sqlite $database, int $post, int $meta ): void {
+					unset( $post );
+					$database->query( "UPDATE wp_postmeta SET meta_value = 'newer' WHERE meta_id = {$meta}" );
+				},
+			),
+			'removed and added again'   => array(
+				static function ( Es_Optimizer_Test_Sqlite $database, int $post, int $meta ): void {
+					$database->query( "DELETE FROM wp_postmeta WHERE meta_id = {$meta}" );
+					$database->add_test_meta( $post, 'old_key', 'newer' );
+				},
+			),
+			'one more value'            => array(
+				static function ( Es_Optimizer_Test_Sqlite $database, int $post, int $meta ): void {
+					unset( $meta );
+					$database->add_test_meta( $post, 'old_key', 'newer' );
+				},
+			),
+		);
+	}
+
+	/**
+	 * The file never adds a second copy: not of a value that has a newer one by now, and not of a value that is still there.
+	 *
+	 * @return void
+	 */
+	public function test_import_leaves_values_that_are_there(): void {
+		$product = $this->database->add_test_post();
+		$second  = $this->database->add_test_post();
+		$meta    = $this->database->add_test_meta( $product, 'old_key', 'one' );
+		$this->database->add_test_meta( $second, 'old_key', 'two' );
+		$this->database->add_test_meta( $product, 'gone_key', 'three' );
+		$file = $this->export( array( 'old_key', 'gone_key' ) )['file'];
+
+		$this->database->query( "UPDATE wp_postmeta SET meta_value = 'newer' WHERE meta_id = {$meta}" );
+		$before = $this->database->meta_lines();
+		$this->database->import( $file );
+		$this->assertSame( $before, $this->database->meta_lines(), 'Nothing was deleted, so nothing is put back.' );
+
+		$this->database->query( "DELETE FROM wp_postmeta WHERE meta_value IN ('two', 'three')" );
+		$this->assertSame( array( "{$product}|old_key|newer" ), $this->database->meta_lines() );
+		$this->database->import( $file );
+		$this->assertSame( $before, $this->database->meta_lines(), 'Only the deleted values are put back.' );
+	}
+
+	/**
+	 * A value that changes between the check and the deletion stays, and the file does not put the old one beside it.
+	 *
+	 * @return void
+	 */
+	public function test_a_change_after_the_check_is_kept(): void {
+		$product = $this->database->add_test_post();
+		$this->database->add_test_meta( $product, 'old_key', 'one' );
+		$this->database->add_test_meta( $product, 'gone_key', 'two' );
+		$this->not_in_code( array( 'old_key', 'gone_key' ) );
+		$file                   = $this->download( array( 'old_key', 'gone_key' ) );
+		$this->database->before = function ( string $query ): void {
+			if ( str_starts_with( $query, 'DELETE' ) ) {
+				$this->database->before = null;
+				$this->database->query( "UPDATE wp_postmeta SET meta_value = 'newer' WHERE meta_key = 'gone_key'" );
+			}
+		};
+
+		$this->assertSame( array( 'changed' => array( 'old_key' ), 'skipped' => array( 'changed_since' => 1 ), 'values' => 1 ), es_optimizer_meta_delete_leftovers( 'product', array( 'old_key', 'gone_key' ) ) );
+		$this->assertSame( array( "{$product}|gone_key|newer" ), $this->database->meta_lines() );
+		$this->database->import( $file );
+		$this->assertSame( array( "{$product}|old_key|one", "{$product}|gone_key|newer" ), $this->database->meta_lines() );
+	}
+
+	/**
 	 * Nothing is deleted that code has, that was not downloaded, or that has changed since.
 	 *
 	 * @return void
@@ -385,7 +510,7 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 		$before = $this->database->meta_lines();
 
 		$this->assertSame(
-			array( 'changed' => array(), 'skipped' => array( 'invalid' => 1, 'not_leftover' => 2, 'changed_since' => 3, 'not_saved' => 1 ), 'values' => 0 ),
+			array( 'changed' => array(), 'skipped' => array( 'invalid' => 1, 'changed_since' => 3, 'not_saved' => 1, 'not_leftover' => 2 ), 'values' => 0 ),
 			es_optimizer_meta_delete_leftovers( 'product', array( 'changed_key', 'more_key', 'fewer_key', 'unsaved_key', 'used_key', '_price', 7 ) )
 		);
 		$this->assertSame( $before, $this->database->meta_lines() );
@@ -414,11 +539,11 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * After the time limit no further key is started; the next request goes on with the same download.
+	 * When the time is over before every key was checked, none is deleted.
 	 *
 	 * @return void
 	 */
-	public function test_deletion_stops_at_its_time_limit(): void {
+	public function test_check_stops_at_its_time_limit(): void {
 		$product = $this->database->add_test_post();
 		$this->database->add_test_meta( $product, 'old_key', 'one' );
 		$this->database->add_test_meta( $product, 'gone_key', 'two' );
@@ -427,6 +552,16 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 
 		$this->assertSame( array( 'changed' => array(), 'skipped' => array( 'out_of_time' => 2 ), 'values' => 0 ), es_optimizer_meta_delete_leftovers( 'product', array( 'old_key', 'gone_key' ), -1.0 ) );
 		$this->assertCount( 2, $this->database->meta_lines() );
+
+		$reads                  = 0;
+		$this->database->before = static function ( string $query ) use ( &$reads ): void {
+			if ( str_starts_with( $query, 'SELECT pm.meta_id' ) && 1 === ++$reads ) {
+				usleep( 120000 );
+			}
+		};
+		$this->assertSame( array( 'changed' => array(), 'skipped' => array( 'out_of_time' => 1, 'held_back' => 1 ), 'values' => 0 ), es_optimizer_meta_delete_leftovers( 'product', array( 'old_key', 'gone_key' ), 0.1 ), 'The first key was checked in time.' );
+		$this->assertCount( 2, $this->database->meta_lines() );
+		$this->database->before = null;
 		$this->assertSame( 2, es_optimizer_meta_delete_leftovers( 'product', array( 'old_key', 'gone_key' ) )['values'] );
 	}
 
@@ -553,8 +688,47 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 		$this->assertNull( es_optimizer_meta_process_request(), 'Only "1" is the box.' );
 		$this->post( 'delete_confirmed', array( 'old_key', 'gone_key' ), array( 'confirm_saved' => '1' ) );
 		$this->assertNull( es_optimizer_meta_process_request(), 'One key was not downloaded.' );
+		$this->download( array( 'old_key', 'gone_key' ) );
+		$this->post( 'delete_confirmed', array( 'old_key' ), array( 'confirm_saved' => '1' ) );
+		$this->assertNull( es_optimizer_meta_process_request(), 'The file holds a key that would not be deleted.' );
 		$this->assertCount( 2, $this->database->meta_lines() );
 		$this->assertArrayNotHasKey( 'requests', $GLOBALS['es_optimizer_test'] );
+	}
+
+	/**
+	 * After a refused deletion the download no longer counts, and the result says what to do.
+	 *
+	 * @return void
+	 */
+	public function test_refused_deletion_needs_a_new_download(): void {
+		$product = $this->database->add_test_post();
+		$this->database->add_test_meta( $product, 'old_key', 'one' );
+		$this->database->add_test_meta( $product, 'gone_key', 'two' );
+		$this->not_in_code( array( 'old_key', 'gone_key' ) );
+		$this->download( array( 'old_key', 'gone_key' ) );
+		$this->database->query( "UPDATE wp_postmeta SET meta_value = 'newer' WHERE meta_key = 'old_key'" );
+		$this->post( 'delete_confirmed', array( 'old_key', 'gone_key' ), array( 'confirm_saved' => '1' ) );
+
+		$args = $this->query_of( es_optimizer_meta_process_request() );
+		$this->assertSame( array( '0', 'none', '0', '1', '1' ), array( $args['es_changed'], $args['es_check'], $args['es_values'], $args['es_skipped_changed_since'], $args['es_skipped_held_back'] ) );
+		$this->assertCount( 2, $this->database->meta_lines() );
+		$this->assertArrayNotHasKey( 'requests', $GLOBALS['es_optimizer_test'], 'Nothing changed, so there is nothing to check.' );
+		$this->assertSame( array(), es_optimizer_leftovers_get_record( ES_SITE_OPTIMIZER_META_EXPORT_TRANSIENT, 'product' )['digests'] );
+
+		$_GET = $args;
+		$this->assertSame(
+			array(
+				'lines' => array( '1 key was not deleted: its values have changed since you downloaded them. Download them again.', '1 other key was not deleted either: the file you downloaded has to hold exactly what is deleted. Select it again to download and delete it.' ),
+				'type'  => 'warning',
+			),
+			es_optimizer_meta_get_result_lines( (array) es_optimizer_meta_read_result() )
+		);
+
+		$this->assertNull( es_optimizer_meta_process_request(), 'It asks for a new download first.' );
+		$this->download( array( 'old_key', 'gone_key' ) );
+		$this->assertSame( '2', $this->query_of( es_optimizer_meta_process_request() )['es_changed'] );
+		$this->assertSame( array(), $this->database->meta_lines() );
+		$this->assertSame( array( 'old_key', 'gone_key' ), array_keys( es_optimizer_leftovers_get_record( ES_SITE_OPTIMIZER_META_EXPORT_TRANSIENT, 'product' )['digests'] ), 'After a deletion the record is kept.' );
 	}
 
 	/**
@@ -567,7 +741,7 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 		$this->database->add_test_meta( $product, 'old_key', 'one' );
 		$this->database->add_test_meta( $product, 'old_key', 'two' );
 		$this->not_in_code( array( 'old_key', 'gone_key' ) );
-		$this->download( array( 'old_key', 'gone_key' ) );
+		$this->download( array( 'old_key' ) );
 		$GLOBALS['es_optimizer_test']['http'] = static fn (): int => 500;
 		$this->post( 'delete_confirmed', array( 'old_key' ), array( 'confirm_saved' => '1' ) );
 
@@ -586,6 +760,7 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 		);
 
 		$requests = count( $GLOBALS['es_optimizer_test']['requests'] );
+		$this->download( array( 'gone_key' ) );
 		$this->post( 'delete_confirmed', array( 'gone_key' ), array( 'confirm_saved' => '1' ) );
 		$args = $this->query_of( es_optimizer_meta_process_request() );
 		$this->assertSame( array( '1', 'none', '0' ), array( $args['es_changed'], $args['es_check'], $args['es_values'] ), 'No value was left to delete.' );

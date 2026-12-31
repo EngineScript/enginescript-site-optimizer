@@ -436,8 +436,9 @@ final class PostmetaPageTest extends EsOptimizerTestCase {
 			'not_leftover'    => '2 keys were not deleted: they have not been searched for in the last day, or something installed uses them.',
 			'not_saved'       => '2 keys were not deleted: their values were not downloaded first.',
 			'changed_since'   => '2 keys were not deleted: their values have changed since you downloaded them. Download them again.',
-			'out_of_time'     => '2 keys were not deleted yet: the time for one request was over. Select them again to go on; the download is still valid.',
-			'delete_failed'   => '2 keys could not be deleted, or not completely, because the database refused it. The file you downloaded has all their values.',
+			'out_of_time'     => '2 keys could not be checked in the time for one request. Select fewer keys at once.',
+			'held_back'       => '2 other keys were not deleted either: the file you downloaded has to hold exactly what is deleted. Select them again to download and delete them.',
+			'delete_failed'   => '2 keys could not be deleted, or not completely, because the database refused it. The file you downloaded has all their values, and importing it puts back only the missing ones.',
 		);
 
 		foreach ( $expected as $reason => $message ) {
