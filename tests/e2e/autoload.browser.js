@@ -253,7 +253,9 @@ async function codeSearch( { e, page } ) {
 // 12. Options left behind: found in no installed code, downloaded, deleted, and put back from the file.
 async function leftBehind( { e, page, state } ) {
 	const names = [ 'es_e2e_orphan_value', 'es_e2e_pct%_x', HOSTILE ];
-	const flags = () => names.map( ( name ) => flag( name ) );
+	function flags() {
+		return names.map( ( name ) => flag( name ) );
+	}
 	await page.goto( LEFT_BEHIND );
 	check( e, 'left behind: the list says how many names are not searched for yet', /names have not been searched for yet[.]/.test( await page.locator( '#wpbody-content .wrap' ).innerText() ) );
 	check( e, 'left behind: every name was searched for', ( await searchEveryName( page, LEFT_BEHIND ) ).includes( 'Every name has been searched for.' ) );
@@ -283,7 +285,9 @@ async function leftBehind( { e, page, state } ) {
 
 // 13. A deletion that breaks the home page is undone.
 async function breakingDeletion( { e, page } ) {
-	const stored = () => php( `global $wpdb; echo wp_json_encode($wpdb->get_row("SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = 'es_e2e_must_have'"));` );
+	function stored() {
+		return php( `global $wpdb; echo wp_json_encode($wpdb->get_row("SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = 'es_e2e_must_have'"));` );
+	}
 	php( `add_option('es_e2e_must_have', ['needed' => "it's 100%"], '', true); update_option('es_test_needs_leftover', 'option', false); echo wp_json_encode(true);` );
 	const before = stored();
 	await searchEveryName( page, `${ LEFT_BEHIND }&paged=1` );

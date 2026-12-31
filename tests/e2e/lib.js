@@ -283,7 +283,8 @@ async function downloadBeforeDeletion( page, engine, label, untouched ) {
 	check( engine, `${ label }: refused without a download`, ( await page.locator( '.notice-error' ).innerText() ).includes( 'Nothing was deleted. Download the values first' ) && untouched() );
 
 	const [ download ] = await Promise.all( [ page.waitForEvent( 'download' ), page.locator( 'input[type="submit"][value="Download the values"]' ).click() ] );
-	// Playwright chose the path. nosemgrep: javascript_pathtraversal_rule-non-literal-fs-filename, gitlab.eslint.detect-non-literal-fs-filename
+	// Playwright chose the path.
+	// nosemgrep: javascript_pathtraversal_rule-non-literal-fs-filename, gitlab.eslint.detect-non-literal-fs-filename
 	const sql = fs.readFileSync( await download.path(), 'utf8' );
 	check( engine, `${ label }: the download is an SQL file with a name of its own`, /^site-optimizer-[a-z-]+-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}[.]sql$/.test( download.suggestedFilename() ), download.suggestedFilename() );
 	check( engine, `${ label }: the file is complete and holds nothing but SQL`, sql.startsWith( '-- EngineScript Site Optimizer: ' ) && /\n-- Complete: [0-9]+ values?[.]\n$/.test( sql ), sql.slice( -200 ) );

@@ -234,13 +234,16 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 	 * @return void
 	 */
 	public function test_a_failed_read_is_no_empty_result(): void {
-		$this->database->add_test_meta( $this->database->add_test_post(), 'old_key', 'one' );
+		$product = $this->database->add_test_post();
+		$this->database->add_test_meta( $product, 'old_key', str_repeat( 'a', 800000 ) );
+		$this->database->add_test_meta( $product, 'old_key', str_repeat( 'b', 800000 ) );
+		$this->assertCount( 2, $this->batches( 'old_key' ) );
 
 		$this->database->failing = array( 'LENGTH(' );
 		$this->assertSame( array( null ), $this->batches( 'old_key' ) );
 
 		$this->database->failing = array( 'meta_id IN' );
-		$this->assertSame( array( null ), $this->batches( 'old_key' ) );
+		$this->assertSame( array( null ), $this->batches( 'old_key' ), 'The second group is not read after the first one failed.' );
 	}
 
 	/**
@@ -678,7 +681,9 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'Every name has been searched for.', $page );
 
 		$_GET = array( 'page' => 'es-optimizer-settings', 'tab' => 'postmeta', 'es_post_type' => 'post', 'view' => 'leftover' );
-		$this->assertStringContainsString( 'No key is known to be left behind.', $this->capture( 'es_optimizer_settings_page' ) );
+		$page = $this->capture( 'es_optimizer_settings_page' );
+		$this->assertStringContainsString( 'No key is known to be left behind.', $page );
+		$this->assertStringContainsString( 'Page 1 of 1 (0 keys).', $page );
 	}
 
 	/**

@@ -282,7 +282,9 @@ function metaLines( ids ) {
 	return lines.sort();
 }
 
-const linesOf = ( lines, key ) => lines.filter( ( line ) => line.split( '|' )[ 1 ] === key );
+function linesOf( lines, key ) {
+	return lines.filter( ( line ) => line.split( '|' )[ 1 ] === key );
+}
 
 // 12. Values left behind: found in no installed code, downloaded, deleted from this post type alone, and put back from the file.
 async function leftBehind( { e, page } ) {
@@ -301,7 +303,9 @@ async function leftBehind( { e, page } ) {
 		echo wp_json_encode(array_merge($ids, [$first]));
 	` );
 	const before = metaLines( made );
-	const same = () => JSON.stringify( metaLines( made ) ) === JSON.stringify( before );
+	function same() {
+		return JSON.stringify( metaLines( made ) ) === JSON.stringify( before );
+	}
 
 	await page.goto( TAB );
 	await pressButton( page, 'Scan again' );
@@ -340,8 +344,12 @@ async function leftBehind( { e, page } ) {
 
 // 13. After a deletion that breaks a page, the notice names the file, and importing it repairs the page.
 async function breakingDeletion( { e, page } ) {
-	const addNew = async () => ( await page.goto( `${ BASE }/wp-admin/post-new.php?post_type=product` ) ).status();
-	const count = () => php( `global $wpdb; echo wp_json_encode((int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = 'es_e2e_must_have'"));` );
+	async function addNew() {
+		return ( await page.goto( `${ BASE }/wp-admin/post-new.php?post_type=product` ) ).status();
+	}
+	function count() {
+		return php( `global $wpdb; echo wp_json_encode((int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = 'es_e2e_must_have'"));` );
+	}
 	php( `add_post_meta(get_posts(['post_type'=>'product','title'=>'E2E leftover 0','fields'=>'ids'])[0], 'es_e2e_must_have', 'needed'); update_option('es_test_needs_leftover', 'meta', false); echo wp_json_encode(true);` );
 	check( e, 'left behind: the page loads with the value', await addNew() === 200 );
 	await page.goto( TAB );

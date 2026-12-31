@@ -51,7 +51,7 @@ final class AutoloadLeftoversTest extends EsOptimizerTestCase {
 		$_GET  = array();
 
 		if ( '' !== $this->folder ) {
-			unlink( $this->folder . '/loader.php' );
+			unlink( $this->folder . '/loader.php' ); /* nosemgrep: php.lang.security.unlink-use.unlink-use */
 			rmdir( $this->folder . '/loader' );
 			rmdir( $this->folder );
 		}
