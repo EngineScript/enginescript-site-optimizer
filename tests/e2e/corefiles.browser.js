@@ -102,6 +102,17 @@ function rowOf( page, name ) {
 }
 
 /**
+ * Read why a file is listed.
+ *
+ * @param {import('@playwright/test').Page} page Page with a list.
+ * @param {string}                          name File name.
+ * @return {Promise<string>} The reason in its row.
+ */
+function reasonOf( page, name ) {
+	return rowOf( page, name ).locator( 'td.column-reason' ).innerText();
+}
+
+/**
  * Read the files on the page. The Docker image has a file of its own in the main folder, which is left out.
  *
  * @param {import('@playwright/test').Page} page Page.
@@ -202,9 +213,8 @@ async function firstCheck( { e, page } ) {
 
 // 2. Why a file is listed, and what can be done with it there.
 async function rows( { e, page } ) {
-	const reason = ( name ) => rowOf( page, name ).locator( 'td.column-reason' ).innerText();
 	await page.goto( `${ TAB }&view=unknown` );
-	const reasons = [ await reason( 'shell.php' ), await reason( 'upload.css' ), await reason( 'index.php' ), await reason( 'notes.txt' ) ];
+	const reasons = [ await reasonOf( page, 'shell.php' ), await reasonOf( page, 'upload.css' ), await reasonOf( page, 'index.php' ), await reasonOf( page, 'notes.txt' ) ];
 	check(
 		e,
 		'each file says why it is listed',
@@ -219,7 +229,7 @@ async function rows( { e, page } ) {
 	check( e, 'nor does its address show them', ! ( await page.content() ).includes( 'es-e2e password' ) && await page.locator( '.wp-list-table' ).count() === 1 );
 
 	await page.goto( `${ TAB }&view=missing` );
-	check( e, 'a missing file that nothing needs says so', await reason( OPTIONAL ) === 'Missing, but not needed' );
+	check( e, 'a missing file that nothing needs says so', await reasonOf( page, OPTIONAL ) === 'Missing, but not needed' );
 	check( e, 'a missing file has no contents to view and no box', await page.locator( 'a', { hasText: 'View contents' } ).count() === 0 && await page.locator( '.wp-list-table input' ).count() === 0 );
 
 	await page.goto( TAB );

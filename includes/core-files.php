@@ -245,7 +245,7 @@ function es_optimizer_core_check_file( array &$scan, array $sums, string $base, 
  */
 function es_optimizer_core_compare( string $full, string $sum ): ?array {
 	// A link may lead to nothing, or to a pipe, whose reading would wait for ever.
-	return is_file( $full ) && is_readable( $full ) && hash_equals( $sum, (string) md5_file( $full ) ) ? null : es_optimizer_uploads_finding( 'changed', 'changed' ); /* nosemgrep: gitlab.phpcs_security_audit.PHPCS_SecurityAudit.BadFunctions.CryptoFunctions.WarnCryptoFunc-WeakCrypto */
+	return is_file( $full ) && is_readable( $full ) && hash_equals( $sum, (string) md5_file( $full ) ) ? null : es_optimizer_uploads_finding( 'changed', 'changed' ); /* nosemgrep: php.lang.security.weak-crypto.weak-crypto, php_crypto_rule-weak-crypto, gitlab.phpcs_security_audit.PHPCS_SecurityAudit.BadFunctions.CryptoFunctions.WarnCryptoFunc-WeakCrypto */
 }
 
 /**
