@@ -58,7 +58,8 @@ def successful_quality_jobs() -> list[dict[str, str]]:
     """Build completed job fixtures from the compatibility workflow's names."""
     workflow = (WORKFLOWS / "wp-compatibility-test.yml").read_text()
     names = [name for name in re.findall(r"^    name: (.+)$", workflow, re.MULTILINE) if "${{" not in name]
-    # This job runs only after a failure, so it is not a quality job.
+    # These jobs run only after a failure, so they are not quality jobs.
+    names.remove("Report failed Plugin Check")
     names.remove("Report failed WordPress tests")
     names += [
         f"Test WordPress {wp} with PHP {php} (highest deps)"
