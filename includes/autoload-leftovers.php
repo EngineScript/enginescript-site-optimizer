@@ -204,6 +204,8 @@ function es_optimizer_autoload_delete_leftovers( mixed $names ): array {
 		$rows[]              = $deleted;
 	}
 
+	es_optimizer_history_add( 'autoload_delete', $result['changed'] );
+
 	return $result + [
 		'rows' => $rows,
 		'log'  => es_optimizer_autoload_forget_logged( $result['changed'] ),
@@ -261,7 +263,7 @@ function es_optimizer_autoload_forget_logged( array $names ): array {
  */
 function es_optimizer_autoload_undelete( array $rows, array $entries ): int {
 	$database = es_optimizer_autoload_db();
-	$restored = 0;
+	$restored = [];
 
 	if ( null === $database ) {
 		return 0;
@@ -269,7 +271,10 @@ function es_optimizer_autoload_undelete( array $rows, array $entries ): int {
 
 	foreach ( $rows as $row ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- add_option() would run the value through other code's filters and choose its own flag; the caches are cleared below.
-		$restored += (int) $database->insert( $database->options, $row, '%s' );
+		if ( 1 === $database->insert( $database->options, $row, '%s' ) ) {
+			$restored[] = $row['option_name'];
+		}
+
 		wp_cache_delete( $row['option_name'], 'options' );
 	}
 
@@ -280,7 +285,9 @@ function es_optimizer_autoload_undelete( array $rows, array $entries ): int {
 		es_optimizer_autoload_save_log( es_optimizer_autoload_get_log() + $entries );
 	}
 
-	return $restored;
+	es_optimizer_history_add( 'autoload_undelete', $restored );
+
+	return count( $restored );
 }
 
 /**

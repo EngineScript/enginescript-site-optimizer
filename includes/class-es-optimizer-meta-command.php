@@ -160,6 +160,8 @@ final class ES_Optimizer_Meta_Command {
 	 * @since 2.5.0
 	 */
 	private function load(): void {
+		require_once __DIR__ . '/history.php';
+
 		if ( ! function_exists( 'es_optimizer_autoload_count_skipped' ) ) {
 			require_once __DIR__ . '/autoload.php';
 		}

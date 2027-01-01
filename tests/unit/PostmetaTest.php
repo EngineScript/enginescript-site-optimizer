@@ -447,6 +447,7 @@ final class PostmetaTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'new_key' ), $again['changed'] );
 		$this->assertSame( array( 'already_blocked' => 1 ), $again['skipped'] );
 		$this->assertSame( array( 'changed' => array(), 'skipped' => array() ), es_optimizer_meta_block( 'product', 'not a list' ) );
+		$this->assertSame( array( array( 'postmeta_block', 2, array( 'old_key', "it's_%_ok" ), 'product' ), array( 'postmeta_block', 1, array( 'new_key' ), 'product' ) ), self::history() );
 	}
 
 	/**
@@ -525,6 +526,7 @@ final class PostmetaTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_META_BLOCKED_OPTION ] = array( 'product' => array( 'a', 'b' ) );
 		$GLOBALS['es_optimizer_test']['fail_update'] = array( ES_SITE_OPTIMIZER_META_BLOCKED_OPTION );
 		$this->assertSame( array( 'changed' => array(), 'skipped' => array( 'failed' => 1 ) ), es_optimizer_meta_unblock( 'product', array( 'a' ) ) );
+		$this->assertSame( array( array( 'postmeta_unblock', 1, array( 'a' ), 'product' ), array( 'postmeta_unblock', 2, array( 'b', 'a' ), '' ), array( 'postmeta_unblock', 1, array( 'c' ), 'product' ) ), self::history(), 'None for the one that failed.' );
 
 		$GLOBALS['es_optimizer_test']['on_delete'] = static function ( string $option ): void {
 			$GLOBALS['es_optimizer_test']['fail_delete'] = $option;

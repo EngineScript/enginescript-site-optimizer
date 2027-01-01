@@ -8,7 +8,8 @@ WordPress features, adds resource hints, and gives administrators eleven
 tools under Settings > Site Optimizer: Autoloaded Options, Post Meta, Shortcodes &
 Blocks, Large Images, Used Coupons (WooCommerce only), Users (single sites only),
 Uploads Scan, WordPress Files, Exposed Files, Who Controls This Site, and Software
-Support (the last five on a network for network administrators only). Its settings
+Support (the last five on a network for network administrators only). A history lists
+what was done with them, when, and by whom. Its settings
 can also hide usernames from visitors and close author pages, XML-RPC, and application passwords. It
 runs inside every WordPress request of the site that activates it, on single
 sites and multisite.
@@ -191,6 +192,15 @@ process (assumed: trusted code).
 - W39 The title or file name of an image, or the title of the post that it belongs
   to, which P3 and P6 write, runs as script on the Large Images page. Where: S22.
   (assumed)
+- W40 The history keeps the contents of something that was deleted or changed, such
+  as an option value or a line of a file, or it grows without a limit. Where: S23.
+  (assumed)
+- W41 Somebody who may not open the page of a tool learns from the history the name
+  of a file that was deleted there, or of an account. Where: S23. (assumed)
+- W42 Something is deleted, blocked, or switched with this plugin, and the history
+  has no entry for it. Known, and not in this entry: a request that the server ends
+  in the middle of its work, an entry that the database refuses, and P5 and P6, who
+  can change the stored history. Where: S23. (assumed)
 
 ## Not wanted
 
@@ -792,6 +802,37 @@ process (assumed: trusted code).
     `es_optimizer_images_render_row`, `es_optimizer_images_render_links`,
     `es_optimizer_images_render_parent`.
 - sinks: HTML of the tab, the option with the result
+
+### S23 History: what was done with the plugin
+
+- paths: `includes/history.php`, `includes/history-page.php`,
+  `includes/history-privacy.php`, and each tool that changes something
+- reached by: P4, on a network the administrator of each site for that site; the
+  tools for personal data by the accounts that may use them on WordPress's own
+  screens
+- input: names of options, meta keys, files, coupons, and deleted accounts, which P1
+  to P3 and P6 can choose; the IDs of accounts; the page number in the address; the
+  email address in a request for personal data
+- invariants:
+  - I88 An entry has names, numbers, a time, and the ID of whoever did it, and no
+    contents. At most 25 names of at most 100 characters, 500 entries, and a year are
+    kept, in an option that does not load on every page. Enforced:
+    `es_optimizer_history_add`, `es_optimizer_history_save`,
+    `es_optimizer_history_get`.
+  - I89 Every function that deletes, blocks, or switches something adds its entry
+    itself, so an entry does not depend on the page, the command, or the scheduled
+    check that has called it. Enforced: the functions that call
+    `es_optimizer_history_add`; the unit tests of each tool check its entry.
+  - I90 The page only reads, and has no form. Names are printed as escaped text. On a
+    network, only network administrators see the names of files. Names of other
+    accounts are for those who may see the list of users. Enforced:
+    `es_optimizer_history_render_tab`, `es_optimizer_history_may_see_names`,
+    `es_optimizer_history_name_user`.
+  - I91 A person gets what they did and what was done to their account, without the
+    names of others. An erasure takes the person out and keeps the entry. Enforced:
+    `es_optimizer_history_export_person`, `es_optimizer_history_erase_person`.
+- sinks: HTML of the tab, the option with the entries, WordPress's export file of
+  personal data
 
 ## Global invariants
 

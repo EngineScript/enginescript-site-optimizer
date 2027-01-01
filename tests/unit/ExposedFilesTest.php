@@ -635,6 +635,10 @@ final class ExposedFilesTest extends EsOptimizerTestCase {
 
 		$this->assertSame( array( 'wordpress/.git/HEAD' => 'public:repository', 'wordpress/keep.sql' => 'public:database' ), $this->kept() );
 		$this->assertSame( array( 'public' => 2 ), es_optimizer_exposed_get_scan()['counts'] );
+		[ $entry ] = self::history();
+		$plain     = static fn ( array $paths ): array => str_replace( DIRECTORY_SEPARATOR, '/', $paths );
+		$this->assertSame( array( 'exposed_delete', 4 ), array_slice( $entry, 0, 2 ) );
+		$this->assertEqualsCanonicalizing( $plain( $deleted ), $plain( $entry[2] ), 'Full paths, because these files stand in different folders.' );
 	}
 
 	/**

@@ -486,6 +486,7 @@ function es_optimizer_core_get_deletable(): array {
 function es_optimizer_core_delete( mixed $ids ): array {
 	$scan   = es_optimizer_core_get_scan() ?? es_optimizer_uploads_new_scan();
 	$result = es_optimizer_uploads_delete_picked(
+		'corefiles_delete',
 		$scan,
 		es_optimizer_uploads_pick( $ids, es_optimizer_core_get_deletable() ),
 		static fn ( array $file ): string => es_optimizer_uploads_delete_file( ...es_optimizer_core_place( $file ) )

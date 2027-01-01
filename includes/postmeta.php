@@ -882,8 +882,10 @@ function es_optimizer_meta_block( string $post_type, mixed $keys ): array {
 	}
 
 	$blocked[ $post_type ] = $current;
+	$result                = es_optimizer_meta_finish_change( $blocked, $result );
+	es_optimizer_history_add( 'postmeta_block', $result['changed'], [ 'scope' => $post_type ] );
 
-	return es_optimizer_meta_finish_change( $blocked, $result );
+	return $result;
 }
 
 /**
@@ -921,7 +923,10 @@ function es_optimizer_meta_unblock( string $post_type, mixed $keys ): array {
 		es_optimizer_autoload_count_skipped( $result, 'not_blocked', count( array_diff( $wanted, $result['changed'] ) ) );
 	}
 
-	return es_optimizer_meta_finish_change( $blocked, $result );
+	$result = es_optimizer_meta_finish_change( $blocked, $result );
+	es_optimizer_history_add( 'postmeta_unblock', $result['changed'], [ 'scope' => $post_type ] );
+
+	return $result;
 }
 
 /**

@@ -723,6 +723,8 @@ function es_optimizer_autoload_switch_off( mixed $names ): array {
 		es_optimizer_autoload_save_log( $log );
 	}
 
+	es_optimizer_history_add( 'autoload_switch_off', $result['changed'] );
+
 	return $result;
 }
 
@@ -806,6 +808,8 @@ function es_optimizer_autoload_switch_on( mixed $names ): array {
 	if ( ! es_optimizer_autoload_save_log( $log ) && [] !== $result['changed'] ) {
 		es_optimizer_autoload_count_skipped( $result, 'log_failed', 1 );
 	}
+
+	es_optimizer_history_add( 'autoload_switch_on', $result['changed'] );
 
 	return $result;
 }

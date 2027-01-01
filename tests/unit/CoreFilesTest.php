@@ -655,6 +655,7 @@ final class CoreFilesTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'wp-admin/keep.php', 'index.php' ), array_column( $scan['found'], 'path' ) );
 		$this->assertSame( array( 1, 1 ), array( $scan['counts']['unknown'], $scan['counts']['changed'] ) );
 		$this->assertSame( array( 'changed' => 0, 'skipped' => array( 'unlisted' => 3 ) ), es_optimizer_core_delete( array_slice( $ids, 1, 3 ) ) );
+		$this->assertSame( array( array( 'corefiles_delete', 3, array( 'wp-admin/new.php', 'new.php', 'wp-content/mu-plugins/index.php' ), '' ) ), self::history() );
 	}
 
 	/**

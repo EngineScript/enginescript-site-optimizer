@@ -15,10 +15,10 @@ $es_optimizer_test_access_doubles = array(
 	},
 	'get_super_admins'    => static fn (): mixed => $GLOBALS['es_optimizer_test']['super_admins'] ?? array( 'admin' ),
 	'get_user_by'         => static function ( string $field, string $value ): WP_User|false {
-		foreach ( array_keys( 'login' === $field ? $GLOBALS['es_optimizer_test']['users'] ?? array() : array() ) as $user_id ) {
+		foreach ( array_keys( $GLOBALS['es_optimizer_test']['users'] ?? array() ) as $user_id ) {
 			$user = get_userdata( $user_id );
 
-			if ( $value === $user->user_login ) {
+			if ( $value === ( 'login' === $field ? $user->user_login : $user->user_email ) ) {
 				return $user;
 			}
 		}

@@ -150,7 +150,7 @@ async function secondRowAndAddresses( { e, page } ) {
 	check( e, 'the second row opens the other tool', await row.filter( { hasText: 'Post Meta' } ).getAttribute( 'aria-current' ) === 'page' && await row.count() === 3 );
 	check( e, 'the tab stays the current one', await page.locator( 'a.nav-tab-active' ).innerText() === 'Database' && await page.locator( 'a.nav-tab-active' ).getAttribute( 'aria-current' ) === 'true' );
 
-	const addresses = { overview: 'Overview', frontend: 'Front End', autoload: 'Database', postmeta: 'Database', content: 'Database', images: 'Media', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', privacy: 'Security', support: 'Security', transfer: 'Export & Import', unknown: 'Overview' };
+	const addresses = { overview: 'Overview', history: 'Overview', frontend: 'Front End', autoload: 'Database', postmeta: 'Database', content: 'Database', images: 'Media', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', privacy: 'Security', support: 'Security', transfer: 'Export & Import', unknown: 'Overview' };
 	for ( const [ key, label ] of Object.entries( addresses ) ) {
 		await page.goto( `${ SETTINGS }&tab=${ key }` );
 		const active = await page.locator( 'a.nav-tab-active' ).innerText();

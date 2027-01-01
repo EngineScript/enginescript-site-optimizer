@@ -1055,6 +1055,7 @@ function es_optimizer_users_apply( string $action, mixed $ids ): array {
 		'changed' => [],
 		'skipped' => [],
 	];
+	$names  = [];
 
 	foreach ( array_chunk( es_optimizer_users_normalize_ids( $ids, $result ), ES_SITE_OPTIMIZER_USERS_CHECK_SIZE ) as $group ) {
 		// Lifting a mark needs no look-up: it is allowed whatever the user has done since.
@@ -1062,6 +1063,7 @@ function es_optimizer_users_apply( string $action, mixed $ids ): array {
 
 		foreach ( $group as $user_id ) {
 			$reason = es_optimizer_users_check( $user_id, $action, $content );
+			$name   = es_optimizer_users_name_for_history( $action, $user_id );
 
 			if ( '' === $reason && ! es_optimizer_users_apply_one( $action, $user_id ) ) {
 				$reason = 'failed';
@@ -1073,14 +1075,31 @@ function es_optimizer_users_apply( string $action, mixed $ids ): array {
 			}
 
 			$result['changed'][] = $user_id;
+			$names[]             = $name;
 		}
 	}
+
+	es_optimizer_history_add( 'users_' . $action, $names );
 
 	if ( in_array( $action, [ 'delete', 'real' ], true ) ) {
 		es_optimizer_users_forget( $result['changed'] );
 	}
 
 	return $result;
+}
+
+/**
+ * Get what the history keeps of an account: its ID, or its username when it is about to be deleted.
+ *
+ * @since 2.8.0
+ * @param string $action  'block', 'unblock', 'real', 'unreal', or 'delete'.
+ * @param int    $user_id User ID.
+ * @return string ID or username.
+ */
+function es_optimizer_users_name_for_history( string $action, int $user_id ): string {
+	$user = 'delete' === $action ? get_userdata( $user_id ) : false;
+
+	return $user instanceof WP_User ? $user->user_login : (string) $user_id;
 }
 
 /**

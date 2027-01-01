@@ -122,6 +122,7 @@ final class AutoloadKeepTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test']['option_autoload'] = array();
 		es_optimizer_autoload_run_keep();
 		$this->assertSame( array(), $GLOBALS['es_optimizer_test']['option_autoload'], 'Nothing to do: nothing is written.' );
+		$this->assertSame( array( array( 'autoload_again', 3, array( 'back_on', 'back_twice', '12345' ), '' ) ), self::history(), 'One entry, for the check that did something.' );
 		$this->assertCount( 1, $GLOBALS['es_optimizer_test']['autoload_set'] );
 	}
 
@@ -186,6 +187,7 @@ final class AutoloadKeepTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'back_on' => $this->entry( 1 ), 'still_off' => $this->entry( 0 ), 'kept' => $this->entry( 3 ), 'other' => $this->entry(), 12345 => $this->entry( 1 ) ), es_optimizer_autoload_get_log() );
 		$this->assertSame( '1', get_option( ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION ) );
 		$this->assertTrue( $GLOBALS['es_optimizer_test']['option_autoload'][ ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION ], 'Autoloaded, so that no request needs a query for it.' );
+		$this->assertSame( array( array( 'autoload_keep_off', 3, array( 'back_on', 'still_off', '12345' ), '' ), array( 'autoload_again', 2, array( 'back_on', '12345' ), '' ) ), self::history() );
 	}
 
 	/**
@@ -205,6 +207,7 @@ final class AutoloadKeepTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'first|x|on' ), $this->database->option_lines(), 'Stopping changes no setting.' );
 
 		es_optimizer_autoload_set_keep( array( 'second' ), false );
+		$this->assertSame( array( array( 'autoload_keep_stop', 1, array( 'first' ), '' ), array( 'autoload_keep_stop', 1, array( 'second' ), '' ) ), self::history() );
 		$this->assertFalse( get_option( ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION ) );
 		$this->assertFalse( wp_next_scheduled( 'es_optimizer_autoload_keep_off' ) );
 	}

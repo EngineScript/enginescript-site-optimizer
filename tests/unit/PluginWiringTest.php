@@ -98,6 +98,11 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			// Site Health runs its tests from cron too.
 			array( 'site_status_tests', 'es_optimizer_add_site_health_test', 10, 1 ),
 			array( 'site_status_autoloaded_options_action_to_perform', 'es_optimizer_add_site_health_link', 10, 1 ),
+			// Settings can be saved with WP-CLI too.
+			array( 'add_option_es_optimizer_options', 'es_optimizer_history_note_first_save', 10, 2 ),
+			array( 'update_option_es_optimizer_options', 'es_optimizer_history_note_settings', 10, 2 ),
+			array( 'add_option_es_optimizer_users_allowed', 'es_optimizer_history_note_first_save', 10, 2 ),
+			array( 'update_option_es_optimizer_users_allowed', 'es_optimizer_history_note_mail_domains', 10, 2 ),
 			// WordPress can update itself from cron.
 			array( '_core_updated_successfully', 'es_optimizer_forget_core_scan', 10, 0 ),
 		);
@@ -132,6 +137,8 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 		$this->assertSame( 999, es_optimizer_test_hook_priority( 'admin_menu', 'es_optimizer_add_menu_shortcuts' ), 'After the menus and links that other plugins add.' );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'submenu_file', 'es_optimizer_filter_submenu_file' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'load-users.php', 'es_optimizer_init_user_columns' ) );
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'wp_privacy_personal_data_exporters', 'es_optimizer_history_add_exporter' ) );
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'wp_privacy_personal_data_erasers', 'es_optimizer_history_add_eraser' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'plugin_action_links_enginescript-site-optimizer.php', 'es_optimizer_add_settings_link' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_autoload_plugin_row_notice' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_users_plugin_row_notice' ) );

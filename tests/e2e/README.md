@@ -2,8 +2,8 @@
 
 These tests drive the settings screen, the six features that change data the
 plugin does not own (Autoloaded Options, Post Meta, Used Coupons, Users, Uploads
-Scan, and WordPress Files), and the two pages that only read (Who Controls This
-Site, and Software Support). They run on a real WordPress site. The compatibility
+Scan, and WordPress Files), and the pages that only read, such as Who Controls
+This Site, Software Support, and the History. They run on a real WordPress site. The compatibility
 workflow runs the browser tests and the database checks on every push and pull
 request, one job per browser. Run them locally too before you push a change to
 any of these features.
@@ -28,6 +28,7 @@ any of these features.
 | `privacy.browser.js` | Drives the Account Privacy settings in the three browsers: what a visitor can find out with each setting off and on, in the REST API, author addresses, the sitemap, embeds, comments, XML-RPC, and the login and lost-password forms of WordPress and WooCommerce, each with a name that exists and one that does not; that real logins, the block editor, and application passwords go on working; and that everything answers as before when the settings are off again |
 | `support.browser.js` | Drives the Software Support page in the three browsers: the versions against the ones the server really has, the check of the plugins with sample plugins whose folders have the names of closed, abandoned, and unknown ones (it asks the real WordPress.org), the checks of Site Health and WooCommerce (with the number of tests on the Site Health screen), the links, what the plugin adds to Site Health, and that the page asks no other server |
 | `overview.browser.js` | Drives the Overview in the three browsers: that it opens first, which tools it names as not checked, that opening it stores nothing, that each link opens its tool, and what it says after the scans of the uploads folder, the users, and the post meta have run on their own pages |
+| `history.browser.js` | Drives the History page in the three browsers: that it is empty at first and that opening it stores nothing, the entries for settings, a deleted file, and a blocked account after they were changed on their own pages, for WP-CLI, and for the hourly check (through a real WP-Cron request), that nothing of what was deleted is kept, WordPress's own screens that export and erase personal data, and a history with many entries and long names |
 | `transfer.browser.js` | Drives the Export & Import tab in the three browsers: the download and what is in it, the list of changes before anything is saved, saving, a file with unknown and unusable settings, files that are refused, requests without the nonce, and the two WP-CLI commands |
 | `usercolumns.browser.js` | Drives the two columns on WordPress's list of users in the three browsers: the settings, the dates in the format and timezone of the site, sorting both ways with accounts that share a date or a number, the numbers of orders and their links with HPOS and with orders in the posts table (also unfinished checkouts, refunds, and orders in the Trash, which do not count), Screen Options, a phone, who sees the orders, and the list without WooCommerce |
 | `coupons.browser.js` | Drives the Used Coupons page in the three browsers: the list of used-up and expired coupons and its filters (including expiry and last order, with dated orders), selected and full removal with its batches and Stop, and the tab's absence without WooCommerce. Run it last: it switches WooCommerce off and on again |
