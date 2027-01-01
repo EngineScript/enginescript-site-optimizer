@@ -826,6 +826,18 @@ function es_optimizer_coupons_process_batch(): ?array {
  * @return array{mode: string, filter: array{one_time: bool, search: string, prefix: string, author: int, expired: int, last_used: int, never_used: bool}, ceiling: int, user: int, total: int, done: int, skipped: int, state: string, started: int, updated: int, failures: int}|null The job as stored, or null when it is no longer the current one.
  */
 function es_optimizer_coupons_store_progress( array $job ): ?array {
+	// One entry for the whole job, whose number grows with each batch.
+	es_optimizer_history_add(
+		'coupons_' . $job['mode'],
+		[],
+		[
+			'count' => $job['done'],
+			'user'  => $job['user'],
+			'way'   => 'background',
+			'job'   => $job['started'],
+		]
+	);
+
 	$current = es_optimizer_coupons_reread_job();
 
 	if ( null === $current || $current['started'] !== $job['started'] ) {

@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 1.6.0
  */
 function es_optimizer_init_plugin(): void {
+	es_optimizer_history_init();
 	es_optimizer_meta_init();
 	es_optimizer_autoload_init_keep();
 	es_optimizer_coupons_init();
@@ -59,6 +60,8 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/menu-shortcuts.php';
 	require_once __DIR__ . '/user-columns.php';
 	require_once __DIR__ . '/overview.php';
+	require_once __DIR__ . '/history-page.php';
+	require_once __DIR__ . '/history-privacy.php';
 	require_once __DIR__ . '/transfer.php';
 	require_once __DIR__ . '/transfer-page.php';
 	require_once __DIR__ . '/admin.php';
@@ -83,6 +86,8 @@ function es_optimizer_init_admin(): void {
 	add_action( 'admin_menu', 'es_optimizer_add_menu_shortcuts', 999 );
 	add_filter( 'submenu_file', 'es_optimizer_filter_submenu_file' );
 	add_action( 'load-users.php', 'es_optimizer_init_user_columns' );
+	add_filter( 'wp_privacy_personal_data_exporters', 'es_optimizer_history_add_exporter' );
+	add_filter( 'wp_privacy_personal_data_erasers', 'es_optimizer_history_add_eraser' );
 }
 
 /**

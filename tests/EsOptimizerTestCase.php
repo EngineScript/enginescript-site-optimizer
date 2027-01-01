@@ -41,6 +41,7 @@ abstract class EsOptimizerTestCase extends TestCase {
 		es_optimizer_test_reset();
 		delete_option( 'es_optimizer_options' );
 		delete_option( 'es_optimizer_autoload_changes' );
+		delete_option( 'es_optimizer_history' );
 		$GLOBALS['wp_settings_errors'] = array();
 		unset( $GLOBALS['es_optimizer_field_descriptions'], $GLOBALS['menu'], $GLOBALS['submenu'], $GLOBALS['pagenow'] );
 		$_GET = array();
@@ -54,6 +55,15 @@ abstract class EsOptimizerTestCase extends TestCase {
 	 */
 	protected function store_options( array $values ): void {
 		update_option( 'es_optimizer_options', array_merge( es_optimizer_get_default_options(), $values ) );
+	}
+
+	/**
+	 * Read what the history has noted, the oldest first.
+	 *
+	 * @return array<int, array{0: string, 1: int, 2: array<int, string>, 3: string}> Action, number of items, names, and post type.
+	 */
+	protected static function history(): array {
+		return array_map( static fn ( array $entry ): array => array( $entry['action'], $entry['count'], $entry['names'], $entry['scope'] ), es_optimizer_history_get() );
 	}
 
 	/**

@@ -142,9 +142,35 @@ function es_optimizer_coupons_read_selection(): array {
  * @return string Address that shows the result.
  */
 function es_optimizer_coupons_remove_selected( array $submission, int $user_id ): string {
-	$force = 'delete_confirmed' === $submission['action'];
+	$force  = 'delete_confirmed' === $submission['action'];
+	$action = $force ? 'delete' : 'trash';
+	$codes  = es_optimizer_coupons_read_codes( $submission['ids'] );
+	$result = es_optimizer_coupons_remove( $submission['ids'], $force, $user_id );
 
-	return es_optimizer_coupons_result_url( $force ? 'delete' : 'trash', $submission['filter'], es_optimizer_coupons_remove( $submission['ids'], $force, $user_id ) );
+	es_optimizer_history_add( 'coupons_' . $action, array_intersect_key( $codes, array_flip( $result['changed'] ) ) );
+
+	return es_optimizer_coupons_result_url( $action, $submission['filter'], $result );
+}
+
+/**
+ * Read the codes of coupons, for the history, while they still exist.
+ *
+ * @since 2.8.0
+ * @param mixed $ids Coupon IDs as submitted.
+ * @return array<int, string> Codes by coupon ID.
+ */
+function es_optimizer_coupons_read_codes( mixed $ids ): array {
+	$result = [
+		'changed' => [],
+		'skipped' => [],
+	];
+	$codes  = [];
+
+	foreach ( es_optimizer_coupons_normalize_ids( $ids, $result ) as $coupon_id ) {
+		$codes[ $coupon_id ] = get_post( $coupon_id )->post_title ?? '';
+	}
+
+	return $codes;
 }
 
 /**

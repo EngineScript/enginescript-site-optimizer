@@ -188,6 +188,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertSame( 'yes', $log['legacy_yes']['previous'] );
 		$this->assertGreaterThan( 0, $log['big_plugin_cache']['time'] );
 		$this->assertFalse( $GLOBALS['es_optimizer_test']['option_autoload'][ ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION ], 'The log itself is never autoloaded.' );
+		$this->assertSame( array( array( 'autoload_switch_off', 2, array( 'big_plugin_cache', 'legacy_yes' ), '' ) ), self::history() );
 	}
 
 	/**
@@ -240,7 +241,8 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'cache_a' ), $result['changed'] );
 		$this->assertSame( array( 'not_logged' => 1 ), $result['skipped'] );
 		$this->assertSame( array( "UPDATE wp_options SET autoload = auto WHERE option_name = cache_a AND autoload = 'off'" ), $database->queries );
-		$this->assertSame( array( 'options:cache_a', 'options:alloptions' ), $GLOBALS['es_optimizer_test']['cache_deleted'] );
+		$this->assertSame( array( 'options:cache_a', 'options:alloptions', 'options:es_optimizer_history' ), $GLOBALS['es_optimizer_test']['cache_deleted'] );
+		$this->assertSame( array( array( 'autoload_switch_on', 1, array( 'cache_a' ), '' ) ), self::history() );
 		$this->assertSame( array(), es_optimizer_autoload_get_log() );
 		$this->assertFalse( get_option( ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION ), 'An empty log is deleted.' );
 	}
@@ -260,6 +262,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->database( array(), false );
 		$this->store_log( array( 'stuck' => array( 'previous' => 'on', 'time' => 1 ) ) );
 		$this->assertSame( array( 'changed' => array(), 'skipped' => array( 'failed' => 1 ) ), es_optimizer_autoload_switch_on( array( 'stuck' ) ) );
+		$this->assertSame( array(), self::history(), 'Nothing was done.' );
 		$this->assertArrayHasKey( 'stuck', es_optimizer_autoload_get_log() );
 	}
 

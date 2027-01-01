@@ -18,6 +18,7 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 ## Features
 
 - **Overview:** The first tab shows the last result of every tool that looks for problems: what needs attention, what has not been checked, and where nothing was found, each with a link to its tool; it starts no scan and changes nothing
+- **History:** The second page of the Overview tab lists what was done with this plugin: what was deleted, blocked, or switched, and which settings changed, with the time and who did it, on a page, with WP-CLI, or by a scheduled check; it has names and numbers, never the deleted contents, keeps the newest 500 entries for a year at most, and is part of what WordPress's tools for personal data export and erase
 - **Header Cleanup:** Remove generator output from the page head and feeds, RSD links from the page head, shortlinks and the REST API link from the page head and the HTTP response header, and oEmbed discovery and feed links from the page head
 - **Script Optimization:** Disable WordPress emojis, remove jQuery Migrate, and limit the Heartbeat (off on the front end, every 120 seconds on admin screens outside the editors)
 - **Style Optimization:** Remove inline styles from recent comments widget and disable classic theme styles
@@ -57,7 +58,7 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 2. Enable the optimization features you want to use, on the Front End tab, the Admin & Services tab, and the Account Privacy page of the Security tab
 3. Configure resource hint domains if needed, on the Front End tab
 4. Save your changes; each of these pages is saved on its own
-5. Open the other tabs for the tools: Database, WooCommerce, Users, and Security. The Overview, the first tab, shows what they found
+5. Open the other tabs for the tools: Database, WooCommerce, Users, and Security. The Overview, the first tab, shows what they found, and its second page, the History, what was done with them
 6. To use the same settings on another site, download them on the Export & Import tab and bring the file in there
 
 All feature toggles start disabled. On multisite, configure each site's settings

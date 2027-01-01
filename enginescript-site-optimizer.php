@@ -30,6 +30,7 @@ if ( ! defined( 'ES_SITE_OPTIMIZER_FILE' ) ) {
 }
 
 require_once __DIR__ . '/includes/options.php';
+require_once __DIR__ . '/includes/history.php';
 require_once __DIR__ . '/includes/autoload.php';
 require_once __DIR__ . '/includes/autoload-insight.php';
 require_once __DIR__ . '/includes/autoload-keep.php';

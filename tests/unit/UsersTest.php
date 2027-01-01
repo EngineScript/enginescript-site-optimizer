@@ -477,6 +477,7 @@ final class UsersTest extends EsOptimizerTestCase {
 
 		$this->assertSame( array( 7 ), es_optimizer_users_apply( 'unblock', array( 7 ) )['changed'] );
 		$this->assertFalse( es_optimizer_users_is_blocked( 7 ) );
+		$this->assertSame( array( array( 'users_block', 1, array( '7' ), '' ), array( 'users_unblock', 1, array( '7' ), '' ) ), self::history() );
 	}
 
 	public function test_every_change_is_checked_again_first(): void {
@@ -555,6 +556,7 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 7 ), $result['changed'] );
 		$this->assertSame( array( 'not_blocked' => 1 ), $result['skipped'] );
 		$this->assertSame( array( 7 ), $GLOBALS['es_optimizer_test']['deleted_users'] );
+		$this->assertSame( array( array( 'users_delete', 1, array( 'bot' ), '' ) ), self::history(), 'The name of an account that is gone says more than its ID.' );
 		$this->assertSame( array( 8 ), array_keys( es_optimizer_users_get_scan()['users'] ?? array() ) );
 	}
 
@@ -565,6 +567,7 @@ final class UsersTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test']['refuse_user_delete']                                 = array( 7 );
 
 		$this->assertSame( array( 'failed' => 1 ), es_optimizer_users_apply( 'delete', array( 7 ) )['skipped'] );
+		$this->assertSame( array(), self::history() );
 	}
 
 	public function test_marking_as_real_leaves_the_scan_and_can_be_undone(): void {
@@ -580,6 +583,7 @@ final class UsersTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 8 ), es_optimizer_users_marked( ES_SITE_OPTIMIZER_USERS_REAL_META ) );
 
 		$this->assertSame( array( 8 ), es_optimizer_users_apply( 'unreal', array( 8 ) )['changed'] );
+		$this->assertSame( array( array( 'users_real', 1, array( '8' ), '' ), array( 'users_unreal', 1, array( '8' ), '' ) ), self::history() );
 		$this->assertSame( array(), es_optimizer_users_marked( ES_SITE_OPTIMIZER_USERS_REAL_META ) );
 	}
 

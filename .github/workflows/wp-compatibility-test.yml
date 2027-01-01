@@ -1432,6 +1432,7 @@ jobs:
           node tests/e2e/privacy.browser.js "$BROWSER" || status=$?
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
           node tests/e2e/overview.browser.js "$BROWSER" || status=$?
+          node tests/e2e/history.browser.js "$BROWSER" || status=$?
           node tests/e2e/transfer.browser.js "$BROWSER" || status=$?
           node tests/e2e/usercolumns.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
@@ -1451,6 +1452,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/privacy-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/overview-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/history-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/transfer-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/usercolumns-browser-results.txt"
           [[ $status == 0 ]]
@@ -4172,6 +4174,59 @@ jobs:
                   es_optimizer_uninstall_options();
                   wp_cache_flush();
                   $this->assertFalse(get_option('es_optimizer_images_scan'));
+              }
+
+              /**
+               * The history has an entry for what WordPress's own functions did: settings that are saved, options that are switched, and keys that are blocked. Each site of a network has its own, WordPress's tools export and erase a person's part, and uninstall removes it.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_history(): void {
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  $said = static fn (): array => array_map(static fn (array $entry): string => $entry['action'] . ':' . implode(',', $entry['names']) . ':' . $entry['scope'], es_optimizer_history_get());
+                  $user = self::factory()->user->create(array('role' => 'administrator', 'user_login' => 'es_t_history', 'user_email' => 'es-t-history@site.example'));
+                  wp_set_current_user($user);
+                  delete_option('es_optimizer_options');
+                  delete_option('es_optimizer_history');
+
+                  $defaults = es_optimizer_get_default_options();
+                  update_option('es_optimizer_options', array('hide_usernames' => 1) + $defaults);
+                  update_option('es_optimizer_options', array('hide_usernames' => 1) + $defaults);
+                  update_option('es_optimizer_options', array('remove_rsd_link' => 1) + $defaults);
+                  add_option('es_t_history_option', 'a value that is not kept', '', true);
+                  es_optimizer_autoload_switch_off(array('es_t_history_option', 'siteurl'));
+                  es_optimizer_autoload_switch_on(array('es_t_history_option'));
+                  es_optimizer_meta_block('post', array('es_t_history_key'));
+                  es_optimizer_meta_unblock('post', array('es_t_history_key'));
+
+                  wp_cache_flush();
+                  $this->assertSame(array('settings_on:hide_usernames:', 'settings_on:remove_rsd_link:', 'settings_off:hide_usernames:', 'autoload_switch_off:es_t_history_option:', 'autoload_switch_on:es_t_history_option:', 'postmeta_block:es_t_history_key:post', 'postmeta_unblock:es_t_history_key:post'), $said());
+                  $this->assertSame(array($user), array_values(array_unique(array_column(es_optimizer_history_get(), 'user'))));
+                  $this->assertArrayNotHasKey('es_optimizer_history', wp_load_alloptions(), 'It does not load on every page.');
+                  $this->assertStringNotContainsString('not kept', maybe_serialize(get_option('es_optimizer_history')));
+
+                  // Bytes that are not valid text would make the database refuse the whole history.
+                  es_optimizer_history_add('uploads_delete', array("es-t-\xC3\x28-\xF0\x9F\x98\x80.php"));
+                  wp_cache_flush();
+                  $this->assertSame("uploads_delete:es-t-\u{FFFD}(-\u{1F600}.php:", $said()[7] ?? '');
+
+                  $export = es_optimizer_history_export_person('es-t-history@site.example');
+                  $this->assertCount(8, $export['data']);
+                  $this->assertSame(8, es_optimizer_history_erase_person('es-t-history@site.example')['items_removed']);
+                  wp_cache_flush();
+                  $this->assertSame(array(8, array(0)), array(count($said()), array_values(array_unique(array_column(es_optimizer_history_get(), 'user')))));
+                  $this->assertSame(array(), es_optimizer_history_export_person('es-t-history@site.example')['data']);
+
+                  if (is_multisite()) {
+                      switch_to_blog(self::factory()->blog->create());
+                      $this->assertSame(array(), es_optimizer_history_get());
+                      restore_current_blog();
+                  }
+                  delete_option('es_t_history_option');
+                  es_optimizer_uninstall_options();
+                  wp_cache_flush();
+                  $this->assertFalse(get_option('es_optimizer_history'));
               }
 
               /**

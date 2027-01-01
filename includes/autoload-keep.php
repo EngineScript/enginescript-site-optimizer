@@ -106,8 +106,10 @@ function es_optimizer_autoload_switch_off_again( array $names ): array {
 	}
 
 	es_optimizer_autoload_save_log( $log );
+	$switched = array_map( strval( ... ), $switched );
+	es_optimizer_history_add( 'autoload_again', $switched );
 
-	return array_map( strval( ... ), $switched );
+	return $switched;
 }
 
 /**
@@ -156,6 +158,8 @@ function es_optimizer_autoload_set_keep( mixed $names, bool $keep ): array {
 		es_optimizer_autoload_count_skipped( $result, 'log_failed', 1 );
 		$result['changed'] = [];
 	}
+
+	es_optimizer_history_add( $keep ? 'autoload_keep_off' : 'autoload_keep_stop', $result['changed'] );
 
 	return $result + [ 'again' => $keep ? es_optimizer_autoload_switch_off_again( $result['changed'] ) : [] ];
 }

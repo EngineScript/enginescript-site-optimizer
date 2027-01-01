@@ -421,6 +421,7 @@ function es_optimizer_exposed_get_deletable(): array {
 function es_optimizer_exposed_delete( mixed $ids ): array {
 	$scan   = es_optimizer_exposed_get_scan() ?? es_optimizer_uploads_new_scan();
 	$result = es_optimizer_uploads_delete_picked(
+		'exposed_delete',
 		$scan,
 		es_optimizer_uploads_pick( $ids, es_optimizer_exposed_get_deletable() ),
 		static function ( array $file ): string {

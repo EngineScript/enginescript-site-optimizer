@@ -419,7 +419,7 @@ function es_optimizer_uploads_pick( mixed $ids, array $found ): array {
 function es_optimizer_uploads_delete( mixed $ids ): array {
 	$base   = es_optimizer_uploads_folder()['path'];
 	$scan   = es_optimizer_uploads_get_scan() ?? es_optimizer_uploads_new_scan();
-	$result = es_optimizer_uploads_delete_picked( $scan, es_optimizer_uploads_pick( $ids, $scan['found'] ), static fn ( array $file ): string => es_optimizer_uploads_delete_file( $base, $file ) );
+	$result = es_optimizer_uploads_delete_picked( 'uploads_delete', $scan, es_optimizer_uploads_pick( $ids, $scan['found'] ), static fn ( array $file ): string => es_optimizer_uploads_delete_file( $base, $file ) );
 
 	if ( $result['changed'] > 0 ) {
 		es_optimizer_uploads_save_scan( $scan );
@@ -429,18 +429,19 @@ function es_optimizer_uploads_delete( mixed $ids ): array {
 }
 
 /**
- * Delete the picked files of a scan, and take them off its list.
+ * Delete the picked files of a scan, take them off its list, and note them in the history.
  *
  * @since 2.8.0
+ * @param string                                                                                                                                                                                                                                                                                              $action What the history calls it.
  * @param array{time: int, seconds: float, files: int, folders: int, links: int, unread: int, pending: array<int, array{0: string, 1: string}>, counts: array<string, int>, found: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>} $scan   Scan; it is changed.
  * @param array{files: array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}>, unknown: int}                                                                                                                                               $picked Files by ID, and how many entries were not listed.
  * @param Closure                                                                                                                                                                                                                                                                                             $delete Deletes one file, and returns an empty string or why it was skipped.
  * @phpstan-param Closure(array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}): string $delete
  * @return array{changed: int, skipped: array<string, int>} Number of files deleted, and how many were skipped for each reason: 'unlisted', 'changed_since', or 'failed'.
  */
-function es_optimizer_uploads_delete_picked( array &$scan, array $picked, Closure $delete ): array {
+function es_optimizer_uploads_delete_picked( string $action, array &$scan, array $picked, Closure $delete ): array {
 	$reasons = array_fill( 0, $picked['unknown'], 'unlisted' );
-	$changed = 0;
+	$deleted = [];
 
 	foreach ( $picked['files'] as $id => $file ) {
 		$reason = $delete( $file );
@@ -450,13 +451,15 @@ function es_optimizer_uploads_delete_picked( array &$scan, array $picked, Closur
 			continue;
 		}
 
-		++$changed;
+		$deleted[]                        = $file['path'];
 		$scan['counts'][ $file['group'] ] = max( 0, ( $scan['counts'][ $file['group'] ] ?? 0 ) - 1 );
 		unset( $scan['found'][ $id ] );
 	}
 
+	es_optimizer_history_add( $action, $deleted );
+
 	return [
-		'changed' => $changed,
+		'changed' => count( $deleted ),
 		'skipped' => array_count_values( $reasons ),
 	];
 }

@@ -804,6 +804,9 @@ function es_optimizer_get_column_widths(): array {
 		'powers'     => 20,
 		'role'       => 15,
 		'passwords'  => 28,
+		// History; "time" is in Autoloaded Options too.
+		'items'      => 35,
+		'who'        => 17,
 		// Export & Import.
 		'value_now'  => 32,
 		'value_new'  => 32,
@@ -835,7 +838,7 @@ function es_optimizer_add_page_styles(): void {
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) summary { cursor: pointer; }",
 				// Names, codes, and the contents of files can have long parts without a space.
-				"{$page}:is(.column-file, .column-used, .column-place, .column-image, .column-attached, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }",
+				"{$page}:is(.column-file, .column-used, .column-place, .column-image, .column-attached, .column-done, .column-items, .column-who, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }",
 				"{$page}.column-image img { float: inline-start; width: 60px; height: auto; margin-inline-end: 10px; }",
 				// On a narrow screen WordPress makes each row a flex box, whose first cell would stay as wide as its longest word.
 				"{$page}td.column-primary { min-width: 0; }",
@@ -991,6 +994,12 @@ function es_optimizer_get_settings_pages(): array {
 			'label'  => __( 'Overview', 'enginescript-site-optimizer' ),
 			'url'    => $address,
 			'render' => es_optimizer_overview_render_tab( ... ),
+		],
+		'history'  => [
+			'tab'    => 'overview',
+			'label'  => __( 'History', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_history_page_url(),
+			'render' => es_optimizer_history_render_tab( ... ),
 		],
 		'frontend' => [
 			'tab'    => 'frontend',

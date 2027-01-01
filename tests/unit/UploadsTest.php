@@ -672,6 +672,7 @@ final class UploadsTest extends EsOptimizerTestCase {
 		$this->assertSame( 1, $scan['counts']['server'] );
 		$this->assertSame( array( 'changed' => 0, 'skipped' => array( 'unlisted' => 1 ) ), es_optimizer_uploads_delete( array( es_optimizer_uploads_id( 'a.php' ) ) ) );
 		$this->assertSame( array( 'changed' => 0, 'skipped' => array() ), es_optimizer_uploads_delete( 'all' ) );
+		$this->assertSame( array( array( 'uploads_delete', 2, array( 'a.php', 'b/c.php' ), '' ) ), self::history() );
 	}
 
 	/**

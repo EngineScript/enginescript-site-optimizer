@@ -366,7 +366,8 @@ final class PostmetaLeftoversTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'changed' => array( 'old_key', 'gone_key' ), 'skipped' => array(), 'values' => 4 ), es_optimizer_meta_delete_leftovers( 'product', array( 'old_key', 'gone_key' ) ) );
 		$left = array( "{$second}|OLD_KEY|other case", "{$article}|old_key|other type", "{$product}|kept|not selected" );
 		$this->assertSame( $left, $this->database->meta_lines() );
-		$this->assertSame( array( "post_meta:{$product}", "post_meta:{$second}", "post_meta:{$second}" ), $GLOBALS['es_optimizer_test']['cache_deleted'] );
+		$this->assertSame( array( "post_meta:{$product}", "post_meta:{$second}", "post_meta:{$second}", 'options:es_optimizer_history' ), $GLOBALS['es_optimizer_test']['cache_deleted'] );
+		$this->assertSame( array( array( 'postmeta_delete', 2, array( 'old_key', 'gone_key' ), 'product' ) ), self::history() );
 		$this->assertSame( 2, $GLOBALS['es_optimizer_test']['posts_changed'] );
 
 		$this->database->import( $file );

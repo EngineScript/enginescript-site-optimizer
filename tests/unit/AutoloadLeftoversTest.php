@@ -278,6 +278,7 @@ final class AutoloadLeftoversTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'gone_option', 'logged_option', '12345' ), $result['changed'] );
 		$this->assertSame( array(), $result['skipped'] );
 		$this->assertSame( array( 'logged_option' => $logged ), $result['log'] );
+		$this->assertSame( array( array( 'autoload_delete', 3, array( 'gone_option', 'logged_option', '12345' ), '' ) ), self::history() );
 		$this->assertSame( array( 'option_name' => 'logged_option', 'option_value' => 'two', 'autoload' => 'off' ), $result['rows'][1] );
 		$this->assertSame( array( 'kept_option|four|on' ), $this->database->option_lines() );
 		$this->assertSame( array( 'other_option' => $other ), es_optimizer_autoload_get_log() );
@@ -337,7 +338,9 @@ final class AutoloadLeftoversTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'page' => 'es-optimizer-settings', 'tab' => 'autoload', 'view' => 'leftover', 'es_action' => 'delete', 'es_changed' => '3', 'es_check' => 'failed', 'es_undone' => '3' ), $args );
 		$this->assertSame( $before, $this->database->option_lines() );
 		$this->assertSame( $log, es_optimizer_autoload_get_log() );
-		$this->assertSame( array( 'options:gone_option', 'options:logged_option', 'options:second_logged', 'options:alloptions', 'options:notoptions' ), array_slice( $GLOBALS['es_optimizer_test']['cache_deleted'], -5 ) );
+		$this->assertSame( array( 'options:gone_option', 'options:logged_option', 'options:second_logged', 'options:alloptions', 'options:notoptions', 'options:es_optimizer_history' ), array_slice( $GLOBALS['es_optimizer_test']['cache_deleted'], -6 ) );
+		$names = array( 'gone_option', 'logged_option', 'second_logged' );
+		$this->assertSame( array( array( 'autoload_delete', 3, $names, '' ), array( 'autoload_undelete', 3, $names, '' ) ), self::history() );
 
 		$_GET = $args;
 		$this->assertSame(
@@ -361,6 +364,7 @@ final class AutoloadLeftoversTest extends EsOptimizerTestCase {
 
 		unset( $GLOBALS['wpdb'] );
 		$this->assertSame( 0, es_optimizer_autoload_undelete( array( $row( 'other_option' ) ), array() ) );
+		$this->assertSame( array( array( 'autoload_undelete', 1, array( 'gone_option' ), '' ) ), self::history(), 'Only what is back.' );
 	}
 
 	/**

@@ -734,6 +734,7 @@ final class CouponsTest extends EsOptimizerTestCase {
 		$this->assertSame( 50, $job['ceiling'], 'Coupons 150 to 51 were taken, so the next batch starts at 50.' );
 		$this->assertSame( 'running', $job['state'] );
 		$this->assertSame( 'publish', $GLOBALS['es_optimizer_test']['coupons'][160]['status'] ?? 'publish', 'A coupon that was not in the list is never touched.' );
+		$this->assertSame( array( array( 'coupons_trash', 98, array(), '' ) ), self::history() );
 		$this->assertSame( 'publish', $GLOBALS['es_optimizer_test']['coupons'][120]['status'] ?? 'publish' );
 		$this->assertSame( 'publish', $GLOBALS['es_optimizer_test']['coupons'][140]['status'] ?? 'publish' );
 		$this->assertArrayNotHasKey( ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION, $GLOBALS['es_optimizer_test_options'], 'The lock is released.' );
@@ -742,6 +743,9 @@ final class CouponsTest extends EsOptimizerTestCase {
 
 		$this->assertNotNull( $job );
 		$this->assertSame( 148, $job['done'] );
+		$this->assertSame( array( array( 'coupons_trash', 148, array(), '' ) ), self::history(), 'One entry for the whole removal.' );
+		$entry = es_optimizer_history_get()[0];
+		$this->assertSame( array( $job['user'], 'background', $job['started'] ), array( $entry['user'], $entry['way'], $entry['job'] ), 'Whoever has started it.' );
 		$this->assertSame( 'finished', $job['state'], 'The last batch reached the end of the list.' );
 		$this->assertSame( $job['total'], $job['done'] + $job['skipped'], 'Every coupon of the list is accounted for.' );
 		$this->assertArrayNotHasKey( ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION, $GLOBALS['es_optimizer_test_options'], 'A finished job keeps no list.' );

@@ -28,6 +28,7 @@ Key features:
 * Disable Jetpack promotional messages and Blaze promotions
 * Disable post via email
 * Overview: see in one place what the tools found, and which ones have not looked yet
+* History: see what was deleted, blocked, or changed with this plugin, when, and who did it
 * Every setting explains what it does, its effect on your site, and its performance gain or cost
 * Menu Shortcuts: add links to the admin menu for screens that have none, such as all patterns, templates, plugin upload, the Site Health information, and the WooCommerce logs
 * Users List: add columns to Users > All Users that show and sort by the registration date and the number of WooCommerce orders
@@ -50,7 +51,7 @@ Key features:
 
 1. Upload the plugin files to the `/wp-content/plugins/enginescript-site-optimizer` directory.
 2. Activate the plugin through the 'Plugins' screen in WordPress.
-3. Configure the plugin under Settings > Site Optimizer. The Overview shows what the tools have found. The Front End tab, the Admin & Services tab, and the Account Privacy page on the Security tab have the settings, and each is saved on its own; the other pages have the tools.
+3. Configure the plugin under Settings > Site Optimizer. The Overview shows what the tools have found, and its second page, the History, what was done with them. The Front End tab, the Admin & Services tab, and the Account Privacy page on the Security tab have the settings, and each is saved on its own; the other pages have the tools.
 
 == Frequently Asked Questions ==
 
@@ -237,9 +238,10 @@ No. The option removes WordPress's generator output from the page head and from 
 == Changelog ==
 
 = Unreleased =
-* The settings page has new tabs, grouped by what they are about: Overview, Front End, Admin & Services, Database (Autoloaded Options, Post Meta, and Shortcodes & Blocks), Media (Large Images), WooCommerce (Used Coupons), Users, Security, and Export & Import. Bookmarks to the tools still work.
+* The settings page has new tabs, grouped by what they are about: Overview (also with the History), Front End, Admin & Services, Database (Autoloaded Options, Post Meta, and Shortcodes & Blocks), Media (Large Images), WooCommerce (Used Coupons), Users, Security, and Export & Import. Bookmarks to the tools still work.
 * The settings are on two tabs, Front End and Admin & Services, and on the Account Privacy page of the Security tab. Saving one of these pages does not change the settings on the others.
 * Overview: the settings page has a new first tab that shows the last result of every tool that looks for problems: what needs attention, what has not been checked, and where nothing was found. Each entry links to its tool. It starts no scan and changes nothing. The settings that used to open first are now on the Front End tab.
+* History: a second page on the Overview tab lists what was done with this plugin: what was deleted, blocked, or switched, which settings changed, when, and who did it, on a page, with WP-CLI, or by a scheduled check. It has names and numbers, never the deleted contents, so nothing can be restored from it. The newest 500 entries are kept, for a year at most, on the site itself; they are not loaded on other pages, and uninstalling the plugin deletes them. WordPress's tools that export and erase personal data include them.
 * Export and import: a new tab downloads the settings as a readable file, which you can bring in on another site. The page lists what would change and saves only after you confirm; settings that are not in the file stay as they are. The WP-CLI commands `wp site-optimizer settings export` and `wp site-optimizer settings import` do the same.
 * Software support: the Security tab shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates ship with the plugin and come from endoflife.date. A button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page. Site Health gets a test that warns when the support of your server software has ended, and its warning about autoloaded options links to the Autoloaded Options page.
 * Closed and abandoned plugins: the Software Support page asks WordPress.org about your plugins when you click a button. It lists the plugins that were closed there, for example for a security problem, with the date and the reason, and the ones that had no update for two years. WordPress tells you about neither. Plugins that are not on WordPress.org, such as paid ones, are named as not checked. The check sends the folder names of your plugins, not the address of your site. Site Health shows the last result. On a network the check is for network administrators.

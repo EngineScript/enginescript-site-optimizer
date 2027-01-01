@@ -179,6 +179,7 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 	public function test_trashing_the_selection_redirects_with_the_counts_and_the_filter(): void {
 		$GLOBALS['es_optimizer_test']['coupons'] = array(
 			5 => array(
+				'code'  => 'code-5',
 				'limit' => 1,
 				'count' => 1,
 			),
@@ -209,6 +210,7 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( 'gift', $args['es_search'] );
 		$this->assertSame( '6', $args['es_last_used'] );
 		$this->assertArrayNotHasKey( 'es_expired', $args, 'An unset filter adds nothing to the address.' );
+		$this->assertSame( array( array( 'coupons_trash', 1, array( 'code-5' ), '' ) ), self::history(), 'Not the one that can still be used.' );
 		$this->assertSame( 'trash', $GLOBALS['es_optimizer_test']['coupons'][5]['status'] );
 	}
 
@@ -388,6 +390,12 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 	public function test_deleting_the_selection_deletes_permanently_for_the_current_user(): void {
 		$GLOBALS['es_optimizer_test']['coupons'] = array(
 			8 => array(
+				'code'  => 'code-8',
+				'limit' => 1,
+				'count' => 1,
+			),
+			9 => array(
+				'code'  => 'code-9',
 				'limit' => 1,
 				'count' => 1,
 			),
@@ -396,14 +404,15 @@ final class CouponsPageTest extends EsOptimizerTestCase {
 		$this->post(
 			array(
 				'es_optimizer_coupons_action' => 'delete_confirmed',
-				'coupon_ids'                  => array( '8' ),
+				'coupon_ids'                  => array( '8', '9' ),
 			)
 		);
 
 		$args = $this->query_of( (string) es_optimizer_coupons_process_request() );
 
 		$this->assertSame( 'delete', $args['es_action'] );
-		$this->assertSame( array( array( 8, true ) ), $GLOBALS['es_optimizer_test']['coupon_deletes'] );
+		$this->assertSame( array( array( 8, true ), array( 9, true ) ), $GLOBALS['es_optimizer_test']['coupon_deletes'] );
+		$this->assertSame( array( array( 'coupons_delete', 2, array( 'code-8', 'code-9' ), '' ) ), self::history(), 'The codes are read before the coupons are gone.' );
 		$this->assertContains( array( 3, 'delete_post', 8 ), $GLOBALS['es_optimizer_test']['user_can'] );
 	}
 

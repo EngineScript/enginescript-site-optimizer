@@ -294,6 +294,8 @@ function es_optimizer_meta_delete_leftovers( string $post_type, mixed $keys, flo
 		$values             += $deleted;
 	}
 
+	es_optimizer_history_add( 'postmeta_delete', $result['changed'], [ 'scope' => $post_type ] );
+
 	return $result + [ 'values' => $values ];
 }
 
