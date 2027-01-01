@@ -396,6 +396,31 @@ function es_optimizer_overview_find_content(): array {
 }
 
 /**
+ * Get what the check for large images found.
+ *
+ * @since 2.8.0
+ * @return array<int, array{state: string, text: string, time: int}> Findings.
+ */
+function es_optimizer_overview_find_images(): array {
+	$scan = es_optimizer_images_get_scan();
+
+	if ( null === $scan ) {
+		return [ es_optimizer_overview_finding( 'unchecked', __( 'The Media Library has not been checked for large images yet.', 'enginescript-site-optimizer' ) ) ];
+	}
+
+	if ( ! $scan['is_done'] ) {
+		return [ es_optimizer_overview_finding( 'unchecked', __( 'The check for large images is not finished.', 'enginescript-site-optimizer' ), $scan['time'] ) ];
+	}
+
+	if ( 0 === $scan['count'] ) {
+		return [ es_optimizer_overview_finding( 'good', __( 'No image is much larger than it should be.', 'enginescript-site-optimizer' ), $scan['time'] ) ];
+	}
+
+	/* translators: 1: Number of images, 2: Size such as "4.2 MB". */
+	return [ es_optimizer_overview_finding( 'recommended', sprintf( _n( '%1$s image is much larger than it should be. A smaller version could save about %2$s.', '%1$s images are much larger than they should be. Smaller versions could save about %2$s in all.', $scan['count'], 'enginescript-site-optimizer' ), number_format_i18n( $scan['count'] ), es_optimizer_autoload_format_bytes( $scan['saving'] ) ), $scan['time'] ) ];
+}
+
+/**
  * Ask the tools that this person has on this site, the ones about security first.
  *
  * @since 2.8.0
@@ -412,6 +437,7 @@ function es_optimizer_overview_get_findings( array $pages ): array {
 		'autoload'  => [ es_optimizer_overview_find_autoload( ... ) ],
 		'postmeta'  => [ es_optimizer_overview_find_post_meta( ... ) ],
 		'content'   => [ es_optimizer_overview_find_content( ... ) ],
+		'images'    => [ es_optimizer_overview_find_images( ... ) ],
 		'coupons'   => [ es_optimizer_overview_find_coupons( ... ) ],
 	];
 	$findings = [];

@@ -4,12 +4,12 @@
 ## System
 
 A WordPress plugin (minimums WordPress 7.0, PHP 8.3) that turns off optional
-WordPress features, adds resource hints, and gives administrators ten tools
-under Settings > Site Optimizer: Autoloaded Options, Post Meta, Shortcodes &
-Blocks, Used Coupons (WooCommerce only), Users (single sites only), Uploads Scan,
-WordPress Files, Exposed Files, Who Controls This Site, and Software Support (the
-last five on a network for network administrators only). Its settings can also hide usernames
-from visitors and close author pages, XML-RPC, and application passwords. It
+WordPress features, adds resource hints, and gives administrators eleven
+tools under Settings > Site Optimizer: Autoloaded Options, Post Meta, Shortcodes &
+Blocks, Large Images, Used Coupons (WooCommerce only), Users (single sites only),
+Uploads Scan, WordPress Files, Exposed Files, Who Controls This Site, and Software
+Support (the last five on a network for network administrators only). Its settings
+can also hide usernames from visitors and close author pages, XML-RPC, and application passwords. It
 runs inside every WordPress request of the site that activates it, on single
 sites and multisite.
 Site owners install it from release archives; `.distignore` decides what ships.
@@ -74,7 +74,7 @@ process (assumed: trusted code).
   export the user list, remove coupons, switch autoload flags, block meta keys,
   download or delete left-behind options and meta, scan the uploads folder,
   check the WordPress files, look for exposed files, check the content for
-  left-behind shortcodes and blocks,
+  left-behind shortcodes and blocks, check the Media Library for large images,
   show or delete a file, start a recording, or change settings. Where: S1, S3.
   Why: these actions
   delete data and change every request. (assumed)
@@ -185,6 +185,12 @@ process (assumed: trusted code).
 - W37 A name, a sample, or the title of a post, which P3 and P6 write, runs as
   script on the Shortcodes & Blocks page, or content makes the check use up the
   memory of the server or keep a list without a limit. Where: S21. (assumed)
+- W38 The check for large images changes an image or its entry, or reads a file
+  outside the uploads folder, or one on another server, because an entry of the
+  Media Library names it. Where: S22. (assumed)
+- W39 The title or file name of an image, or the title of the post that it belongs
+  to, which P3 and P6 write, runs as script on the Large Images page. Where: S22.
+  (assumed)
 
 ## Not wanted
 
@@ -239,7 +245,7 @@ process (assumed: trusted code).
   `includes/coupons-page.php`, `includes/users-page.php`,
   `includes/uploads-page.php`, `includes/core-files-page.php`,
   `includes/exposed-files-page.php`, `includes/support-page.php`,
-  `includes/content-page.php`;
+  `includes/content-page.php`, `includes/images-page.php`;
   `includes/access-page.php` has no form and takes only a page number
 - reached by: P4; P1 to P3 by forged requests or direct `load-` requests
 - input: POST fields of each tab form, GET view and paging fields, the
@@ -255,6 +261,7 @@ process (assumed: trusted code).
     `es_optimizer_core_process_request`,
     `es_optimizer_exposed_process_request`,
     `es_optimizer_content_process_request`,
+    `es_optimizer_images_process_request`,
     `es_optimizer_support_process_request`,
     `es_optimizer_transfer_process_request`.
   - I6 The Users tab also requires `list_users`, to show it as well as to act
@@ -591,7 +598,7 @@ process (assumed: trusted code).
 
 - paths: `includes/overview.php`
 - reached by: P4
-- input: the kept results of S4 to S7, S11 to S13, and S19 to S21; the size of the
+- input: the kept results of S4 to S7, S11 to S13, and S19 to S22; the size of the
   autoloaded options; the versions of the server's software; names of post
   types, which P6 can write
 - invariants:
@@ -759,6 +766,33 @@ process (assumed: trusted code).
 - sinks: HTTP requests to the site itself, HTML of the tab, the name in a link to a
   Google search, the option with the result
 
+### S22 Large Images: images that are larger than they should be
+
+- paths: `includes/images.php`, `includes/images-page.php`,
+  `includes/bootstrap.php`
+- reached by: P4, on a network the administrator of each site for that site; P1
+  to P3 by forged requests
+- input: the entries of the Media Library with their titles, file names, and
+  metadata, which P3 and P6 write; the size and the head of their files; the page
+  number in the address
+- invariants:
+  - I84 The check runs only when an administrator presses the button, with the
+    capability and the nonce of I5. Enforced: `es_optimizer_images_process_request`.
+  - I85 The check changes no file and no entry. It writes nothing but its own
+    result, which keeps a limited number of images and does not load on every
+    page. Enforced: `es_optimizer_images_save_scan`, the one function of these files
+    that writes, and `es_optimizer_images_note_all`.
+  - I86 A file is measured or opened only below the uploads folder on this server.
+    A name with an address, a full path, or a step to a parent folder is not
+    used. Of a file, only its size and its dimensions are kept. Enforced:
+    `es_optimizer_images_locate`, `es_optimizer_images_read_file`.
+  - I87 Titles and file names are printed as escaped text. A preview is a small
+    version that WordPress has made, never the listed file. A link to an editor is
+    the one that WordPress gives to somebody who may edit the entry. Enforced:
+    `es_optimizer_images_render_row`, `es_optimizer_images_render_links`,
+    `es_optimizer_images_render_parent`.
+- sinks: HTML of the tab, the option with the result
+
 ## Global invariants
 
 - G1 Every admin output escapes for its context (`esc_html`, `esc_attr`,
@@ -769,4 +803,4 @@ process (assumed: trusted code).
   `includes/postmeta.php`, `includes/autoload.php`,
   `includes/autoload-leftovers.php`, `includes/postmeta-leftovers.php`,
   `includes/uploads-page.php`, `includes/access.php`,
-  `includes/user-columns.php`, `includes/content.php`.
+  `includes/user-columns.php`, `includes/content.php`, `includes/images.php`.

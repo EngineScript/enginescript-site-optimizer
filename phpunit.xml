@@ -40,6 +40,11 @@
         </include>
     </source>
 
+    <php>
+        <!-- One test needs a post of more than 16 MB, and the default of 128 MB does not always leave room for it. -->
+        <ini name="memory_limit" value="512M"/>
+    </php>
+
     <logging>
         <junit outputFile="coverage/junit.xml"/>
     </logging>

@@ -113,17 +113,18 @@ async function save( page, engine, tab ) {
 	check( engine, `${ tab }: saved, and the same tab is shown again`, notice.includes( 'Settings saved.' ) && active === tab, { notice, active } );
 }
 
-// 1. Eight tabs, each of which opens the page it names.
+// 1. Nine tabs, each of which opens the page it names.
 async function tabs( { e, page } ) {
 	await page.goto( SETTINGS );
 	const labels = await page.locator( 'a.nav-tab' ).allInnerTexts();
-	check( e, 'the tabs are in order', labels.join( '|' ) === 'Overview|Front End|Admin & Services|Database|WooCommerce|Users|Security|Export & Import', labels );
+	check( e, 'the tabs are in order', labels.join( '|' ) === 'Overview|Front End|Admin & Services|Database|Media|WooCommerce|Users|Security|Export & Import', labels );
 
 	const headings = {
 		Overview: 'Overview',
 		'Front End': 'Scripts and Styles|Page Head|Resource Hints',
 		'Admin & Services': 'Admin Area|Users List|Services|Menu Shortcuts',
 		Database: 'Autoloaded Options',
+		Media: 'Large Images',
 		WooCommerce: 'Used Coupons',
 		Users: 'Users',
 		Security: 'Uploads Scan',
@@ -149,7 +150,7 @@ async function secondRowAndAddresses( { e, page } ) {
 	check( e, 'the second row opens the other tool', await row.filter( { hasText: 'Post Meta' } ).getAttribute( 'aria-current' ) === 'page' && await row.count() === 3 );
 	check( e, 'the tab stays the current one', await page.locator( 'a.nav-tab-active' ).innerText() === 'Database' && await page.locator( 'a.nav-tab-active' ).getAttribute( 'aria-current' ) === 'true' );
 
-	const addresses = { overview: 'Overview', frontend: 'Front End', autoload: 'Database', postmeta: 'Database', content: 'Database', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', privacy: 'Security', support: 'Security', transfer: 'Export & Import', unknown: 'Overview' };
+	const addresses = { overview: 'Overview', frontend: 'Front End', autoload: 'Database', postmeta: 'Database', content: 'Database', images: 'Media', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', privacy: 'Security', support: 'Security', transfer: 'Export & Import', unknown: 'Overview' };
 	for ( const [ key, label ] of Object.entries( addresses ) ) {
 		await page.goto( `${ SETTINGS }&tab=${ key }` );
 		const active = await page.locator( 'a.nav-tab-active' ).innerText();

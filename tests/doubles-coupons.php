@@ -67,6 +67,20 @@ if ( ! class_exists( 'WP_Post' ) ) {
 		public $post_password = '';
 
 		/**
+		 * MIME type of a file.
+		 *
+		 * @var string
+		 */
+		public $post_mime_type = '';
+
+		/**
+		 * ID of the post that this one belongs to.
+		 *
+		 * @var int
+		 */
+		public $post_parent = 0;
+
+		/**
 		 * Build the post.
 		 *
 		 * @param int    $id     Post ID.
@@ -281,7 +295,7 @@ $es_optimizer_test_coupon_doubles = array(
 		$GLOBALS['es_optimizer_test']['cleaned'][] = $post_id;
 	},
 	'get_post_meta'         => static function ( int $post_id, string $key = '', bool $single = false ): mixed {
-		$values = $GLOBALS['es_optimizer_test']['coupons'][ $post_id ]['meta'][ $key ] ?? array();
+		$values = $GLOBALS['es_optimizer_test']['coupons'][ $post_id ]['meta'][ $key ] ?? $GLOBALS['es_optimizer_test']['post_meta'][ $post_id ][ $key ] ?? array();
 
 		return $single ? ( $values[0] ?? '' ) : $values;
 	},

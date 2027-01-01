@@ -18,7 +18,7 @@ function reset() {
 		if (is_file(${ SAMPLE })) { unlink(${ SAMPLE }); }
 		foreach (get_users(['search' => 'e2e-ov-*', 'search_columns' => ['user_login'], 'fields' => 'ID']) as $id) { wp_delete_user((int) $id); }
 		foreach (['es_optimizer_uploads_scan', 'es_optimizer_support_checks', 'es_optimizer_meta_scan'] as $t) { delete_transient($t); }
-		foreach (['es_optimizer_users_scan', 'es_optimizer_coupons_job', 'es_optimizer_content_scan'] as $o) { delete_option($o); }
+		foreach (['es_optimizer_users_scan', 'es_optimizer_coupons_job', 'es_optimizer_content_scan', 'es_optimizer_images_scan'] as $o) { delete_option($o); }
 		foreach (['es_optimizer_core_scan', 'es_optimizer_exposed_scan'] as $o) { delete_site_option($o); }
 		delete_site_transient('es_optimizer_plugins_check');
 		echo wp_json_encode(true);
@@ -92,7 +92,7 @@ async function first( { e, page } ) {
 	const before = stored();
 	const found = await findings( page );
 	const unchecked = ( found.get( 'Not checked' ) ?? [] ).map( ( [ tool ] ) => tool );
-	check( e, 'the tools without a result are named, and both checks of the Software Support page', unchecked.join( '|' ) === 'WordPress Files|Uploads Scan|Exposed Files|Software Support|Software Support|Users|Post Meta|Shortcodes & Blocks', unchecked );
+	check( e, 'the tools without a result are named, and both checks of the Software Support page', unchecked.join( '|' ) === 'WordPress Files|Uploads Scan|Exposed Files|Software Support|Software Support|Users|Post Meta|Shortcodes & Blocks|Large Images', unchecked );
 	check( e, 'the size of the autoloaded options is judged', /^The options that load on every page (?:take|are large:) \d.*B\. Site Health warns from 781\.3 KB\.$/.test( about( found, 'No problems found', 'Autoloaded Options' ) + about( found, 'Needs attention', 'Autoloaded Options' ) ), [ ...found ] );
 	check( e, 'nothing else is there', [ ...found.keys() ].every( ( group ) => [ 'Needs attention', 'Not checked', 'No problems found' ].includes( group ) ), [ ...found.keys() ] );
 	check( e, 'the page has no form', await page.locator( '#wpbody-content .wrap form' ).count() === 0 );
@@ -108,7 +108,8 @@ async function links( { e, page } ) {
 	const wrong = [];
 	for ( const [ tool, address ] of entries ) {
 		await page.goto( address );
-		const current = await page.locator( 'nav[aria-label="Tools on this tab"] a[aria-current="page"], a.nav-tab[aria-current="page"]' ).last().innerText();
+		// A tab with one page has no second row; its heading names the tool.
+		const current = await page.locator( 'nav[aria-label="Tools on this tab"] a[aria-current="page"], #wpbody-content .wrap h2' ).first().innerText();
 		if ( current !== tool ) {
 			wrong.push( [ tool, address, current ] );
 		}
@@ -135,7 +136,7 @@ async function results( { e, page } ) {
 	check( e, 'so do accounts with signs of a bot, and none is named', /^\d+ accounts? (?:has|have) signs of a bot\./.test( users ) && time.test( users ) && ! ( await page.content() ).includes( 'e2e-ov-bot' ), users );
 	const meta = about( found, 'Other results', 'Post Meta' );
 	check( e, 'a scan of post meta is only named', meta.startsWith( 'The meta of these post types was scanned: ' ) && time.test( meta ), meta );
-	check( e, 'these tools are no longer among the unchecked ones', ( found.get( 'Not checked' ) ?? [] ).map( ( [ tool ] ) => tool ).join( '|' ) === 'WordPress Files|Exposed Files|Software Support|Software Support|Shortcodes & Blocks', found.get( 'Not checked' ) );
+	check( e, 'these tools are no longer among the unchecked ones', ( found.get( 'Not checked' ) ?? [] ).map( ( [ tool ] ) => tool ).join( '|' ) === 'WordPress Files|Exposed Files|Software Support|Software Support|Shortcodes & Blocks|Large Images', found.get( 'Not checked' ) );
 	await axe( page, e, 'Overview with results' );
 
 	php( `unlink(${ SAMPLE }); echo wp_json_encode(true);` );

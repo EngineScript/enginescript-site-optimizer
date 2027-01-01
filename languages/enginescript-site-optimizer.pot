@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-01T09:28:09+00:00\n"
+"POT-Creation-Date: 2027-01-01T21:09:05+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -121,7 +121,7 @@ msgid "Created %s."
 msgstr ""
 
 #: includes/access-page.php:133
-#: includes/admin.php:1084
+#: includes/admin.php:1097
 msgid "Who Controls This Site"
 msgstr ""
 
@@ -648,22 +648,22 @@ msgid "No speed change. It closes a way into the site."
 msgstr ""
 
 #: includes/admin.php:488
-#: includes/admin.php:881
+#: includes/admin.php:888
 msgid "What it does:"
 msgstr ""
 
 #: includes/admin.php:489
-#: includes/admin.php:882
+#: includes/admin.php:889
 msgid "Effect on your site:"
 msgstr ""
 
 #: includes/admin.php:490
-#: includes/admin.php:883
+#: includes/admin.php:890
 msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:686
-#: includes/admin.php:1245
+#: includes/admin.php:1259
 msgid "Site Optimizer Settings"
 msgstr ""
 
@@ -672,92 +672,101 @@ msgstr ""
 msgid "Site Optimizer"
 msgstr ""
 
-#: includes/admin.php:886
+#: includes/admin.php:893
 msgid "What it does, its effect on your site, and its performance"
 msgstr ""
 
-#: includes/admin.php:957
+#: includes/admin.php:964
 msgid "Show more details"
 msgstr ""
 
-#: includes/admin.php:984
-#: includes/admin.php:1136
-#: includes/overview.php:466
+#: includes/admin.php:991
+#: includes/admin.php:1149
+#: includes/overview.php:492
 msgid "Overview"
 msgstr ""
 
-#: includes/admin.php:990
-#: includes/admin.php:1137
+#: includes/admin.php:997
+#: includes/admin.php:1150
 msgid "Front End"
 msgstr ""
 
-#: includes/admin.php:996
-#: includes/admin.php:1138
+#: includes/admin.php:1003
+#: includes/admin.php:1151
 msgid "Admin & Services"
 msgstr ""
 
-#: includes/admin.php:1002
+#: includes/admin.php:1009
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:1008
+#: includes/admin.php:1015
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:1014
+#: includes/admin.php:1021
 #: includes/content-page.php:171
 msgid "Shortcodes & Blocks"
 msgstr ""
 
-#: includes/admin.php:1023
+#: includes/admin.php:1027
+#: includes/images-page.php:162
+msgid "Large Images"
+msgstr ""
+
+#: includes/admin.php:1036
 #: includes/coupons-page.php:420
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:1033
-#: includes/admin.php:1141
+#: includes/admin.php:1046
+#: includes/admin.php:1155
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:1043
-#: includes/admin.php:1143
+#: includes/admin.php:1056
+#: includes/admin.php:1157
 #: includes/transfer-page.php:248
 msgid "Export & Import"
 msgstr ""
 
-#: includes/admin.php:1063
+#: includes/admin.php:1076
 #: includes/uploads-page.php:368
 msgid "Uploads Scan"
 msgstr ""
 
-#: includes/admin.php:1069
+#: includes/admin.php:1082
 #: includes/core-files-page.php:265
 msgid "WordPress Files"
 msgstr ""
 
-#: includes/admin.php:1075
+#: includes/admin.php:1088
 #: includes/exposed-files-page.php:255
 msgid "Exposed Files"
 msgstr ""
 
-#: includes/admin.php:1092
-#: includes/admin.php:1292
+#: includes/admin.php:1105
+#: includes/admin.php:1306
 msgid "Account Privacy"
 msgstr ""
 
-#: includes/admin.php:1100
+#: includes/admin.php:1113
 #: includes/support-page.php:147
 msgid "Software Support"
 msgstr ""
 
-#: includes/admin.php:1139
+#: includes/admin.php:1152
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:1142
+#: includes/admin.php:1153
+msgid "Media"
+msgstr ""
+
+#: includes/admin.php:1156
 #: includes/core-files-page.php:688
 #: includes/exposed-files-page.php:583
 #: includes/plugin-support-page.php:249
@@ -765,21 +774,21 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: includes/admin.php:1147
+#: includes/admin.php:1161
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:1172
+#: includes/admin.php:1186
 msgid "Tools on this tab"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages.
-#: includes/admin.php:1218
+#: includes/admin.php:1232
 #, php-format
 msgid "Page %1$s of %2$s."
 msgstr ""
 
-#: includes/admin.php:1221
+#: includes/admin.php:1235
 #: includes/autoload-page.php:1232
 #: includes/coupons-page.php:1132
 #: includes/postmeta-page.php:1175
@@ -787,7 +796,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: includes/admin.php:1225
+#: includes/admin.php:1239
 #: includes/autoload-page.php:1236
 #: includes/coupons-page.php:1136
 #: includes/postmeta-page.php:1179
@@ -795,59 +804,59 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: includes/admin.php:1238
+#: includes/admin.php:1252
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:1253
+#: includes/admin.php:1267
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:1255
+#: includes/admin.php:1269
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:1259
+#: includes/admin.php:1273
 #: includes/exposed-files-page.php:519
 #: includes/plugin-support-page.php:173
 #: includes/uploads-page.php:776
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1274
+#: includes/admin.php:1288
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1283
+#: includes/admin.php:1297
 msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which columns and links to add to the admin area."
 msgstr ""
 
-#: includes/admin.php:1293
+#: includes/admin.php:1307
 msgid "Choose what visitors can learn about the accounts of this site, and which ways to log in from outside stay open."
 msgstr ""
 
-#: includes/admin.php:1315
+#: includes/admin.php:1329
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1373
+#: includes/admin.php:1387
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1375
+#: includes/admin.php:1389
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1381
+#: includes/admin.php:1395
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1383
+#: includes/admin.php:1397
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1402
+#: includes/admin.php:1416
 msgid "Settings"
 msgstr ""
 
@@ -1388,19 +1397,19 @@ msgstr ""
 msgid "%s (inactive plugin)"
 msgstr ""
 
-#: includes/bootstrap.php:120
+#: includes/bootstrap.php:122
 msgid "Support of the server software"
 msgstr ""
 
-#: includes/bootstrap.php:127
+#: includes/bootstrap.php:129
 msgid "WordPress files"
 msgstr ""
 
-#: includes/bootstrap.php:134
+#: includes/bootstrap.php:136
 msgid "Exposed files"
 msgstr ""
 
-#: includes/bootstrap.php:142
+#: includes/bootstrap.php:144
 msgid "Closed and abandoned plugins"
 msgstr ""
 
@@ -1442,11 +1451,13 @@ msgstr ""
 
 #: includes/content-page.php:126
 #: includes/exposed-files-page.php:221
+#: includes/images-page.php:106
 msgid "The check is finished."
 msgstr ""
 
 #: includes/content-page.php:127
 #: includes/core-files-page.php:210
+#: includes/images-page.php:107
 msgid "The check is not finished: it stopped to keep the request short. Continue it below."
 msgstr ""
 
@@ -1455,6 +1466,7 @@ msgid "Nothing was checked: another search of the installed code is running. Try
 msgstr ""
 
 #: includes/content-page.php:129
+#: includes/images-page.php:108
 msgid "The check could not read the database, or could not keep its result. Try again."
 msgstr ""
 
@@ -1471,6 +1483,7 @@ msgid "It never changes your content, and sends nothing to other services. The s
 msgstr ""
 
 #: includes/content-page.php:154
+#: includes/images-page.php:147
 msgid "The check runs only when you start it, and visitors do not wait for it. Most sites need a few seconds. After 15 seconds it stops, and a button continues it. The result is kept until the next check, and is not loaded on other pages."
 msgstr ""
 
@@ -1481,6 +1494,7 @@ msgstr ""
 #: includes/content-page.php:215
 #: includes/core-files-page.php:338
 #: includes/exposed-files-page.php:319
+#: includes/images-page.php:184
 msgid "Continue the check"
 msgstr ""
 
@@ -1491,10 +1505,12 @@ msgstr ""
 #: includes/content-page.php:218
 #: includes/core-files-page.php:342
 #: includes/exposed-files-page.php:322
+#: includes/images-page.php:187
 msgid "Check again from the start"
 msgstr ""
 
 #: includes/content-page.php:219
+#: includes/images-page.php:188
 msgid "Each click works for about 15 seconds at most."
 msgstr ""
 
@@ -1671,11 +1687,13 @@ msgstr ""
 
 #. translators: %d: Post ID.
 #: includes/content-page.php:539
+#: includes/images-page.php:400
 #, php-format
 msgid "Without a title (ID %d)"
 msgstr ""
 
 #: includes/content-page.php:556
+#: includes/images-page.php:412
 msgid "Edit"
 msgstr ""
 
@@ -2512,6 +2530,172 @@ msgstr ""
 msgid "Site Optimizer last looked for private files in the folders of this site on %1$s. Public: %2$s. Could not be tested: %3$s. Not public: %4$s."
 msgstr ""
 
+#: includes/images-page.php:68
+msgid "You do not have sufficient permissions to check the images."
+msgstr ""
+
+#: includes/images-page.php:138
+msgid "Find images in the Media Library that are much larger than a website needs, such as photos straight from a phone."
+msgstr ""
+
+#. translators: 1: Number of pixels, 2: File size, 3: Number of pixels.
+#: includes/images-page.php:141
+#, php-format
+msgid "Compares the dimensions and the file size of each image in the Media Library with what is enough for the web: %1$s pixels on the longer side, and one byte for every six pixels, which is %2$s for %1$s by %3$s pixels. The second limit is the one that Google Chrome uses in its own test of a page. An image is listed when it is more than 50%% larger than that, so images that are only a little heavy are left out. For a tall image, such as a long screenshot, only the width counts. A smaller WebP or AVIF copy beside an image counts in its place. Not checked: SVG images, images of themes and plugins, and files in the uploads folder that are not in the Media Library."
+msgstr ""
+
+#: includes/images-page.php:146
+msgid "It only reports, and never changes an image. The savings are estimates, and an image can be large on purpose."
+msgstr ""
+
+#: includes/images-page.php:179
+msgid "The images of this site have not been checked yet."
+msgstr ""
+
+#: includes/images-page.php:187
+msgid "Check the images"
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of images, 3: Seconds.
+#: includes/images-page.php:203
+#, php-format
+msgid "Checked %1$s. Images read: %2$s. Time: %3$s seconds."
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of images, 3: Seconds.
+#: includes/images-page.php:205
+#, php-format
+msgid "Not finished yet; stopped %1$s. Images read so far: %2$s. Time so far: %3$s seconds."
+msgstr ""
+
+#: includes/images-page.php:211
+msgid "None of these images is much larger than it should be."
+msgstr ""
+
+#. translators: 1: Number of images, 2: Size such as "4.2 MB".
+#: includes/images-page.php:213
+#: includes/overview.php:420
+#, php-format
+msgid "%1$s image is much larger than it should be. A smaller version could save about %2$s."
+msgid_plural "%1$s images are much larger than they should be. Smaller versions could save about %2$s in all."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: Number of images.
+#: includes/images-page.php:218
+#, php-format
+msgid "%s large image is not listed, because a smaller copy of it in a newer format is stored beside it. Visitors get that copy only if a plugin or the server sends it in place of the image."
+msgid_plural "%s large images are not listed, because smaller copies of them in a newer format are stored beside them. Visitors get those copies only if a plugin or the server sends them in place of the images."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: Number of images, 2: Size such as "4.2 MB".
+#: includes/images-page.php:223
+#, php-format
+msgid "WordPress made a smaller version of %1$s image when it was uploaded, and keeps the original beside it: %2$s. Pages do not use the original, so it only takes up space on the server."
+msgid_plural "WordPress made smaller versions of %1$s images when they were uploaded, and keeps the originals beside them: %2$s. Pages do not use the originals, so they only take up space on the server."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: Number of images.
+#: includes/images-page.php:228
+#, php-format
+msgid "%s image was not checked, because its file is missing or cannot be read."
+msgid_plural "%s images were not checked, because their files are missing or cannot be read."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/images-page.php:264
+msgid "Images that are much larger than they should be"
+msgstr ""
+
+#: includes/images-page.php:265
+msgid "An image can be large on purpose, such as a picture in a portfolio, or a product photo that visitors zoom in on. For the others, an image optimizer plugin can make them all smaller, and the pages usually need no change. Or make a smaller version on your computer, upload it, and choose it on the page in place of the old one. Keep a copy of the original in either case."
+msgstr ""
+
+#. translators: 1: Number of images kept, 2: Number of images found.
+#: includes/images-page.php:269
+#, php-format
+msgid "This list keeps %1$s of the %2$s images found, the ones with the largest savings. After you have dealt with these, check again for the others."
+msgstr ""
+
+#. translators: %s: Number of images.
+#: includes/images-page.php:274
+#, php-format
+msgid "%s image of this page of the list was deleted or made smaller since the check, so it is not shown."
+msgid_plural "%s images of this page of the list were deleted or made smaller since the check, so they are not shown."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/images-page.php:283
+msgid "The list shows the full version of each image. WordPress also makes smaller versions, and sends them where a page shows the image smaller. The full version is sent when a page uses it at full size, often as a background or in a page builder. \"Uploaded to\" names the post or page in which the image was added; the check does not know where else it is used."
+msgstr ""
+
+#: includes/images-page.php:297
+msgid "Image"
+msgstr ""
+
+#: includes/images-page.php:298
+msgid "Dimensions"
+msgstr ""
+
+#: includes/images-page.php:299
+msgid "File size"
+msgstr ""
+
+#: includes/images-page.php:300
+msgid "Possible saving"
+msgstr ""
+
+#: includes/images-page.php:301
+#: includes/uploads-page.php:590
+msgid "Why it is listed"
+msgstr ""
+
+#: includes/images-page.php:302
+msgid "Uploaded to"
+msgstr ""
+
+#. translators: 1: Width, 2: Height.
+#: includes/images-page.php:379
+#, php-format
+msgid "%1$s by %2$s pixels"
+msgstr ""
+
+#: includes/images-page.php:413
+msgid "View the file"
+msgstr ""
+
+#: includes/images-page.php:436
+msgid "No post or page"
+msgstr ""
+
+#: includes/images-page.php:483
+msgid "Hardly any in file size"
+msgstr ""
+
+#. translators: 1: Size such as "4.2 MB", 2: Percentage, 3: Size such as "337 KB".
+#: includes/images-page.php:488
+#, php-format
+msgid "%1$s (%2$s%%). It should have %3$s or less."
+msgstr ""
+
+#. translators: %s: Number of pixels.
+#: includes/images-page.php:505
+#, php-format
+msgid "More than %s pixels on a side."
+msgstr ""
+
+#. translators: %s: Name of an image format, such as PNG.
+#: includes/images-page.php:507
+#, php-format
+msgid "WebP or AVIF needs much less than %s."
+msgstr ""
+
+#: includes/images-page.php:508
+msgid "It could be compressed more."
+msgstr ""
+
 #: includes/leftovers.php:223
 msgid "This list shows the names that the search found in no installed code: not in WordPress, not in a plugin or theme, whether active or not. Names that WordPress, WooCommerce, or this plugin uses are never listed, and neither are names that start like an installed plugin or theme."
 msgstr ""
@@ -2826,7 +3010,7 @@ msgstr ""
 
 #. translators: 1: Heading, such as "Critical issues", 2: Number of results.
 #: includes/overview.php:60
-#: includes/overview.php:484
+#: includes/overview.php:510
 #: includes/plugin-support-page.php:193
 #: includes/support-page.php:307
 #, php-format
@@ -3032,29 +3216,41 @@ msgstr ""
 msgid "No left-behind shortcode or block needs attention."
 msgstr ""
 
-#: includes/overview.php:437
+#: includes/overview.php:408
+msgid "The Media Library has not been checked for large images yet."
+msgstr ""
+
+#: includes/overview.php:412
+msgid "The check for large images is not finished."
+msgstr ""
+
+#: includes/overview.php:416
+msgid "No image is much larger than it should be."
+msgstr ""
+
+#: includes/overview.php:463
 msgid "Needs attention"
 msgstr ""
 
-#: includes/overview.php:441
+#: includes/overview.php:467
 #: includes/support-page.php:239
 msgid "Not checked"
 msgstr ""
 
-#: includes/overview.php:445
+#: includes/overview.php:471
 msgid "No problems found"
 msgstr ""
 
-#: includes/overview.php:449
+#: includes/overview.php:475
 msgid "Other results"
 msgstr ""
 
-#: includes/overview.php:469
+#: includes/overview.php:495
 msgid "The tools that have a result found nothing that needs attention."
 msgstr ""
 
 #. translators: %s: Date and time.
-#: includes/overview.php:504
+#: includes/overview.php:530
 #, php-format
 msgid "Checked %s."
 msgstr ""
@@ -4378,10 +4574,6 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: includes/uploads-page.php:590
-msgid "Why it is listed"
-msgstr ""
-
 #: includes/uploads-page.php:592
 msgid "Uploaded"
 msgstr ""
@@ -4892,7 +5084,7 @@ msgstr ""
 #: uninstall.php:118
 #: uninstall.php:150
 #: uninstall.php:207
-#: uninstall.php:530
+#: uninstall.php:531
 msgid "The WordPress database object is unavailable."
 msgstr ""
 
@@ -4911,51 +5103,51 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:264
+#: uninstall.php:265
 #, php-format
 msgid "The current site changed while the settings of site %d were being deleted."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:280
+#: uninstall.php:281
 #, php-format
 msgid "The settings of site %d could not be verified as removed."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:290
+#: uninstall.php:291
 #, php-format
 msgid "The settings of site %d are still stored after deletion."
 msgstr ""
 
-#: uninstall.php:315
+#: uninstall.php:316
 msgid "The site-switch state could not be read."
 msgstr ""
 
-#: uninstall.php:350
-#: uninstall.php:356
-#: uninstall.php:363
+#: uninstall.php:351
+#: uninstall.php:357
+#: uninstall.php:364
 msgid "WordPress could not switch back to the original site."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:392
+#: uninstall.php:393
 #, php-format
 msgid "WordPress could not switch to site %d."
 msgstr ""
 
 #. translators: 1: Number of sites, 2: Comma-separated site IDs.
-#: uninstall.php:444
+#: uninstall.php:445
 #, php-format
 msgid "Settings could not be removed from %1$d site. Site ID: %2$s."
 msgid_plural "Settings could not be removed from %1$d sites. Site IDs, at most the first 20: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uninstall.php:503
+#: uninstall.php:504
 msgid "A site was created during removal."
 msgstr ""
 
-#: uninstall.php:556
+#: uninstall.php:557
 msgid "Site Optimizer removal failed"
 msgstr ""

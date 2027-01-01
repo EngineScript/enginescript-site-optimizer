@@ -1423,6 +1423,7 @@ jobs:
           node tests/e2e/autoload.browser.js "$BROWSER" || status=$?
           node tests/e2e/postmeta.browser.js "$BROWSER" || status=$?
           node tests/e2e/content.browser.js "$BROWSER" || status=$?
+          node tests/e2e/images.browser.js "$BROWSER" || status=$?
           node tests/e2e/users.browser.js "$BROWSER" || status=$?
           node tests/e2e/uploads.browser.js "$BROWSER" || status=$?
           node tests/e2e/corefiles.browser.js "$BROWSER" || status=$?
@@ -1440,6 +1441,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/autoload-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/postmeta-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/content-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/images-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/coupons-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/users-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/uploads-browser-results.txt"
@@ -4113,6 +4115,63 @@ jobs:
                   es_optimizer_uninstall_options();
                   wp_cache_flush();
                   $this->assertFalse(get_option('es_optimizer_content_scan'));
+              }
+
+              /**
+               * The check for large images reads the entries of this site's Media Library, without the trash, and changes nothing. Each site of a network has its own result, and uninstall removes it.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_large_images(): void {
+                  global $wpdb;
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  wp_mkdir_p(wp_upload_dir()['path']);
+                  // The head of a PNG file, which tells its dimensions, and nothing after it.
+                  $add  = static function (string $name, int $width, int $height, int $bytes, array $more = array()): int {
+                      $path = wp_upload_dir()['path'] . '/es-t-' . $name . '.png';
+                      file_put_contents($path, str_pad(hex2bin('89504e470d0a1a0a0000000d49484452') . pack('NN', $width, $height) . hex2bin('0802000000'), $bytes));
+                      return (int) self::factory()->attachment->create_object($path, 0, $more + array('post_mime_type' => 'image/png', 'post_title' => $name));
+                  };
+                  $rows = static fn (): string => md5(serialize(array($wpdb->get_results("SELECT * FROM $wpdb->posts ORDER BY ID"), $wpdb->get_results("SELECT * FROM $wpdb->postmeta ORDER BY meta_id"))));
+
+                  $wide  = $add('wide', 3000, 1500, 60000);
+                  $heavy = $add('heavy', 800, 600, 900000);
+                  $fine  = $add('fine', 1600, 1200, 400000);
+                  $trash = $add('trash', 800, 600, 900000, array('post_status' => 'trash'));
+                  $stale = $add('stale', 800, 600, 50000);
+                  wp_update_attachment_metadata($stale, array('width' => 5000, 'height' => 4000, 'filesize' => 9000000, 'original_image' => 'es-t-fine.png'));
+                  $this->assertSame('es-t-heavy.png', wp_basename((string) get_post_meta($heavy, '_wp_attached_file', true)));
+
+                  $before = $rows();
+                  $this->assertSame('scanned', es_optimizer_images_scan(false, 120.0));
+                  $this->assertSame($before, $rows());
+                  wp_cache_flush();
+                  $scan = es_optimizer_images_get_scan();
+                  $own  = array_values(array_intersect(array_column($scan['found'], 'id'), array($wide, $heavy, $fine, $trash, $stale)));
+                  $this->assertSame(array($heavy, $wide), $own, 'The largest saving comes first, and the file tells the size.');
+                  $this->assertSame(820000, array_column($scan['found'], 'saving', 'id')[$heavy]);
+                  $this->assertGreaterThanOrEqual(1, $scan['originals']);
+                  $this->assertGreaterThanOrEqual(400000, $scan['original_bytes']);
+                  $this->assertArrayNotHasKey('es_optimizer_images_scan', wp_load_alloptions(), 'It does not load on every page.');
+                  $this->assertSame(array($heavy, $wide), array_map(static fn (array $image): int => $image['post']->ID, es_optimizer_images_read_again(array($heavy, $fine, $trash, $wide, $stale, PHP_INT_MAX))));
+
+                  for ($clicks = 1; $clicks < 1000 && 'scan_paused' === es_optimizer_images_scan($clicks > 1, 0.0); $clicks++) {
+                      $this->assertSame($clicks, es_optimizer_images_get_scan()['images']);
+                  }
+                  $this->assertSame(array($scan['images'] + 1, $scan['found']), array($clicks, es_optimizer_images_get_scan()['found']), 'One image per click, the result is the same.');
+
+                  if (is_multisite()) {
+                      switch_to_blog(self::factory()->blog->create());
+                      $this->assertNull(es_optimizer_images_get_scan());
+                      restore_current_blog();
+                  }
+                  foreach (array($wide, $heavy, $fine, $trash, $stale) as $id) {
+                      wp_delete_attachment($id, true);
+                  }
+                  es_optimizer_uninstall_options();
+                  wp_cache_flush();
+                  $this->assertFalse(get_option('es_optimizer_images_scan'));
               }
 
               /**
