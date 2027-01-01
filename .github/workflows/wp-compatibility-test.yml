@@ -1430,6 +1430,7 @@ jobs:
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
           node tests/e2e/overview.browser.js "$BROWSER" || status=$?
           node tests/e2e/transfer.browser.js "$BROWSER" || status=$?
+          node tests/e2e/usercolumns.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
           node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
           # A run that made no check must not pass.
@@ -1445,6 +1446,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/overview-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/transfer-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/usercolumns-browser-results.txt"
           [[ $status == 0 ]]
 
       - name: Run the database checks
@@ -2105,8 +2107,8 @@ jobs:
                   $this->assertSame(get_plugin_data(ES_SITE_OPTIMIZER_FILE, false, false)['Version'], ES_SITE_OPTIMIZER_VERSION);
                   $this->assertSame(10, has_filter('wp_resource_hints', 'es_optimizer_add_preconnect_resource_hints'));
                   $this->assertSame(10, has_filter('tiny_mce_plugins', 'es_optimizer_disable_emojis_tinymce'));
-                  $this->assertCount(33, es_optimizer_get_settings_fields());
-                  $this->assertCount(31, es_optimizer_get_boolean_option_keys());
+                  $this->assertCount(35, es_optimizer_get_settings_fields());
+                  $this->assertCount(33, es_optimizer_get_boolean_option_keys());
               }
 
               /**
@@ -4282,6 +4284,44 @@ jobs:
                   $this->assertSame($options, get_option('es_optimizer_options'));
                   $this->assertSame(is_multisite() ? false : array('example.org'), get_option('es_optimizer_users_allowed'));
                   $this->assertSame(array(), get_settings_errors('es_optimizer_options'));
+              }
+
+              /**
+               * The list of users shows and sorts by the registration date, with a fixed order among accounts of the same second.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_registration_date_on_the_list_of_users(): void {
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  es_optimizer_load_admin_files();
+                  wp_set_current_user(self::factory()->user->create(array('role' => 'administrator', 'user_login' => 'es-t-old', 'user_registered' => '2001-01-01 00:00:00')));
+                  foreach (array('es-t-c', 'es-t-a', 'es-t-b') as $login) {
+                      self::factory()->user->create(array('user_login' => $login, 'user_registered' => '2040-01-01 23:59:59'));
+                  }
+                  update_option('date_format', 'Y-m-d');
+                  update_option('gmt_offset', 1);
+                  update_option('es_optimizer_options', array('show_user_registered' => 1, 'show_user_orders' => 1));
+                  add_filter('users_per_page', static fn (): int => 2);
+
+                  es_optimizer_init_user_columns();
+                  set_current_screen('users');
+                  $show = static function (string $order, int $page): array {
+                      $_REQUEST = array('s' => 'es-t-', 'orderby' => 'registered', 'order' => $order, 'paged' => $page);
+                      $table    = _get_list_table('WP_Users_List_Table', array('screen' => 'users'));
+                      $table->prepare_items();
+                      ob_start();
+                      $table->display_rows();
+                      return array(array_column($table->items, 'user_login'), substr_count((string) ob_get_clean(), '>2040-01-02</td>'));
+                  };
+                  $this->assertSame(array(array('es-t-a', 'es-t-b'), 2), $show('desc', 1));
+                  $this->assertSame(array(array('es-t-c', 'es-t-old'), 1), $show('desc', 2));
+                  $this->assertSame(array(array('es-t-old', 'es-t-a'), 1), $show('asc', 1));
+                  $this->assertSame(array(array('es-t-b', 'es-t-c'), 2), $show('asc', 2));
+
+                  $columns = get_column_headers('users');
+                  $this->assertSame('Registered', $columns['es_optimizer_registered']);
+                  $this->assertArrayNotHasKey('es_optimizer_orders', $columns, 'WooCommerce is not here.');
               }
 
               /**

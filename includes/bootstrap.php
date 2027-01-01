@@ -48,6 +48,7 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/access.php';
 	require_once __DIR__ . '/access-page.php';
 	require_once __DIR__ . '/menu-shortcuts.php';
+	require_once __DIR__ . '/user-columns.php';
 	require_once __DIR__ . '/overview.php';
 	require_once __DIR__ . '/transfer.php';
 	require_once __DIR__ . '/transfer-page.php';
@@ -72,6 +73,7 @@ function es_optimizer_init_admin(): void {
 	// After WordPress, WooCommerce, and other plugins, so that a link they have is not added again.
 	add_action( 'admin_menu', 'es_optimizer_add_menu_shortcuts', 999 );
 	add_filter( 'submenu_file', 'es_optimizer_filter_submenu_file' );
+	add_action( 'load-users.php', 'es_optimizer_init_user_columns' );
 }
 
 /**

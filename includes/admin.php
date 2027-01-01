@@ -89,6 +89,10 @@ function es_optimizer_get_settings_sections(): array {
 			'tab'   => 'services',
 			'title' => __( 'Admin Area', 'enginescript-site-optimizer' ),
 		],
+		'es_optimizer_users_list'     => [
+			'tab'   => 'services',
+			'title' => __( 'Users List', 'enginescript-site-optimizer' ),
+		],
 		'es_optimizer_services'       => [
 			'tab'   => 'services',
 			'title' => __( 'Services', 'enginescript-site-optimizer' ),
@@ -203,7 +207,7 @@ function es_optimizer_get_resource_hint_settings_fields(): array {
 }
 
 /**
- * Get the field definitions of the admin area and of the services that WordPress runs.
+ * Get the field definitions of the admin area, of the list of users, and of the services that WordPress runs.
  *
  * @since 2.8.0
  * @return array<int, array{type: string, section: string, option: string, title: string, description: string}>
@@ -213,6 +217,8 @@ function es_optimizer_get_service_settings_fields(): array {
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_admin_area', 'heartbeat_control', __( 'Limit Heartbeat', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_admin_area', 'disable_remote_patterns', __( 'Disable Pattern Directory Patterns', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_admin_area', 'disable_jetpack_ads', __( 'Disable Jetpack Promotions', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_users_list', 'show_user_registered', __( 'Show Registration Date', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_users_list', 'show_user_orders', __( 'Show Number of Orders', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_services', 'disable_post_via_email', __( 'Disable Post via Email', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_services', 'disable_ai_features', __( 'Disable WordPress AI Support', 'enginescript-site-optimizer' ) ),
 	];
@@ -410,7 +416,28 @@ function es_optimizer_get_option_help(): array {
 			'effect'      => __( 'Only the domains entered here get hints. The suggestion below is an example and is never added on its own.', 'enginescript-site-optimizer' ),
 			'performance' => __( 'Lookups are cheap, so a longer list does little harm, but each entry only helps if pages request files from that domain.', 'enginescript-site-optimizer' ),
 		],
-	] + es_optimizer_get_privacy_option_help();
+	] + es_optimizer_get_users_list_option_help() + es_optimizer_get_privacy_option_help();
+}
+
+/**
+ * Get the help text of the columns on the list of users.
+ *
+ * @since 2.8.0
+ * @return array<string, array{what: string, effect: string, performance: string}> Help text keyed by option name.
+ */
+function es_optimizer_get_users_list_option_help(): array {
+	return [
+		'show_user_registered' => [
+			'what'        => __( 'Adds a Registered column to Users > All Users with the date on which each account was made. A click on the heading sorts the list by it, the newest accounts first.', 'enginescript-site-optimizer' ),
+			'effect'      => __( 'Everybody who can open the list of users sees the column, and can hide it there under Screen Options. Visitors see no difference.', 'enginescript-site-optimizer' ),
+			'performance' => __( 'WordPress has read the date already, so showing it costs nothing. No change on the front end.', 'enginescript-site-optimizer' ),
+		],
+		'show_user_orders'     => [
+			'what'        => __( 'Adds an Orders column to Users > All Users with the number of WooCommerce orders of each customer. The number links to these orders. A click on the heading sorts the list by it, the most orders first. It does nothing unless WooCommerce is active.', 'enginescript-site-optimizer' ),
+			'effect'      => __( 'Only people who can edit orders see the column, and can hide it there under Screen Options. It counts the orders that the Orders screen lists for a customer, whatever their status. Orders in the Trash, checkouts that were never finished, and orders placed without an account are not counted. Visitors see no difference.', 'enginescript-site-optimizer' ),
+			'performance' => __( 'Each page of the list asks the database one more question. With WooCommerce\'s own order tables that is hardly noticeable. Where orders are still stored as posts, a shop with hundreds of thousands of orders can wait a moment longer for the list, and a second or more when it is sorted by orders. No change on the front end.', 'enginescript-site-optimizer' ),
+		],
+	];
 }
 
 /**
@@ -1230,7 +1257,7 @@ function es_optimizer_render_frontend_page(): void {
  * @since 2.8.0
  */
 function es_optimizer_render_services_page(): void {
-	es_optimizer_render_settings_form( 'services', __( 'Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu.', 'enginescript-site-optimizer' ) );
+	es_optimizer_render_settings_form( 'services', __( 'Choose which background requests, prompts, and services of WordPress to limit or turn off, and which columns and links to add to the admin area.', 'enginescript-site-optimizer' ) );
 }
 
 /**

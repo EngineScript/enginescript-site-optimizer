@@ -2,7 +2,7 @@
 /**
  * WooCommerce and Action Scheduler symbols used by static analysis.
  *
- * Only what the Used Coupons and Software Support pages call. The plugin checks that WooCommerce is
+ * Only what the Used Coupons and Software Support pages and the list of users call. The plugin checks that WooCommerce is
  * loaded before it uses any of them.
  *
  * @package EngineScript_Site_Optimizer
@@ -90,6 +90,14 @@ namespace {
 	 * @return array<string, string>
 	 */
 	function wc_get_coupon_types() {
+	}
+
+	/**
+	 * Get the order statuses and their labels.
+	 *
+	 * @return array<string, string>
+	 */
+	function wc_get_order_statuses() {
 	}
 
 	/**

@@ -26,6 +26,7 @@ any of these features.
 | `support.browser.js` | Drives the Software Support page in the three browsers: the versions against the ones the server really has, the checks of Site Health and WooCommerce (with the number of tests on the Site Health screen), the links, what the plugin adds to Site Health, and that the page asks no other server |
 | `overview.browser.js` | Drives the Overview in the three browsers: that it opens first, which tools it names as not checked, that opening it stores nothing, that each link opens its tool, and what it says after the scans of the uploads folder, the users, and the post meta have run on their own pages |
 | `transfer.browser.js` | Drives the Export & Import tab in the three browsers: the download and what is in it, the list of changes before anything is saved, saving, a file with unknown and unusable settings, files that are refused, requests without the nonce, and the two WP-CLI commands |
+| `usercolumns.browser.js` | Drives the two columns on WordPress's list of users in the three browsers: the settings, the dates in the format and timezone of the site, sorting both ways with accounts that share a date or a number, the numbers of orders and their links with HPOS and with orders in the posts table (also unfinished checkouts, refunds, and orders in the Trash, which do not count), Screen Options, a phone, who sees the orders, and the list without WooCommerce |
 | `coupons.browser.js` | Drives the Used Coupons page in the three browsers: the list of used-up and expired coupons and its filters (including expiry and last order, with dated orders), selected and full removal with its batches and Stop, and the tab's absence without WooCommerce. Run it last: it switches WooCommerce off and on again |
 | `lib.js` | Helpers the browser tests share |
 | `sqlite-site.sh` | Builds a site on SQLite with PHP's built-in server, for running `compat-check.php` on SQLite |
@@ -88,6 +89,7 @@ node tests/e2e/privacy.browser.js
 node tests/e2e/support.browser.js
 node tests/e2e/overview.browser.js
 node tests/e2e/transfer.browser.js
+node tests/e2e/usercolumns.browser.js
 node tests/e2e/coupons.browser.js
 ```
 
