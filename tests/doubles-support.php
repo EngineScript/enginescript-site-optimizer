@@ -180,3 +180,50 @@ if ( ! function_exists( 'wp_kses_post' ) ) {
 		return (string) preg_replace( array( '#</?script[^>]*>#i', '/\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i' ), '', $text );
 	}
 }
+
+if ( ! function_exists( 'get_site_transient' ) ) {
+	/**
+	 * Get a value that a network keeps for some time.
+	 *
+	 * @param string $name Name.
+	 * @return mixed Value, or false.
+	 */
+	function get_site_transient( string $name ): mixed {
+		return $GLOBALS['es_optimizer_test']['site_transients'][ $name ] ?? false;
+	}
+}
+
+if ( ! function_exists( 'set_site_transient' ) ) {
+	/**
+	 * Keep a value for some time. Like WordPress, it says no when the value is the same, or when a test sets 'fail_site_transient'.
+	 *
+	 * @param string $name       Name.
+	 * @param mixed  $value      Value.
+	 * @param int    $expiration Seconds.
+	 * @return bool Whether it was stored.
+	 */
+	function set_site_transient( string $name, mixed $value, int $expiration = 0 ): bool {
+		if ( ! empty( $GLOBALS['es_optimizer_test']['fail_site_transient'] ) || get_site_transient( $name ) === $value ) {
+			return false;
+		}
+
+		$GLOBALS['es_optimizer_test']['site_transients'][ $name ]        = $value;
+		$GLOBALS['es_optimizer_test']['site_transient_seconds'][ $name ] = $expiration;
+
+		return true;
+	}
+}
+
+if ( ! function_exists( 'delete_site_transient' ) ) {
+	/**
+	 * Delete such a value.
+	 *
+	 * @param string $name Name.
+	 * @return bool True.
+	 */
+	function delete_site_transient( string $name ): bool {
+		unset( $GLOBALS['es_optimizer_test']['site_transients'][ $name ] );
+
+		return true;
+	}
+}

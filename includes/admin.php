@@ -783,6 +783,10 @@ function es_optimizer_get_column_widths(): array {
 		'version'    => 15,
 		'support'    => 25,
 		'dates'      => 35,
+		// The list of plugins on the same page.
+		'standing'   => 20,
+		'details'    => 35,
+		'more'       => 20,
 		// Who Controls This Site; "registered" is in the list of users too.
 		'powers'     => 20,
 		'role'       => 15,
@@ -818,7 +822,7 @@ function es_optimizer_add_page_styles(): void {
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) summary { cursor: pointer; }",
 				// Names, codes, and the contents of files can have long parts without a space.
-				"{$page}:is(.column-file, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks) { overflow-wrap: anywhere; }",
+				"{$page}:is(.column-file, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }",
 				// On a narrow screen WordPress makes each row a flex box, whose first cell would stay as wide as its longest word.
 				"{$page}td.column-primary { min-width: 0; }",
 				// There it gives the other cells a line of their own from the third on, as if every list had checkboxes.

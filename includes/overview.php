@@ -209,6 +209,35 @@ function es_optimizer_overview_find_checks(): array {
 }
 
 /**
+ * Get what the check of the plugins found.
+ *
+ * @since 2.8.0
+ * @return array<int, array{state: string, text: string, time: int}> Findings.
+ */
+function es_optimizer_overview_find_plugins(): array {
+	$result = es_optimizer_plugins_get_result();
+
+	if ( null === $result ) {
+		return [ es_optimizer_overview_finding( 'unchecked', __( 'The plugins were not checked in the last 30 days.', 'enginescript-site-optimizer' ) ) ];
+	}
+
+	$listed   = es_optimizer_plugins_get_listed( $result['plugins'] );
+	$new      = count( es_optimizer_plugins_pick( $result['plugins'], 'new' ) );
+	$findings = [
+		[] === $listed
+			? es_optimizer_overview_finding( 'good', __( 'No plugin is known to be closed or abandoned.', 'enginescript-site-optimizer' ), $result['time'] )
+			: es_optimizer_overview_finding( es_optimizer_plugins_judge_listed( $listed ), __( 'Some plugins are closed or abandoned.', 'enginescript-site-optimizer' ) . ' ' . es_optimizer_plugins_count_listed( $listed ), $result['time'] ),
+	];
+
+	if ( $new > 0 ) {
+		/* translators: %s: Number of plugins. */
+		$findings[] = es_optimizer_overview_finding( 'unchecked', sprintf( _n( '%s plugin was added or updated after the last check of the plugins.', '%s plugins were added or updated after the last check of the plugins.', $new, 'enginescript-site-optimizer' ), number_format_i18n( $new ) ), $result['time'] );
+	}
+
+	return $findings;
+}
+
+/**
  * Get what the scan of the accounts found.
  *
  * @since 2.8.0
@@ -310,7 +339,7 @@ function es_optimizer_overview_get_findings( array $pages ): array {
 	$tools    = [
 		'corefiles' => [ es_optimizer_overview_find_core_files( ... ) ],
 		'uploads'   => [ es_optimizer_overview_find_uploads( ... ) ],
-		'support'   => [ static fn (): array => es_optimizer_overview_judge_software( es_optimizer_support_check( time() )['software'] ), es_optimizer_overview_find_checks( ... ) ],
+		'support'   => [ static fn (): array => es_optimizer_overview_judge_software( es_optimizer_support_check( time() )['software'] ), es_optimizer_overview_find_plugins( ... ), es_optimizer_overview_find_checks( ... ) ],
 		'users'     => [ es_optimizer_overview_find_users( ... ) ],
 		'autoload'  => [ es_optimizer_overview_find_autoload( ... ) ],
 		'postmeta'  => [ es_optimizer_overview_find_post_meta( ... ) ],

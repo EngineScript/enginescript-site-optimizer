@@ -45,6 +45,8 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/support.php';
 	require_once __DIR__ . '/support-checks.php';
 	require_once __DIR__ . '/support-page.php';
+	require_once __DIR__ . '/plugin-support.php';
+	require_once __DIR__ . '/plugin-support-page.php';
 	require_once __DIR__ . '/access.php';
 	require_once __DIR__ . '/access-page.php';
 	require_once __DIR__ . '/menu-shortcuts.php';
@@ -96,7 +98,7 @@ function es_optimizer_forget_core_scan(): void {
 }
 
 /**
- * Add the plugin's tests to the tests of Site Health: the server software, and the WordPress files once they were scanned.
+ * Add the plugin's tests to the tests of Site Health: the server software, and the WordPress files and the plugins once they were checked.
  *
  * @since 2.8.0
  * @param mixed $tests Tests by group.
@@ -119,6 +121,14 @@ function es_optimizer_add_site_health_test( mixed $tests ): mixed {
 		$tests['direct']['es_optimizer_core_files'] = [
 			'label' => __( 'WordPress files', 'enginescript-site-optimizer' ),
 			'test'  => es_optimizer_core_test_files( ... ),
+		];
+	}
+
+	// The same goes for this one: it would ask WordPress.org each time.
+	if ( null !== es_optimizer_plugins_get_result() ) {
+		$tests['direct']['es_optimizer_plugins'] = [
+			'label' => __( 'Closed and abandoned plugins', 'enginescript-site-optimizer' ),
+			'test'  => es_optimizer_plugins_test( ... ),
 		];
 	}
 

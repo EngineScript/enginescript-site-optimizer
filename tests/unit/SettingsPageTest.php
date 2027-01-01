@@ -97,7 +97,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( ':is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }', $css );
 		$this->assertStringContainsString( '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap .button { height: auto; ', $css );
 
-		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.column-file, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks) { overflow-wrap: anywhere; }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.column-file, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap td.column-primary { min-width: 0; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap td.column-primary:first-child ~ td { flex: 0 1 100%; } }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .column-passwords ul { margin: 0; }' . "\n", $css );
@@ -136,6 +136,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			es_optimizer_uploads_columns(),
 			es_optimizer_core_columns(),
 			es_optimizer_support_columns(),
+			es_optimizer_plugins_columns(),
 			es_optimizer_access_columns(),
 			es_optimizer_transfer_columns(),
 		);

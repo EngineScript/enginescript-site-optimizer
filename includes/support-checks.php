@@ -102,8 +102,8 @@ function es_optimizer_support_site_health_tests(): array {
 	$groups = es_optimizer_support_to_arrays( WP_Site_Health::get_tests() );
 	$list   = [];
 
-	// The page shows the result of the plugin's own test above these.
-	unset( $groups['direct']['es_optimizer_software'] );
+	// The page shows the results of these two tests of the plugin above the others.
+	unset( $groups['direct']['es_optimizer_software'], $groups['direct']['es_optimizer_plugins'] );
 
 	foreach ( [
 		'direct' => 'test',

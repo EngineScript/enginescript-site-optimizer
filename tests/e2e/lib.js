@@ -221,16 +221,17 @@ async function setWidth( page, width ) {
  * @param {import('@playwright/test').Page} page   Page with a list that has rows.
  * @param {string}                          engine Browser engine.
  * @param {string}                          label  Name of the list in the results.
+ * @param {string}                          list   Selector of the list, for a page with more than one.
  */
-async function narrowList( page, engine, label ) {
+async function narrowList( page, engine, label, list = '.wp-list-table' ) {
 	const size = page.viewportSize();
-	const headings = await page.locator( '.wp-list-table thead th' ).allInnerTexts();
+	const headings = await page.locator( `${ list } thead th` ).allInnerTexts();
 	await setWidth( page, 783 );
-	const widths = await page.locator( '.wp-list-table thead th' ).evaluateAll( ( nodes ) => nodes.map( ( node ) => Math.round( node.getBoundingClientRect().width ) ) );
+	const widths = await page.locator( `${ list } thead th` ).evaluateAll( ( nodes ) => nodes.map( ( node ) => Math.round( node.getBoundingClientRect().width ) ) );
 	check( engine, `${ label }: the first column has room beside all the others`, widths[ 0 ] >= 100, widths );
 	await setWidth( page, 320 );
 
-	const row = page.locator( '.wp-list-table tbody tr' ).first();
+	const row = page.locator( `${ list } tbody tr` ).first();
 	const cells = row.locator( 'td[data-colname]' );
 	const closed = await countVisible( cells );
 	check( engine, `${ label }: a narrow screen shows the first column alone`, await row.locator( 'td.column-primary' ).isVisible() && closed === 0, closed );

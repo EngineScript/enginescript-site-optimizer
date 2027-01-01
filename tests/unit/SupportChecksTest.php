@@ -76,7 +76,7 @@ final class SupportChecksTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * The tests of Site Health are listed with their functions: the quick ones first, and without the plugin's own.
+	 * The tests of Site Health are listed with their functions: the quick ones first, and without the plugin's own ones, whose results are on the same page.
 	 *
 	 * @return void
 	 */
@@ -89,6 +89,7 @@ final class SupportChecksTest extends EsOptimizerTestCase {
 			),
 			'direct' => array(
 				'es_optimizer_software' => array( 'label' => 'Own', 'test' => $own ),
+				'es_optimizer_plugins'  => array( 'label' => 'Own, too', 'test' => $own ),
 				'sample'                => array( 'label' => 'Sample', 'test' => 'sample' ),
 				'plugin'                => array( 'test' => 'strtolower' ),
 				'missing'               => array( 'label' => 'Missing', 'test' => 'no_such_test' ),

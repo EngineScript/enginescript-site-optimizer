@@ -112,7 +112,8 @@ process (assumed: trusted code).
   scan leaves out (I34). Where: S11. (assumed)
 - W14 A principal without the right to see the Site Health screen (P1, P2, P3,
   and on a network a site's administrator) sees the versions of the server's
-  software or the kept results of the tests. Where: S12. (assumed)
+  software, the kept results of the tests, or the plugins that are closed or
+  abandoned. Where: S12, S19. (assumed)
 - W15 The text of a test result, which P6 writes and which can carry values from
   P1 or P2, runs as script in the page. Where: S12. (assumed)
 - W16 A changed or faulty source ships dates that call unsupported software
@@ -147,8 +148,8 @@ process (assumed: trusted code).
 - W24 The one login error hides a refusal that has another reason, or lets a
   login through that WordPress or P6 has refused. Where: S15. (assumed)
 - W25 The Overview shows a result to a principal who may not open the page of
-  its tool, such as a network site's administrator, or it names a file or an
-  account. Where: S16. (assumed)
+  its tool, such as a network site's administrator, or it names a file, a
+  plugin, or an account. Where: S16. (assumed)
 - W26 A settings file changes something that is not a setting of this plugin,
   or saves a value that the settings form refuses. Where: S17. (assumed)
 - W27 A settings file is saved before the administrator has seen what it
@@ -161,6 +162,12 @@ process (assumed: trusted code).
   Where: S18. (assumed)
 - W30 Through the columns, the address of the list of users changes more of its
   query than the sorting. Where: S18. (assumed)
+- W31 The check of the plugins sends more to WordPress.org than the folder names
+  of plugins that can be from there, such as the address of the site or the name
+  of a plugin that gets its updates from somewhere else, or it is started by a
+  forged request. Where: S19. (assumed)
+- W32 After a finished check, a plugin that WordPress.org has closed is named
+  among the ones without a problem or on no list. Where: S19. (assumed)
 
 ## Not wanted
 
@@ -564,7 +571,7 @@ process (assumed: trusted code).
 
 - paths: `includes/overview.php`
 - reached by: P4
-- input: the kept results of S4 to S7, S11, S12, and S13; the size of the
+- input: the kept results of S4 to S7, S11 to S13, and S19; the size of the
   autoloaded options; the versions of the server's software; names of post
   types, which P6 can write
 - invariants:
@@ -573,7 +580,8 @@ process (assumed: trusted code).
     `es_optimizer_overview_get_findings`, with the pages from
     `includes/admin.php` `es_optimizer_get_settings_pages`.
   - I58 The page starts no scan, writes nothing, and has no form. It shows
-    numbers, names of tools, software, and post types, and no file or account.
+    numbers, names of tools, software, and post types, and no file, plugin, or
+    account.
     Enforced: `includes/overview.php`, whose functions call only functions that
     read.
 - sinks: HTML of the tab
@@ -621,6 +629,39 @@ process (assumed: trusted code).
     functions call only functions that read.
 - sinks: the query of the list, HTML of its cells, links to WooCommerce's list of
   orders
+
+### S19 Software support: closed and abandoned plugins
+
+- paths: `includes/plugin-support.php`, `includes/plugin-support-page.php`,
+  `includes/support-page.php`, `includes/bootstrap.php`
+- reached by: P4 with the rights of I36; P1 to P3 by forged requests; Site
+  Health, also by WP-Cron, reads the kept result
+- input: the answer of `api.wordpress.org`; folders, names, versions, and update
+  addresses of the installed plugins, which P6 writes; the kept result
+- invariants:
+  - I67 The request is made only when an administrator presses the button, with
+    the capabilities of I36 and the nonce. Opening a page and the test of Site
+    Health read the kept result. Enforced: `es_optimizer_support_process_request`,
+    `es_optimizer_plugins_get_result`.
+  - I68 The request goes over HTTPS alone, with the certificate checked and no
+    redirect followed. It holds only folder names, of letters, digits, and
+    hyphens, and a user agent without the address of the site. A plugin whose
+    updates come from another server is left out. Enforced:
+    `es_optimizer_plugins_ask`, `es_optimizer_plugins_slug`.
+  - I69 Without an answer for every plugin, nothing is saved and the last result
+    stays. A plugin that was added or updated after the check is named as not
+    checked, and a closed one stays closed. Enforced: `es_optimizer_plugins_ask`,
+    `es_optimizer_plugins_check`, `es_optimizer_plugins_get_result`.
+  - I70 A different name in the directory lowers the weight of a closed plugin,
+    and the list shows that name, but it hides no plugin. Enforced:
+    `es_optimizer_plugins_status`, `es_optimizer_plugins_describe`.
+  - I71 The answer and the plugin headers are data: they are reduced to text when
+    they are read and printed as escaped text, and a link to WordPress.org is
+    made from the checked folder name alone. Enforced:
+    `es_optimizer_plugins_judge`, `es_optimizer_plugins_installed`,
+    `es_optimizer_plugins_render_row`.
+- sinks: the address of the request, the site transient with the result, HTML of
+  the tab and of Site Health, the plugin name in a link to a Google search
 
 ## Global invariants
 

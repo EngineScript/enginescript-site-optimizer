@@ -40,6 +40,7 @@ Key features:
 * Who Controls This Site: see every account that can change the site, also one that is hidden or whose role looks harmless, with its application passwords
 * Account Privacy: hide usernames from visitors, turn off author pages, turn off XML-RPC, and turn off application passwords
 * Software Support: see until when the makers of your PHP, database, web server, object cache server, and operating system fix security problems, and run the checks of Site Health and WooCommerce in one place
+* Closed and Abandoned Plugins: find the plugins that WordPress.org has closed, for example for a security problem, or that had no update for two years
 * Export & Import: copy the settings to another site as a file, and see what would change before anything is saved
 
 == Installation ==
@@ -181,15 +182,24 @@ Programs that connect to your site. The Jetpack plugin can need XML-RPC; mobile 
 None on its own. Some buttons and links do, when an administrator uses them:
 
 * The check of the WordPress files downloads the official list from WordPress.org (api.wordpress.org). It sends the version and the language of your WordPress, not the address of your site. Like every server that you contact, WordPress.org sees the IP address of yours. See its [privacy policy](https://wordpress.org/about/privacy/).
+* The check of the plugins on the Software Support page asks WordPress.org (api.wordpress.org) about the plugins. It sends the names of their folders, not the address of your site. The same privacy policy applies.
 * Some of the checks on the Software Support page contact WordPress.org, as they do on the Site Health screen.
 * The check of mail domains on the Users tab asks the DNS server of your host about these domains.
-* "Search on Google" opens Google in a new tab, with the name of the file.
+* "Search on Google" opens Google in a new tab, with the name of the file or the plugin.
 
 = Where do the dates on the Software Support page come from? =
 
 From [endoflife.date](https://endoflife.date/), a community project that collects the dates of the makers (MIT License). The list ships with the plugin, so the page asks no other server, and an update of the plugin brings a newer list. The page says how old the list is.
 
 The dates are those of the makers. A Linux distribution, such as Debian or Ubuntu, often fixes security problems in its own packages for longer. When a version comes from such packages, the page says that your system may still support it. Some servers do not tell their version; nothing is known about those.
+
+= What do I do with a plugin that is closed or had no update for two years? =
+
+A closed plugin goes on working, but it gets no more updates, so a security problem in it stays open. Look for a replacement, or delete the plugin if you do not need it. Switching it off is not enough, because its files stay on your server. WordPress.org gives the reason; a plugin that was closed at the request of its author is not harmful in itself, but nobody looks after it any more.
+
+Two years without an update are only a reason to look. Some small plugins are finished and still work well. The page of the plugin on WordPress.org shows whether its author answers questions.
+
+The check knows a plugin by the name of its folder. When WordPress.org uses another name for it, the list says so, because yours can be a different plugin in a folder of the same name. Plugins that are not on WordPress.org, such as paid ones, cannot be checked, and neither are themes and must-use plugins.
 
 = Why does the page run the checks of Site Health and WooCommerce again? =
 
@@ -208,6 +218,7 @@ No. The option removes WordPress's generator output from the page head and from 
 * Overview: the settings page has a new first tab that shows the last result of every tool that looks for problems: what needs attention, what has not been checked, and where nothing was found. Each entry links to its tool. It starts no scan and changes nothing. The settings that used to open first are now on the Front End tab.
 * Export and import: a new tab downloads the settings as a readable file, which you can bring in on another site. The page lists what would change and saves only after you confirm; settings that are not in the file stay as they are. The WP-CLI commands `wp site-optimizer settings export` and `wp site-optimizer settings import` do the same.
 * Software support: the Security tab shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates ship with the plugin and come from endoflife.date. A button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page. Site Health gets a test that warns when the support of your server software has ended, and its warning about autoloaded options links to the Autoloaded Options page.
+* Closed and abandoned plugins: the Software Support page asks WordPress.org about your plugins when you click a button. It lists the plugins that were closed there, for example for a security problem, with the date and the reason, and the ones that had no update for two years. WordPress tells you about neither. Plugins that are not on WordPress.org, such as paid ones, are named as not checked. The check sends the folder names of your plugins, not the address of your site. Site Health shows the last result. On a network the check is for network administrators.
 * Account privacy: the Security tab has four new settings, all off at first. "Hide Usernames" closes the places where WordPress tells visitors the usernames of your site: the list of users in the REST API, addresses such as `?author=1`, the sitemap of authors, the author of an embedded post, and the code around comments. The login and lost-password forms, WooCommerce's too, then give the same answer whether an account exists or not. "Disable Author Pages" turns off the pages and feeds with the posts of one author. "Disable XML-RPC" refuses every request to `xmlrpc.php`, pingbacks included. "Disable Application Passwords" stops apps and other sites from logging in with one, and keeps the stored ones for later. Each setting says what can stop working. On a network each site has its own.
 * Who controls this site: the Security tab lists every account that can change your site: the administrators, and every other account that can change code, switch plugins or themes, change the settings, or manage accounts. Each row shows what the account can do, its role, when it was registered, and its application passwords with their last use. The page searches the database itself, so it also finds an account that something hides from the Users screen, and marks it, as it marks rights that do not fit the role. It changes nothing: each account links to WordPress's own screen. On a network it also lists the super administrators, and is for network administrators.
 * WordPress files: the Security tab compares the files of WordPress with the official list that WordPress.org publishes for your version, when you click a button. It lists files that were changed, files that are not part of WordPress, and files that are missing. Each row says why the file is listed, and has a link that searches Google for its name; another link shows the contents. Files that are not part of WordPress can be deleted after a confirmation. This is permanent. When files were changed or are missing, the page shows WordPress's own button that installs the same version again. Site Health shows the last result. On a network the check is for network administrators.

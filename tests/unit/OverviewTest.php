@@ -182,6 +182,32 @@ final class OverviewTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * Closed and abandoned plugins are counted and not named, and so are the plugins that changed after the check.
+	 *
+	 * @return void
+	 */
+	public function test_plugins(): void {
+		$entry = static fn ( string $state, string $reason = '' ): array => array( 'version' => '1', 'state' => $state, 'date' => '2020-01-01', 'reason' => $reason, 'tested' => '', 'title' => '' );
+		$lines = function ( array $kept, string ...$added ) use ( $entry ): array {
+			$files = array_merge( array_keys( $kept ), $added );
+
+			$GLOBALS['es_optimizer_test']['plugins'] = array_combine( $files, array_map( static fn ( string $file ): array => array( 'Name' => $file, 'Version' => '1' ), $files ) );
+			$GLOBALS['es_optimizer_test']['site_transients'][ ES_SITE_OPTIMIZER_PLUGINS_TRANSIENT ] = array( 'time' => self::TIME, 'plugins' => $kept );
+
+			return $this->lines( es_optimizer_overview_find_plugins() );
+		};
+
+		$this->assertSame( array( 'unchecked: The plugins were not checked in the last 30 days.' ), $this->lines( es_optimizer_overview_find_plugins(), 0 ) );
+		$this->assertSame( array( 'good: No plugin is known to be closed or abandoned.' ), $lines( array( 'a/a.php' => $entry( 'current' ), 'b/b.php' => $entry( 'other' ) ) ) );
+		$this->assertSame( array( 'recommended: Some plugins are closed or abandoned. Closed on WordPress.org: 1. Without an update for two years: 2.' ), $lines( array( 'a/a.php' => $entry( 'old' ), 'b/b.php' => $entry( 'closed', 'unused' ), 'c/c.php' => $entry( 'old' ) ) ) );
+		$this->assertSame(
+			array( 'critical: Some plugins are closed or abandoned. Closed on WordPress.org: 1. Without an update for two years: 0.', 'unchecked: 1 plugin was added or updated after the last check of the plugins.' ),
+			$lines( array( 'a/a.php' => $entry( 'closed', 'security-issue' ) ), 'b/b.php' )
+		);
+		$this->assertSame( array( 'good: No plugin is known to be closed or abandoned.', 'unchecked: 2 plugins were added or updated after the last check of the plugins.' ), $lines( array(), 'a/a.php', 'b/b.php' ) );
+	}
+
+	/**
 	 * Accounts with signs of a bot need attention, and no account is named.
 	 *
 	 * @return void
@@ -278,7 +304,7 @@ final class OverviewTest extends EsOptimizerTestCase {
 	public function test_only_tools_with_a_page_are_asked(): void {
 		$asked = static fn (): array => array_column( es_optimizer_overview_get_findings( es_optimizer_get_settings_pages() ), 'page' );
 
-		$this->assertSame( array( 'corefiles', 'uploads', 'support', 'support', 'users', 'autoload', 'postmeta' ), $asked() );
+		$this->assertSame( array( 'corefiles', 'uploads', 'support', 'support', 'support', 'users', 'autoload', 'postmeta' ), $asked() );
 
 		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ] = array( 'mode' => 'trash', 'total' => 5, 'done' => 5, 'state' => 'finished', 'failures' => 0, 'updated' => self::TIME );
 		$this->assertSame( array( 'coupons' ), array_column( es_optimizer_overview_get_findings( array( 'coupons' => array() ) ), 'page' ), 'A removal of coupons.' );

@@ -30,7 +30,7 @@ function es_optimizer_support_page_url( array $args = [] ): string {
 }
 
 /**
- * Run the checks when the button was pressed, then redirect back with the result.
+ * Run the checks when one of the buttons was pressed, then redirect back with the result.
  *
  * @since 2.8.0
  * @SuppressWarnings("PHPMD.ExitExpression") A redirect must end the request.
@@ -45,7 +45,7 @@ function es_optimizer_support_handle_request(): void {
 }
 
 /**
- * Check a submitted form, and run the checks.
+ * Check a submitted form, and run the checks it asks for.
  *
  * @since 2.8.0
  * @SuppressWarnings("PHPMD.Superglobals") Reads only the request method and the form's action field.
@@ -63,11 +63,13 @@ function es_optimizer_support_process_request(): ?string {
 
 	check_admin_referer( 'es_optimizer_support' );
 
-	if ( 'run' !== $_POST['es_optimizer_support_action'] ) {
-		es_optimizer_autoload_unknown_action();
-	}
+	$notice = match ( $_POST['es_optimizer_support_action'] ) {
+		'run' => es_optimizer_support_run_checks() ? 'checked' : 'check_failed',
+		'plugins' => es_optimizer_plugins_check(),
+		default => es_optimizer_autoload_unknown_action(),
+	};
 
-	return es_optimizer_support_page_url( [ 'es_notice' => es_optimizer_support_run_checks() ? 'checked' : 'check_failed' ] );
+	return es_optimizer_support_page_url( [ 'es_notice' => $notice ] );
 }
 
 /**
@@ -78,10 +80,10 @@ function es_optimizer_support_process_request(): ?string {
  */
 function es_optimizer_support_get_help(): array {
 	return [
-		'summary'     => __( 'See whether the makers of your server software still fix its security problems.', 'enginescript-site-optimizer' ),
-		'what'        => __( 'Compares the versions of PHP, the database, the web server, the object cache server, and the operating system with a list of the dates on which their support ends. Site Health compares the database only with a minimum version, so it accepts releases that get no more fixes. The dates come from endoflife.date, and the list ships with this plugin: update the plugin to get a newer one. The button also runs the tests of the Site Health screen, reads the status data of WooCommerce, and shows both results here.', 'enginescript-site-optimizer' ),
-		'effect'      => __( 'None: it changes nothing on your site or server. The list is read from this plugin, without asking another server. Some tests of Site Health contact WordPress.org and your own site, as they do on their own screen; tests of other plugins may contact others.', 'enginescript-site-optimizer' ),
-		'performance' => __( 'Visitors do not wait for it. The versions are read when you open this page. The checks run only when you press the button, which can take up to half a minute, and their results are kept for a day.', 'enginescript-site-optimizer' ),
+		'summary'     => __( 'See whether the makers of your server software and of your plugins still look after them.', 'enginescript-site-optimizer' ),
+		'what'        => __( 'Compares the versions of PHP, the database, the web server, the object cache server, and the operating system with a list of the dates on which their support ends. Site Health compares the database only with a minimum version, so it accepts releases that get no more fixes. The dates come from endoflife.date, and the list ships with this plugin: update the plugin to get a newer one. One button asks WordPress.org which of your plugins were closed, and when the others had their last update. The other button runs the tests of the Site Health screen, reads the status data of WooCommerce, and shows both results here.', 'enginescript-site-optimizer' ),
+		'effect'      => __( 'None: it changes nothing on your site or server. The list of dates is read from this plugin, without asking another server. The check of the plugins sends the names of their folders to WordPress.org, as the update check of WordPress does, but not the address of your site. Some tests of Site Health contact WordPress.org and your own site, as they do on their own screen; tests of other plugins may contact others.', 'enginescript-site-optimizer' ),
+		'performance' => __( 'Visitors do not wait for it. The versions are read when you open this page. The checks run only when you press their button. Asking about the plugins takes a few seconds, and the result is kept for 30 days. The tests can take up to half a minute, and their results are kept for a day.', 'enginescript-site-optimizer' ),
 	];
 }
 
@@ -144,11 +146,12 @@ function es_optimizer_support_render_tab(): void {
 	es_optimizer_support_render_notice( es_optimizer_autoload_query_key( 'es_notice' ) );
 	es_optimizer_render_tab_help( __( 'Software Support', 'enginescript-site-optimizer' ), es_optimizer_support_get_help() );
 	es_optimizer_support_render_software( es_optimizer_support_check( time() ) );
+	es_optimizer_plugins_render( es_optimizer_plugins_get_result() );
 	es_optimizer_support_render_checks( es_optimizer_support_get_checks() );
 }
 
 /**
- * Print the result of the button.
+ * Print how the check went that a button has started.
  *
  * @since 2.8.0
  * @param string $notice Notice code from the address, or an empty string.
@@ -160,8 +163,15 @@ function es_optimizer_support_render_notice( string $notice ): void {
 
 	printf(
 		'<div class="notice notice-%1$s"><p>%2$s</p></div>',
-		'checked' === $notice ? 'success' : 'error',
-		'checked' === $notice ? esc_html__( 'The checks have run. Their results are below.', 'enginescript-site-optimizer' ) : esc_html__( 'The results could not be kept. Try again.', 'enginescript-site-optimizer' )
+		in_array( $notice, [ 'checked', 'plugins_checked' ], true ) ? 'success' : 'error',
+		esc_html(
+			match ( $notice ) {
+				'checked' => __( 'The checks have run. Their results are below.', 'enginescript-site-optimizer' ),
+				'plugins_checked' => __( 'The plugins have been checked. The result is below.', 'enginescript-site-optimizer' ),
+				'plugins_unreachable' => __( 'The plugins could not be checked, because WordPress.org did not answer. The last result, if there is one, was kept. Try again later.', 'enginescript-site-optimizer' ),
+				default => __( 'The results could not be kept. Try again.', 'enginescript-site-optimizer' ),
+			}
+		)
 	);
 }
 

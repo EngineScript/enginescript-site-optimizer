@@ -116,6 +116,9 @@ final class SupportPageTest extends EsOptimizerTestCase {
 		$this->assertSame( 'The link you followed has expired.', $this->die_message( $run ) );
 		$this->assertSame( array( 'es_optimizer_support' ), $GLOBALS['es_optimizer_test']['nonce_checked'] );
 
+		$this->assertSame( 'The link you followed has expired.', $this->die_message( fn () => $this->post( array( 'es_optimizer_support_action' => 'plugins' ) ) ) );
+		$this->assertArrayNotHasKey( 'requests', $GLOBALS['es_optimizer_test'] );
+
 		$GLOBALS['es_optimizer_test']['nonce_ok'] = true;
 		$this->assertSame( 'Unknown action.', $this->die_message( fn () => $this->post( array( 'es_optimizer_support_action' => 'other' ) ) ) );
 		$this->assertNull( es_optimizer_support_get_checks() );
@@ -139,7 +142,31 @@ final class SupportPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * The whole page: help, the software, and the button.
+	 * The button for the plugins asks WordPress.org, leads back to the page, and says how it went. It does not run the other checks.
+	 *
+	 * @return void
+	 */
+	public function test_the_button_for_the_plugins(): void {
+		$press  = function (): string {
+			return (string) strrchr( (string) $this->post( array( 'es_optimizer_support_action' => 'plugins' ) ), '&' );
+		};
+		$notice = fn ( string $code ): string => $this->capture( static fn () => es_optimizer_support_render_notice( $code ) );
+
+		$GLOBALS['es_optimizer_test']['plugins'] = array( 'one/one.php' => array( 'Name' => 'One', 'Version' => '1' ) );
+		$GLOBALS['es_optimizer_test']['http']    = static fn (): WP_Error => new WP_Error( 'http_request_failed', 'No connection.' );
+		$this->assertSame( '&es_notice=plugins_unreachable', $press() );
+		$this->assertNull( es_optimizer_plugins_get_result() );
+		$this->assertSame( '<div class="notice notice-error"><p>The plugins could not be checked, because WordPress.org did not answer. The last result, if there is one, was kept. Try again later.</p></div>', $notice( 'plugins_unreachable' ) );
+
+		$GLOBALS['es_optimizer_test']['http'] = static fn (): array => array( 'response' => array( 'code' => 200 ), 'body' => '{"one":{"error":"Plugin not found."}}' );
+		$this->assertSame( '&es_notice=plugins_checked', $press() );
+		$this->assertSame( array( 'other' ), array_column( es_optimizer_plugins_get_result()['plugins'], 'state' ) );
+		$this->assertNull( es_optimizer_support_get_checks() );
+		$this->assertSame( '<div class="notice notice-success"><p>The plugins have been checked. The result is below.</p></div>', $notice( 'plugins_checked' ) );
+	}
+
+	/**
+	 * The whole page: help, the software, the plugins, and the buttons.
 	 *
 	 * @return void
 	 */
@@ -149,9 +176,11 @@ final class SupportPageTest extends EsOptimizerTestCase {
 
 		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="true">Security</a>', $page );
 		$this->assertStringContainsString( 'tab=support" class="current" aria-current="page">Software Support</a></li>' . "\n" . '</ul></nav>', $page );
-		$this->assertStringContainsString( '<h2>Software Support</h2><p>See whether the makers of your server software still fix its security problems.</p><details class="es-optimizer-help">', $page );
+		$this->assertStringContainsString( '<h2>Software Support</h2><p>See whether the makers of your server software and of your plugins still look after them.</p><details class="es-optimizer-help">', $page );
 		$this->assertStringContainsString( '<strong>PHP</strong>', $page );
 		$this->assertStringContainsString( '<strong>nginx</strong><button type="button" class="toggle-row"><span class="screen-reader-text">Show more details</span></button></td><td class="column-version" data-colname="Version">99.1</td><td class="column-support" data-colname="Support">Newer than the list</td><td class="column-dates" data-colname="Dates">–</td></tr>', $page );
+		$this->assertStringContainsString( 'Source: endoflife.date.</p></div><div class="es-optimizer-plugins"><h2 id="es-optimizer-plugins-title">Plugins</h2>', $page );
+		$this->assertStringContainsString( '<p>The plugins have not been checked in the last 30 days.</p>', $page );
 		$this->assertStringContainsString( '<p>The checks have not been run here yet.</p>', $page );
 		$this->assertStringContainsString( '<input type="submit" value="Run the checks" /></form><span class="description">This can take up to half a minute.</span>', $page );
 
@@ -369,6 +398,13 @@ final class SupportPageTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'other', 'es_optimizer_software' ), array_keys( $tests['direct'] ) );
 		$this->assertSame( 'Support of the server software', $tests['direct']['es_optimizer_software']['label'] );
 		$this->assertSame( 'es_optimizer_software', $tests['direct']['es_optimizer_software']['test']()['test'] );
+
+		// The plugins are there once they were checked.
+		es_optimizer_plugins_check( self::NOW );
+		$tests = es_optimizer_add_site_health_test( array( 'direct' => array() ) );
+		$this->assertSame( array( 'es_optimizer_software', 'es_optimizer_plugins' ), array_keys( $tests['direct'] ) );
+		$this->assertSame( 'Closed and abandoned plugins', $tests['direct']['es_optimizer_plugins']['label'] );
+		$this->assertSame( 'es_optimizer_plugins', $tests['direct']['es_optimizer_plugins']['test']()['test'] );
 
 		foreach ( array( null, 'text', array(), array( 'direct' => 'text' ) ) as $other ) {
 			$this->assertSame( $other, es_optimizer_add_site_health_test( $other ) );
