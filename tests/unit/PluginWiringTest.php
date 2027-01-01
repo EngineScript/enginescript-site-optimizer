@@ -61,7 +61,7 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			$this->assertSame( array( PHP_INT_MAX => array( array( 'callback' => 'es_optimizer_filter_jetpack_ads', 'args' => 1 ) ) ), $loaded['hooks'][ $hook ], $hook );
 		}
 		$this->assertSame( array(), $loaded['removed'] );
-		foreach ( array( 'es_optimizer_init_settings', 'es_optimizer_autoload_render_tab', 'es_optimizer_meta_render_tab', 'es_optimizer_coupons_render_tab', 'es_optimizer_users_render_tab', 'es_optimizer_uploads_render_tab', 'es_optimizer_access_render_tab', 'es_optimizer_support_render_tab' ) as $function ) {
+		foreach ( array( 'es_optimizer_init_settings', 'es_optimizer_autoload_render_tab', 'es_optimizer_meta_render_tab', 'es_optimizer_coupons_render_tab', 'es_optimizer_users_render_tab', 'es_optimizer_uploads_render_tab', 'es_optimizer_access_render_tab', 'es_optimizer_support_render_tab', 'es_optimizer_transfer_render_tab' ) as $function ) {
 			$this->assertTrue( function_exists( $function ), $function );
 			$this->assertNotContains( $function, $GLOBALS['es_optimizer_test_load_time_functions'], 'Admin page code is loaded only in the admin area.' );
 		}

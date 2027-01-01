@@ -3,7 +3,7 @@
  * A WP-CLI double for the command tests: it records registrations, output, and
  * formatted lists, and turns WP_CLI::error() into an exception instead of exiting.
  *
- * Only AutoloadCommandTest loads it, so no other test sees a WP_CLI class.
+ * Only the tests of the commands load it, so no other test sees a WP_CLI class.
  *
  * @package EngineScript_Site_Optimizer
  */
@@ -75,6 +75,30 @@ namespace {
 		 */
 		public static function warning( string $message ): void {
 			self::$output[] = array( 'warning', $message );
+		}
+
+		/**
+		 * Record a plain line.
+		 *
+		 * @param string $message Text.
+		 * @return void
+		 */
+		public static function log( string $message ): void {
+			self::$output[] = array( 'log', $message );
+		}
+
+		/**
+		 * Ask a question: with --yes the command goes on, and without it the answer is no, which ends the command.
+		 *
+		 * @param string                $question   Question.
+		 * @param array<string, string> $assoc_args Named arguments.
+		 * @return void
+		 * @throws Es_Optimizer_Test_Cli_Error Without --yes, with the question.
+		 */
+		public static function confirm( string $question, array $assoc_args = array() ): void {
+			if ( ! isset( $assoc_args['yes'] ) ) {
+				throw new Es_Optimizer_Test_Cli_Error( $question ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Test double.
+			}
 		}
 
 		/**

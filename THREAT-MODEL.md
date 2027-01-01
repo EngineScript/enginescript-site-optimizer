@@ -149,6 +149,13 @@ process (assumed: trusted code).
 - W25 The Overview shows a result to a principal who may not open the page of
   its tool, such as a network site's administrator, or it names a file or an
   account. Where: S16. (assumed)
+- W26 A settings file changes something that is not a setting of this plugin,
+  or saves a value that the settings form refuses. Where: S17. (assumed)
+- W27 A settings file is saved before the administrator has seen what it
+  changes, or by a forged request. Where: S17. (assumed)
+- W28 The exported file holds something that is not a setting: an account, a
+  password, the address of the site, or a credential in a stored domain entry.
+  Where: S17. (assumed)
 
 ## Not wanted
 
@@ -216,7 +223,8 @@ process (assumed: trusted code).
     `es_optimizer_users_process_request`,
     `es_optimizer_uploads_process_request`,
     `es_optimizer_core_process_request`,
-    `es_optimizer_support_process_request`.
+    `es_optimizer_support_process_request`,
+    `es_optimizer_transfer_process_request`.
   - I6 The Users tab also requires `list_users`, to show it as well as to act
     in it, and each user action checks `edit_user` or `delete_user` for that
     user. Enforced: `includes/admin.php` `es_optimizer_get_settings_pages`,
@@ -318,7 +326,8 @@ process (assumed: trusted code).
 ### S8 WP-CLI commands and uninstall
 
 - paths: `includes/class-es-optimizer-autoload-command.php`,
-  `includes/class-es-optimizer-meta-command.php`, `uninstall.php`
+  `includes/class-es-optimizer-meta-command.php`,
+  `includes/class-es-optimizer-settings-command.php`, `uninstall.php`
 - reached by: P5; uninstall by P4 deleting the plugin
 - input: command arguments; on multisite, every site's settings
 - invariants:
@@ -563,6 +572,29 @@ process (assumed: trusted code).
     Enforced: `includes/overview.php`, whose functions call only functions that
     read.
 - sinks: HTML of the tab
+
+### S17 Export and import of the settings
+
+- paths: `includes/transfer.php`, `includes/transfer-page.php`,
+  `includes/class-es-optimizer-settings-command.php`
+- reached by: P4; P5 through WP-CLI; P1 to P3 by forged requests. The file can
+  come from anyone who gives it to P4
+- input: the uploaded file, and the settings that the confirmation carries back
+- invariants:
+  - I59 Only names from the plugin's own lists are saved, a checkbox only as true
+    or false, and a domain only after the checks of its form. Enforced:
+    `es_optimizer_transfer_read`, `es_optimizer_transfer_read_value`.
+  - I60 Uploading a file saves nothing. The confirmation is a request of its own,
+    with capability and nonce, and its settings are checked again. Enforced:
+    `es_optimizer_transfer_process_request`.
+  - I61 The file is read where PHP has put it, up to a fixed size, and never
+    copied or kept. Enforced: `es_optimizer_transfer_uploaded_text`.
+  - I62 The export is built from the settings alone, with the domains that pass
+    their checks now. Enforced: `es_optimizer_transfer_settings`.
+  - I63 The mail domains of the Users tab are read and saved only for a user who
+    may open that tab. Enforced: `es_optimizer_transfer_with_mail`.
+- sinks: the options `es_optimizer_options` and `es_optimizer_users_allowed`; HTML
+  of the tab; the JSON download
 
 ## Global invariants
 

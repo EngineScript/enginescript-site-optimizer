@@ -39,6 +39,7 @@ Key features:
 * Who Controls This Site: see every account that can change the site, also one that is hidden or whose role looks harmless, with its application passwords
 * Account Privacy: hide usernames from visitors, turn off author pages, turn off XML-RPC, and turn off application passwords
 * Software Support: see until when the makers of your PHP, database, web server, object cache server, and operating system fix security problems, and run the checks of Site Health and WooCommerce in one place
+* Export & Import: copy the settings to another site as a file, and see what would change before anything is saved
 
 == Installation ==
 
@@ -63,6 +64,12 @@ The tools on the other tabs explain what they list and why. Delete something onl
 = Are settings shared across multisite? =
 
 Each site has separate settings. Network activation does not create shared network settings.
+
+= How do I copy my settings to another site? =
+
+Open the Export & Import tab, download the settings, and choose the file on the same tab of the other site. It lists what would change and saves nothing before you confirm. Settings that are not in the file stay as they are. With WP-CLI, use `wp site-optimizer settings export > settings.json` and `wp site-optimizer settings import settings.json`; `--dry-run` only shows the changes.
+
+The file holds settings only: no scan results, accounts, passwords, or address of the site. It does hold the mail domains that count as normal on the Users tab, which can name a company or a client, so look at it before you give it to somebody else.
 
 = What can I enter in a resource hint list? =
 
@@ -195,9 +202,10 @@ No. The option removes WordPress's generator output from the page head and from 
 == Changelog ==
 
 = Unreleased =
-* The settings page has new tabs, grouped by what they are about: Overview, Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
+* The settings page has new tabs, grouped by what they are about: Overview, Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, Security, and Export & Import. Bookmarks to the tools still work.
 * The settings are on two tabs, Front End and Admin & Services, and on the Account Privacy page of the Security tab. Saving one of these pages does not change the settings on the others.
 * Overview: the settings page has a new first tab that shows the last result of every tool that looks for problems: what needs attention, what has not been checked, and where nothing was found. Each entry links to its tool. It starts no scan and changes nothing. The settings that used to open first are now on the Front End tab.
+* Export and import: a new tab downloads the settings as a readable file, which you can bring in on another site. The page lists what would change and saves only after you confirm; settings that are not in the file stay as they are. The WP-CLI commands `wp site-optimizer settings export` and `wp site-optimizer settings import` do the same.
 * Software support: the Security tab shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates ship with the plugin and come from endoflife.date. A button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page. Site Health gets a test that warns when the support of your server software has ended, and its warning about autoloaded options links to the Autoloaded Options page.
 * Account privacy: the Security tab has four new settings, all off at first. "Hide Usernames" closes the places where WordPress tells visitors the usernames of your site: the list of users in the REST API, addresses such as `?author=1`, the sitemap of authors, the author of an embedded post, and the code around comments. The login and lost-password forms, WooCommerce's too, then give the same answer whether an account exists or not. "Disable Author Pages" turns off the pages and feeds with the posts of one author. "Disable XML-RPC" refuses every request to `xmlrpc.php`, pingbacks included. "Disable Application Passwords" stops apps and other sites from logging in with one, and keeps the stored ones for later. Each setting says what can stop working. On a network each site has its own.
 * Who controls this site: the Security tab lists every account that can change your site: the administrators, and every other account that can change code, switch plugins or themes, change the settings, or manage accounts. Each row shows what the account can do, its role, when it was registered, and its application passwords with their last use. The page searches the database itself, so it also finds an account that something hides from the Users screen, and marks it, as it marks rights that do not fit the role. It changes nothing: each account links to WordPress's own screen. On a network it also lists the super administrators, and is for network administrators.

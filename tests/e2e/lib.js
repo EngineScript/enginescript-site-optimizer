@@ -90,10 +90,23 @@ function startServers() {
 }
 
 /**
+ * Wait until the page has drawn two frames.
+ *
+ * @param {import('@playwright/test').Page} page Page.
+ */
+async function frames( page ) {
+	await page.evaluate( () => new Promise( ( resolve ) => {
+		requestAnimationFrame( () => requestAnimationFrame( resolve ) );
+	} ) );
+}
+
+/**
  * Submit a form and wait until the next page has loaded: a new document, not the old one.
  *
  * The old document gets a mark, which a new one does not have. Its performance.timeOrigin cannot tell
  * them apart: WebKit works it out again on each read, and on some pages it changes by a millisecond.
+ * Playwright's WebKit for Windows can crash when the window changes its size before the new page has
+ * drawn its first frame; the one for Linux, which CI uses, does not.
  *
  * @param {import('@playwright/test').Page}    page   Page with the form.
  * @param {import('@playwright/test').Locator} button Submit button.
@@ -104,6 +117,7 @@ async function submitForm( page, button ) {
 	} );
 	await button.click();
 	await page.waitForFunction( () => ! globalThis.esTestOldPage && document.readyState === 'complete', null, { timeout: 120000, polling: 250 } );
+	await frames( page );
 }
 
 /**
@@ -196,9 +210,7 @@ async function tabHelp( page, engine ) {
 async function setWidth( page, width ) {
 	await page.setViewportSize( { width, height: 800 } );
 	await page.waitForFunction( ( wanted ) => globalThis.matchMedia( `(width: ${ wanted }px)` ).matches, width );
-	await page.evaluate( () => new Promise( ( resolve ) => {
-		requestAnimationFrame( () => requestAnimationFrame( resolve ) );
-	} ) );
+	await frames( page );
 }
 
 /**

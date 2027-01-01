@@ -49,6 +49,8 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/access-page.php';
 	require_once __DIR__ . '/menu-shortcuts.php';
 	require_once __DIR__ . '/overview.php';
+	require_once __DIR__ . '/transfer.php';
+	require_once __DIR__ . '/transfer-page.php';
 	require_once __DIR__ . '/admin.php';
 }
 
