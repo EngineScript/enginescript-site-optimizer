@@ -252,6 +252,9 @@ final class AccessPageTest extends EsOptimizerTestCase {
 			$page
 		);
 
+		$GLOBALS['es_optimizer_test']['app_passwords_off'] = true;
+		$this->assertStringContainsString( 'Open the account to revoke one.</p><p>Application passwords are turned off on this site, so none of them can be used now.</p><h2>', $this->page() );
+
 		$GLOBALS['es_optimizer_test']['multisite'] = true;
 		$this->assertStringEndsWith( '<p><a href="https://site.example/wp-admin/network/users.php">Open the Users screen of the network</a></p></div>', $this->page() );
 	}
@@ -266,7 +269,8 @@ final class AccessPageTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test']['hidden_users'] = array( 2 );
 		$this->database->add_test_user( 2, 'ghost', array( 'editor' => true, 'edit_users' => true ) );
 		$GLOBALS['es_optimizer_test']['user_meta'][1]['_application_passwords'] = array( array( 'name' => 'Phone', 'created' => 1, 'last_used' => 0 ) );
-		$texts = array( 'Who Controls This Site', 'Accounts that can change this site', '%s accounts, the newest first.', 'Account', 'What it can do', 'Role', 'Registered', 'Application passwords', '(you)', 'Everything', 'Change the settings', 'Editor', 'Something hides this account from the Users screen.', 'Its role normally has no such rights.', 'It has rights of its own, beside its role.', 'Never used.', 'Created %s.', 'If you do not know an account', 'Open the Users screen' );
+		$texts = array( 'Who Controls This Site', 'Accounts that can change this site', '%s accounts, the newest first.', 'Account', 'What it can do', 'Role', 'Registered', 'Application passwords', '(you)', 'Everything', 'Change the settings', 'Editor', 'Something hides this account from the Users screen.', 'Its role normally has no such rights.', 'It has rights of its own, beside its role.', 'Never used.', 'Created %s.', 'If you do not know an account', 'Open the Users screen', 'Application passwords are turned off on this site, so none of them can be used now.' );
+		$GLOBALS['es_optimizer_test']['app_passwords_off'] = true;
 		$GLOBALS['es_optimizer_test']['translations'] = array_fill_keys( $texts, '<img src=x onerror=alert(1)>' );
 
 		$page = $this->page();

@@ -36,6 +36,7 @@ require_once __DIR__ . '/includes/autoload-keep.php';
 require_once __DIR__ . '/includes/postmeta.php';
 require_once __DIR__ . '/includes/coupons.php';
 require_once __DIR__ . '/includes/users.php';
+require_once __DIR__ . '/includes/privacy.php';
 require_once __DIR__ . '/includes/frontend.php';
 require_once __DIR__ . '/includes/bootstrap.php';
 

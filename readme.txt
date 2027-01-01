@@ -12,7 +12,7 @@ Turn off WordPress features you do not need, set resource hints, and remove left
 
 == Description ==
 
-EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also compares the files of WordPress with the official ones, lists the accounts that can change the site, and shows until when the software of your server gets security fixes.
+EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also compares the files of WordPress with the official ones, lists the accounts that can change the site, can hide usernames from visitors, and shows until when the software of your server gets security fixes.
 
 Every setting starts turned off, and no tool changes anything until you tell it to. Choose what suits your site and check the effects on your theme and plugins.
 
@@ -36,13 +36,14 @@ Key features:
 * Uploads Scan: find files in the uploads folder that do not belong there, such as PHP files, disguised files, and backups, look at them, and delete them
 * WordPress Files: compare the files of WordPress with the official ones, to find files that were changed, added, or lost, and repair WordPress with its own button
 * Who Controls This Site: see every account that can change the site, also one that is hidden or whose role looks harmless, with its application passwords
+* Account Privacy: hide usernames from visitors, turn off author pages, turn off XML-RPC, and turn off application passwords
 * Software Support: see until when the makers of your PHP, database, web server, object cache server, and operating system fix security problems, and run the checks of Site Health and WooCommerce in one place
 
 == Installation ==
 
 1. Upload the plugin files to the `/wp-content/plugins/enginescript-site-optimizer` directory.
 2. Activate the plugin through the 'Plugins' screen in WordPress.
-3. Configure the plugin under Settings > Site Optimizer. The Front End tab and the Admin & Services tab have the settings, and each is saved on its own; the other tabs have the tools.
+3. Configure the plugin under Settings > Site Optimizer. The Front End tab, the Admin & Services tab, and the Account Privacy page on the Security tab have the settings, and each is saved on its own; the other pages have the tools.
 
 == Frequently Asked Questions ==
 
@@ -158,6 +159,14 @@ First ask the people who work on the site, and your host, because hosts and agen
 
 The page marks what is unusual: an account that WordPress's own list of users leaves out, a role such as Subscriber or Editor that has been given more rights, and rights that belong to one account alone. A mark is a reason to look, not a proof, because some plugins and hosts do this on purpose. WordPress keeps no history of logins, so the page cannot show when somebody last logged in.
 
+= Does hiding usernames protect my site? =
+
+It helps against programs that collect usernames to guess passwords, but a username is not a secret. Your theme can still show one where it links an author, a registration form has to say that a name is taken, and a display name that is the same as the username stays visible. Someone who measures how long the site takes to answer can also find out whether an account exists. Strong passwords and a login with a second factor protect an account; this setting only makes the search for one harder.
+
+= What can stop working when I turn off XML-RPC or application passwords? =
+
+Programs that connect to your site. The Jetpack plugin can need XML-RPC; mobile apps, automation services, and remote management tools often use an application password. The page Who Controls This Site lists the application passwords and when each was last used. Turn the setting off again, and everything works as before: stored application passwords are kept. The REST API and WooCommerce's REST API keys are not affected.
+
 = Which other servers does the plugin contact? =
 
 None on its own. Some buttons and links do, when an administrator uses them:
@@ -186,8 +195,9 @@ No. The option removes WordPress's generator output from the page head and from 
 
 = Unreleased =
 * The settings page has new tabs, grouped by what they are about: Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
-* The settings are on two tabs, Front End and Admin & Services. Saving one of them does not change the settings on the other.
+* The settings are on two tabs, Front End and Admin & Services, and on the Account Privacy page of the Security tab. Saving one of these pages does not change the settings on the others.
 * Software support: the Security tab shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates ship with the plugin and come from endoflife.date. A button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page. Site Health gets a test that warns when the support of your server software has ended, and its warning about autoloaded options links to the Autoloaded Options page.
+* Account privacy: the Security tab has four new settings, all off at first. "Hide Usernames" closes the places where WordPress tells visitors the usernames of your site: the list of users in the REST API, addresses such as `?author=1`, the sitemap of authors, the author of an embedded post, and the code around comments. The login and lost-password forms, WooCommerce's too, then give the same answer whether an account exists or not. "Disable Author Pages" turns off the pages and feeds with the posts of one author. "Disable XML-RPC" refuses every request to `xmlrpc.php`, pingbacks included. "Disable Application Passwords" stops apps and other sites from logging in with one, and keeps the stored ones for later. Each setting says what can stop working. On a network each site has its own.
 * Who controls this site: the Security tab lists every account that can change your site: the administrators, and every other account that can change code, switch plugins or themes, change the settings, or manage accounts. Each row shows what the account can do, its role, when it was registered, and its application passwords with their last use. The page searches the database itself, so it also finds an account that something hides from the Users screen, and marks it, as it marks rights that do not fit the role. It changes nothing: each account links to WordPress's own screen. On a network it also lists the super administrators, and is for network administrators.
 * WordPress files: the Security tab compares the files of WordPress with the official list that WordPress.org publishes for your version, when you click a button. It lists files that were changed, files that are not part of WordPress, and files that are missing. Each row says why the file is listed, and has a link that searches Google for its name; another link shows the contents. Files that are not part of WordPress can be deleted after a confirmation. This is permanent. When files were changed or are missing, the page shows WordPress's own button that installs the same version again. Site Health shows the last result. On a network the check is for network administrators.
 * Uploads scan: the Security tab finds files in the uploads folder that do not belong there: PHP and other program code, files that hide what they are, files that change the rules of the server, web pages and programs that can harm visitors, and backups, logs, and keys that should not be public. Each row says why the file is listed and when it was uploaded, modified, and changed on the disk, and has links that show its contents and search Google for its name. You can select files one by one or all on a page, and delete them after a confirmation. This is permanent. On a network the scan is for network administrators.

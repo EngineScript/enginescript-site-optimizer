@@ -22,6 +22,7 @@ any of these features.
 | `uploads.browser.js` | Drives the Uploads Scan page in the three browsers with harmless sample files: the scan and its five lists, the dates and the search link of a row, the preview and its delete button, the box that selects all, that a message is gone after a reload, deleting with its confirmation, what is refused (a changed file, a path in the form), a link, and a scan that goes on where it stopped |
 | `corefiles.browser.js` | Drives the WordPress Files page in the three browsers, on a site with one changed, two missing, and several added files: the three lists and why each file is on its list, the search links, the preview, deleting with its confirmation, what is refused (a file of WordPress, a changed file, a path in the form, any deletion on a site that forbids it), a check that goes on where it stopped, the result in Site Health, and WordPress's own re-install, which repairs the files. The site needs access to WordPress.org |
 | `access.browser.js` | Drives the page Who Controls This Site in the three browsers, on a site with accounts of several roles, one with a right of its own, and one that a small plugin hides from the Users screen: which accounts are listed and marked, their application passwords (never the password itself), that opening the page changes nothing in the database, the links, and that an account without the right to see users does not get the page |
+| `privacy.browser.js` | Drives the Account Privacy settings in the three browsers: what a visitor can find out with each setting off and on, in the REST API, author addresses, the sitemap, embeds, comments, XML-RPC, and the login and lost-password forms of WordPress and WooCommerce, each with a name that exists and one that does not; that real logins, the block editor, and application passwords go on working; and that everything answers as before when the settings are off again |
 | `support.browser.js` | Drives the Software Support page in the three browsers: the versions against the ones the server really has, the checks of Site Health and WooCommerce (with the number of tests on the Site Health screen), the links, what the plugin adds to Site Health, and that the page asks no other server |
 | `coupons.browser.js` | Drives the Used Coupons page in the three browsers: the list of used-up and expired coupons and its filters (including expiry and last order, with dated orders), selected and full removal with its batches and Stop, and the tab's absence without WooCommerce. Run it last: it switches WooCommerce off and on again |
 | `lib.js` | Helpers the browser tests share |
@@ -81,6 +82,7 @@ node tests/e2e/users.browser.js
 node tests/e2e/uploads.browser.js
 node tests/e2e/corefiles.browser.js
 node tests/e2e/access.browser.js
+node tests/e2e/privacy.browser.js
 node tests/e2e/support.browser.js
 node tests/e2e/coupons.browser.js
 ```

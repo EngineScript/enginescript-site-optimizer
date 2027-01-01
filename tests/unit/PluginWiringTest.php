@@ -11,7 +11,7 @@
 final class PluginWiringTest extends EsOptimizerTestCase {
 
 	/**
-	 * Loading the plugin file registers the start-up hook, the filters that refuse blocked users, and Jetpack's three filters, and nothing else.
+	 * Loading the plugin file registers the start-up hook, the filters for blocked users and account privacy, and Jetpack's three filters, and nothing else.
 	 *
 	 * Jetpack reads its filters during plugins_loaded, before init, so they must exist when the plugin loads (CR-API-003).
 	 * Another plugin may ask who the user is during plugins_loaded too, and WordPress keeps the answer.
@@ -28,8 +28,34 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			'wp_is_application_passwords_available_for_user' => array( 10 => array( array( 'callback' => 'es_optimizer_users_filter_app_passwords', 'args' => 2 ) ) ),
 		);
 
-		$this->assertSame( array_merge( array( 'plugins_loaded' ), array_keys( $blocked ), $jetpack ), array_keys( $loaded['hooks'] ) );
-		$this->assertSame( $blocked, array_intersect_key( $loaded['hooks'], $blocked ), 'On a single site, blocked users are kept out of logins, sessions, password resets, and application passwords.' );
+		$privacy = array();
+		foreach (
+			array(
+				'wp_is_application_passwords_available' => array( PHP_INT_MAX, 'filter_app_passwords', 1 ),
+				'xmlrpc_enabled'                        => array( PHP_INT_MAX, 'filter_xmlrpc', 1 ),
+				'wp_xmlrpc_server_class'                => array( PHP_INT_MAX, 'refuse_xmlrpc', 1 ),
+				'wp_headers'                            => array( PHP_INT_MAX, 'filter_headers', 1 ),
+				'init'                                  => array( 10, 'remove_rsd_link', 1 ),
+				'request'                               => array( PHP_INT_MAX, 'filter_request', 1 ),
+				'wp_sitemaps_add_provider'              => array( PHP_INT_MAX, 'filter_sitemap', 2 ),
+				'oembed_response_data'                  => array( PHP_INT_MAX, 'filter_embed', 1 ),
+				'rest_request_before_callbacks'         => array( PHP_INT_MAX, 'filter_rest_users', 3 ),
+				'comment_class'                         => array( PHP_INT_MAX, 'filter_comment_class', 1 ),
+				'authenticate'                          => array( PHP_INT_MAX, 'filter_login_error', 1 ),
+				'rest_authentication_errors'            => array( PHP_INT_MAX, 'filter_login_error', 1 ),
+				'lost_password'                         => array( PHP_INT_MAX, 'answer_lost_password', 1 ),
+				'wp_login_errors'                       => array( 10, 'filter_confirmation', 1 ),
+				'lostpassword_post'                     => array( PHP_INT_MAX, 'answer_shop_lost_password', 2 ),
+				'woocommerce_lost_password_confirmation_message' => array( 10, 'filter_shop_confirmation', 1 ),
+			) as $hook => list( $priority, $name, $args )
+		) {
+			$privacy[ $hook ][ $priority ] = array( array( 'callback' => 'es_optimizer_privacy_' . $name, 'args' => $args ) );
+		}
+
+		$expected                  = array_merge( $blocked, $privacy );
+		$expected['authenticate'] = $blocked['authenticate'] + $privacy['authenticate'];
+		$this->assertSame( array_merge( array( 'plugins_loaded' ), array_keys( $expected ), $jetpack ), array_keys( $loaded['hooks'] ) );
+		$this->assertSame( $expected, array_intersect_key( $loaded['hooks'], $expected ), 'On a single site, blocked users are kept out of logins, sessions, password resets, and application passwords. The privacy settings are read when each hook runs.' );
 		$this->assertSame( array( 10 => array( array( 'callback' => 'es_optimizer_init_plugin', 'args' => 1 ) ) ), $loaded['hooks']['plugins_loaded'] );
 		foreach ( $jetpack as $hook ) {
 			$this->assertSame( array( PHP_INT_MAX => array( array( 'callback' => 'es_optimizer_filter_jetpack_ads', 'args' => 1 ) ) ), $loaded['hooks'][ $hook ], $hook );

@@ -71,6 +71,15 @@ if ( ! class_exists( 'WP_REST_Request' ) ) {
 		}
 
 		/**
+		 * Get the route.
+		 *
+		 * @return string Route.
+		 */
+		public function get_route(): string {
+			return $this->route;
+		}
+
+		/**
 		 * Set a parameter.
 		 *
 		 * @param string $key   Name.

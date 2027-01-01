@@ -93,6 +93,15 @@ namespace {
 	}
 
 	/**
+	 * Get the address of a page of the account area.
+	 *
+	 * @param string $endpoint Name of the page.
+	 * @return string Address.
+	 */
+	function wc_get_account_endpoint_url( $endpoint ) {
+	}
+
+	/**
 	 * Format a price in the shop's currency.
 	 *
 	 * @param float                $price Price.
