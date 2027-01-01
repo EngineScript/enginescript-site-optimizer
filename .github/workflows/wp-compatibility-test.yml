@@ -4253,6 +4253,57 @@ jobs:
               }
 
               /**
+               * The check of the plugins asks once, without the address of the site. All sites of a network share its result, which a failed request keeps and the uninstall removes.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_closed_and_abandoned_plugins(): void {
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  $installed = array();
+                  foreach (array('es-t-shut' => 'Shut Sample', 'es-t-old' => 'Old Sample', 'es-t-own' => 'Own Sample') as $folder => $name) {
+                      $installed[$folder . '/a.php'] = array('Name' => $name, 'Version' => '1.0', 'UpdateURI' => '');
+                  }
+                  wp_cache_set('plugins', array('' => $installed), 'plugins');
+                  $answers = new ArrayObject(array(array(
+                      'es-t-shut' => array('error' => 'closed', 'name' => 'Shut Sample', 'closed' => true, 'closed_date' => '2021-01-30', 'reason' => 'security-issue'),
+                      'es-t-old'  => array('name' => 'Old Sample', 'last_updated' => '2017-11-10 1:02pm GMT', 'tested' => '4.9.36'),
+                      'es-t-own'  => array('error' => 'Plugin not found.'),
+                  )));
+                  $requests = new ArrayObject();
+                  add_filter('pre_http_request', static function ($ignored, array $args, string $url) use ($requests, $answers): array {
+                      $requests[] = array($url, $args);
+                      return array('headers' => array(), 'body' => wp_json_encode($answers[0]), 'response' => array('code' => 200, 'message' => 'OK'), 'cookies' => array(), 'filename' => null);
+                  }, 10, 3);
+
+                  $this->assertArrayNotHasKey('es_optimizer_plugins', WP_Site_Health::get_tests()['direct']);
+                  $this->assertSame('plugins_checked', es_optimizer_plugins_check());
+                  $this->assertCount(1, $requests);
+                  $this->assertStringStartsWith('https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&request%5Bslugs%5D%5B0%5D=es-t-shut&', $requests[0][0]);
+                  $this->assertStringNotContainsString((string) wp_parse_url(home_url(), PHP_URL_HOST), wp_json_encode($requests[0]));
+
+                  $states = array('es-t-shut/a.php' => 'closed', 'es-t-old/a.php' => 'old', 'es-t-own/a.php' => 'other');
+                  $this->assertSame($states, array_map(static fn (array $plugin): string => $plugin['state'], es_optimizer_plugins_get_result()['plugins']));
+                  $this->assertSame(array('critical', 'es_optimizer_plugins'), array_values(array_intersect_key(WP_Site_Health::get_tests()['direct']['es_optimizer_plugins']['test'](), array('status' => 1, 'test' => 1))));
+                  $this->assertNotContains(WP_Site_Health::get_tests()['direct']['es_optimizer_plugins']['label'], array_column(es_optimizer_support_site_health_tests(), 'label'), 'The page shows it itself.');
+                  $this->assertArrayNotHasKey('_site_transient_es_optimizer_plugins_check', wp_load_alloptions(true), 'It is not loaded on every page.');
+
+                  $answers[0] = array('error' => 'Too many requests.');
+                  $this->assertSame('plugins_unreachable', es_optimizer_plugins_check());
+                  if (is_multisite()) {
+                      switch_to_blog(self::factory()->blog->create());
+                      wp_cache_set('plugins', array('' => $installed), 'plugins');
+                  }
+                  $this->assertSame($states, array_map(static fn (array $plugin): string => $plugin['state'], es_optimizer_plugins_get_result()['plugins']));
+                  if (is_multisite()) {
+                      restore_current_blog();
+                  }
+
+                  es_optimizer_uninstall_options();
+                  $this->assertFalse(get_site_transient('es_optimizer_plugins_check'));
+              }
+
+              /**
                * A settings file puts the settings back, through the sanitizer that WordPress runs when the option is saved.
                *
                * @since 2.8.0

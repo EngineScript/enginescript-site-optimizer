@@ -511,6 +511,7 @@ function es_optimizer_uninstall_network_options(): void {
 	// Every site is restored and cleaned, so the network's list of sites with changes goes too, and what the network keeps.
 	delete_site_option( ES_SITE_OPTIMIZER_AUTOLOAD_SITES_OPTION );
 	delete_site_option( 'es_optimizer_core_scan' );
+	delete_site_transient( 'es_optimizer_plugins_check' );
 }
 
 /**
@@ -538,6 +539,7 @@ function es_optimizer_uninstall_options(): void {
 		}
 
 		es_optimizer_uninstall_current_site_options();
+		delete_site_transient( 'es_optimizer_plugins_check' );
 	} finally {
 		$database->suppress_errors( $previous_suppression );
 	}

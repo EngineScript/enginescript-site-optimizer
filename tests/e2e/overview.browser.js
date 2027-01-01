@@ -20,6 +20,7 @@ function reset() {
 		foreach (['es_optimizer_uploads_scan', 'es_optimizer_support_checks', 'es_optimizer_meta_scan'] as $t) { delete_transient($t); }
 		foreach (['es_optimizer_users_scan', 'es_optimizer_coupons_job'] as $o) { delete_option($o); }
 		delete_site_option('es_optimizer_core_scan');
+		delete_site_transient('es_optimizer_plugins_check');
 		echo wp_json_encode(true);
 	` );
 }
@@ -91,7 +92,7 @@ async function first( { e, page } ) {
 	const before = stored();
 	const found = await findings( page );
 	const unchecked = ( found.get( 'Not checked' ) ?? [] ).map( ( [ tool ] ) => tool );
-	check( e, 'the tools without a result are named', unchecked.join( '|' ) === 'WordPress Files|Uploads Scan|Software Support|Users|Post Meta', unchecked );
+	check( e, 'the tools without a result are named, and both checks of the Software Support page', unchecked.join( '|' ) === 'WordPress Files|Uploads Scan|Software Support|Software Support|Users|Post Meta', unchecked );
 	check( e, 'the size of the autoloaded options is judged', /^The options that load on every page (?:take|are large:) \d.*B\. Site Health warns from 781\.3 KB\.$/.test( about( found, 'No problems found', 'Autoloaded Options' ) + about( found, 'Needs attention', 'Autoloaded Options' ) ), [ ...found ] );
 	check( e, 'nothing else is there', [ ...found.keys() ].every( ( group ) => [ 'Needs attention', 'Not checked', 'No problems found' ].includes( group ) ), [ ...found.keys() ] );
 	check( e, 'the page has no form', await page.locator( '#wpbody-content .wrap form' ).count() === 0 );
@@ -134,7 +135,7 @@ async function results( { e, page } ) {
 	check( e, 'so do accounts with signs of a bot, and none is named', /^\d+ accounts? (?:has|have) signs of a bot\./.test( users ) && time.test( users ) && ! ( await page.content() ).includes( 'e2e-ov-bot' ), users );
 	const meta = about( found, 'Other results', 'Post Meta' );
 	check( e, 'a scan of post meta is only named', meta.startsWith( 'The meta of these post types was scanned: ' ) && time.test( meta ), meta );
-	check( e, 'these tools are no longer among the unchecked ones', ( found.get( 'Not checked' ) ?? [] ).map( ( [ tool ] ) => tool ).join( '|' ) === 'WordPress Files|Software Support', found.get( 'Not checked' ) );
+	check( e, 'these tools are no longer among the unchecked ones', ( found.get( 'Not checked' ) ?? [] ).map( ( [ tool ] ) => tool ).join( '|' ) === 'WordPress Files|Software Support|Software Support', found.get( 'Not checked' ) );
 	await axe( page, e, 'Overview with results' );
 
 	php( `unlink(${ SAMPLE }); echo wp_json_encode(true);` );
@@ -148,10 +149,14 @@ async function narrowScreen( { e, page } ) {
 	php( `
 		es_optimizer_load_admin_files();
 		$scan = ['time' => time(), 'pending' => [['wp-admin', '']], 'counts' => ['changed' => 1284, 'unknown' => 1284, 'missing' => 1284]] + es_optimizer_uploads_new_scan();
+		$plugins = array_map(static fn (array $plugin): array => ['version' => $plugin['version'], 'state' => 'closed', 'date' => '2026-01-01', 'reason' => 'security-issue', 'tested' => '', 'title' => ''], es_optimizer_plugins_installed());
+		array_pop($plugins);
+		set_site_transient('es_optimizer_plugins_check', ['time' => time(), 'plugins' => $plugins], 600);
 		echo wp_json_encode(es_optimizer_core_save_scan($scan) && set_transient('es_optimizer_support_checks', ['time' => time(), 'results' => [es_optimizer_support_result('site_health', 'critical', 'A'), es_optimizer_support_result('woocommerce', 'recommended', 'B')]], 600));
 	` );
 	const found = await findings( page );
 	check( e, 'an unfinished check is in both groups', about( found, 'Needs attention', 'WordPress Files' ).includes( '3,852 files in the folders of WordPress need a look: Changed (1,284), Not part of WordPress (1,284), Missing (1,284).' ) && about( found, 'Not checked', 'WordPress Files' ).startsWith( 'The check of the WordPress files is not finished.' ), [ ...found ] );
+	check( e, 'so are the closed plugins, and one that was added later is not checked', /Closed on WordPress[.]org: [1-9][0-9]*[.] Without an update for two years: 0[.]/.test( about( found, 'Needs attention', 'Software Support' ) ) && about( found, 'Not checked', 'Software Support' ).startsWith( '1 plugin was added or updated after the last check of the plugins.' ), [ ...found ] );
 	check( e, 'the kept tests of Site Health are counted', about( found, 'Needs attention', 'Software Support' ).includes( 'Critical issues (1), Recommended improvements (1)' ), [ ...found ] );
 
 	const size = page.viewportSize();

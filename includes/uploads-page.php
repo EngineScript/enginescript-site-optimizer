@@ -760,15 +760,16 @@ function es_optimizer_uploads_render_name_cell( string $path, string $name, stri
 }
 
 /**
- * Print the link that searches the web for the name of a file.
+ * Print the link that searches the web for the name of a file or a plugin.
  *
  * @since 2.8.0
- * @param string $name File name, ready to show.
+ * @param string $name Name, ready to show.
+ * @param string $more Words to search for beside the name, after a space.
  */
-function es_optimizer_uploads_render_search_link( string $name ): void {
+function es_optimizer_uploads_render_search_link( string $name, string $more = '' ): void {
 	printf(
 		'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s<span class="screen-reader-text"> %3$s %4$s</span></a>',
-		esc_url( 'https://www.google.com/search?q=' . rawurlencode( '"' . $name . '"' ) ),
+		esc_url( 'https://www.google.com/search?q=' . rawurlencode( '"' . $name . '"' . $more ) ),
 		esc_html__( 'Search on Google', 'enginescript-site-optimizer' ),
 		esc_html( $name ),
 		/* translators: Hidden accessibility text. */
