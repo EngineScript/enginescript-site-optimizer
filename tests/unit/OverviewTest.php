@@ -141,6 +141,27 @@ final class OverviewTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * Files that are public, or that could not be tested, need attention. The ones that are not public do not, and no file is named.
+	 *
+	 * @return void
+	 */
+	public function test_exposed_files(): void {
+		$lines = function ( array $files, array $others = array() ): array {
+			es_optimizer_exposed_save_scan( $this->scan( $files, $others ) );
+
+			return $this->lines( es_optimizer_overview_find_exposed() );
+		};
+
+		$this->assertSame( array( 'unchecked: This site has not been checked for exposed files yet.' ), $this->lines( es_optimizer_overview_find_exposed(), 0 ) );
+		$this->assertSame( array( 'good: No private file is known to be public.' ), $lines( array() ) );
+		$this->assertSame( array( 'good: No private file is known to be public.' ), $lines( array( array( 'closed', 'log' ) ) ) );
+		$this->assertSame( array( 'critical: 1 private file in the folders of this site needs a look: Public (1).' ), $lines( array( array( 'public', 'log' ), array( 'closed', 'log' ) ) ) );
+		$this->assertSame( array( 'critical: 3 private files in the folders of this site need a look: Public (1), Could not be tested (2).' ), $lines( array( array( 'untested', 'log' ), array( 'public', 'settings' ), array( 'untested', 'log' ) ) ) );
+		$this->assertSame( array( 'recommended: 1 private file in the folders of this site needs a look: Could not be tested (1).' ), $lines( array( array( 'untested', 'log' ) ) ) );
+		$this->assertSame( array( 'unchecked: The check for exposed files is not finished.' ), $lines( array(), array( 'pending' => array( array( '/a.sql', '' ) ) ) ) );
+	}
+
+	/**
 	 * Software without support comes first, with its dates. Software that only its own system supports is not named.
 	 *
 	 * @return void
@@ -304,7 +325,7 @@ final class OverviewTest extends EsOptimizerTestCase {
 	public function test_only_tools_with_a_page_are_asked(): void {
 		$asked = static fn (): array => array_column( es_optimizer_overview_get_findings( es_optimizer_get_settings_pages() ), 'page' );
 
-		$this->assertSame( array( 'corefiles', 'uploads', 'support', 'support', 'support', 'users', 'autoload', 'postmeta' ), $asked() );
+		$this->assertSame( array( 'corefiles', 'uploads', 'exposed', 'support', 'support', 'support', 'users', 'autoload', 'postmeta' ), $asked() );
 
 		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ] = array( 'mode' => 'trash', 'total' => 5, 'done' => 5, 'state' => 'finished', 'failures' => 0, 'updated' => self::TIME );
 		$this->assertSame( array( 'coupons' ), array_column( es_optimizer_overview_get_findings( array( 'coupons' => array() ) ), 'page' ), 'A removal of coupons.' );
@@ -341,7 +362,8 @@ final class OverviewTest extends EsOptimizerTestCase {
 			'<h3>Needs attention (2)' . $list
 				. '<li>' . $address . 'uploads"><strong>Uploads Scan</strong></a><br>1 file in the uploads folder needs a look: Can run on the server (1).' . $checked
 				. '<li>' . $address . 'corefiles"><strong>WordPress Files</strong></a><br>1 file in the folders of WordPress needs a look: Missing (1).' . $checked . '</ul>'
-				. '<h3>Not checked (1)' . $list . '<li>' . $address . 'users"><strong>Users</strong></a><br>The users have not been scanned yet.</li></ul>'
+				. '<h3>Not checked (2)' . $list . '<li>' . $address . 'exposed"><strong>Exposed Files</strong></a><br>This site has not been checked for exposed files yet.</li>'
+				. '<li>' . $address . 'users"><strong>Users</strong></a><br>The users have not been scanned yet.</li></ul>'
 				. '<h3>No problems found (1)' . $list . '<li>' . $address . 'autoload"><strong>Autoloaded Options</strong></a><br>The options that load on every page take 412.0 KB. Site Health warns from 781.3 KB.</li></ul>'
 				. '<h3>Other results (1)' . $list . '<li>' . $address . 'postmeta"><strong>Post Meta</strong></a><br>The meta of these post types was scanned: Posts.' . $checked . '</ul>',
 			$page
@@ -358,7 +380,7 @@ final class OverviewTest extends EsOptimizerTestCase {
 		$before                                       = array( $GLOBALS['es_optimizer_test_options'] ?? array(), $GLOBALS['es_optimizer_test']['transients'] ?? array() );
 
 		$page = $this->capture( 'es_optimizer_overview_render_tab' );
-		$this->assertStringContainsString( '<p>The tools that have a result found nothing that needs attention.</p><h3>Not checked (3)</h3>', $page );
+		$this->assertStringContainsString( '<p>The tools that have a result found nothing that needs attention.</p><h3>Not checked (4)</h3>', $page );
 		$this->assertStringNotContainsString( 'Needs attention', $page );
 		$this->assertStringNotContainsString( 'Other results', $page );
 		$this->assertSame( $before, array( $GLOBALS['es_optimizer_test_options'] ?? array(), $GLOBALS['es_optimizer_test']['transients'] ?? array() ) );

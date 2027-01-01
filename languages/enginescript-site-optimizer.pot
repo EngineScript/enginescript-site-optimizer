@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-01T06:10:31+00:00\n"
+"POT-Creation-Date: 2027-01-01T07:24:43+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -121,7 +121,7 @@ msgid "Created %s."
 msgstr ""
 
 #: includes/access-page.php:133
-#: includes/admin.php:1065
+#: includes/admin.php:1072
 msgid "Who Controls This Site"
 msgstr ""
 
@@ -648,22 +648,22 @@ msgid "No speed change. It closes a way into the site."
 msgstr ""
 
 #: includes/admin.php:488
-#: includes/admin.php:874
+#: includes/admin.php:875
 msgid "What it does:"
 msgstr ""
 
 #: includes/admin.php:489
-#: includes/admin.php:875
+#: includes/admin.php:876
 msgid "Effect on your site:"
 msgstr ""
 
 #: includes/admin.php:490
-#: includes/admin.php:876
+#: includes/admin.php:877
 msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:686
-#: includes/admin.php:1226
+#: includes/admin.php:1233
 msgid "Site Optimizer Settings"
 msgstr ""
 
@@ -672,103 +672,109 @@ msgstr ""
 msgid "Site Optimizer"
 msgstr ""
 
-#: includes/admin.php:879
+#: includes/admin.php:880
 msgid "What it does, its effect on your site, and its performance"
 msgstr ""
 
-#: includes/admin.php:950
+#: includes/admin.php:951
 msgid "Show more details"
 msgstr ""
 
-#: includes/admin.php:977
-#: includes/admin.php:1117
-#: includes/overview.php:397
+#: includes/admin.php:978
+#: includes/admin.php:1124
+#: includes/overview.php:426
 msgid "Overview"
 msgstr ""
 
-#: includes/admin.php:983
-#: includes/admin.php:1118
+#: includes/admin.php:984
+#: includes/admin.php:1125
 msgid "Front End"
 msgstr ""
 
-#: includes/admin.php:989
-#: includes/admin.php:1119
+#: includes/admin.php:990
+#: includes/admin.php:1126
 msgid "Admin & Services"
 msgstr ""
 
-#: includes/admin.php:995
+#: includes/admin.php:996
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:1001
+#: includes/admin.php:1002
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:1010
+#: includes/admin.php:1011
 #: includes/coupons-page.php:420
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:1020
-#: includes/admin.php:1122
+#: includes/admin.php:1021
+#: includes/admin.php:1129
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:1030
-#: includes/admin.php:1124
+#: includes/admin.php:1031
+#: includes/admin.php:1131
 #: includes/transfer-page.php:248
 msgid "Export & Import"
 msgstr ""
 
-#: includes/admin.php:1050
+#: includes/admin.php:1051
 #: includes/uploads-page.php:368
 msgid "Uploads Scan"
 msgstr ""
 
-#: includes/admin.php:1056
+#: includes/admin.php:1057
 #: includes/core-files-page.php:265
 msgid "WordPress Files"
 msgstr ""
 
-#: includes/admin.php:1073
-#: includes/admin.php:1273
+#: includes/admin.php:1063
+#: includes/exposed-files-page.php:255
+msgid "Exposed Files"
+msgstr ""
+
+#: includes/admin.php:1080
+#: includes/admin.php:1280
 msgid "Account Privacy"
 msgstr ""
 
-#: includes/admin.php:1081
+#: includes/admin.php:1088
 #: includes/support-page.php:147
 msgid "Software Support"
 msgstr ""
 
-#: includes/admin.php:1120
+#: includes/admin.php:1127
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:1123
-#: includes/core-files-page.php:684
+#: includes/admin.php:1130
+#: includes/core-files-page.php:688
+#: includes/exposed-files-page.php:583
 #: includes/plugin-support-page.php:249
 #: includes/support-page.php:394
 msgid "Security"
 msgstr ""
 
-#: includes/admin.php:1128
+#: includes/admin.php:1135
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:1153
+#: includes/admin.php:1160
 msgid "Tools on this tab"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages.
-#: includes/admin.php:1199
+#: includes/admin.php:1206
 #, php-format
 msgid "Page %1$s of %2$s."
 msgstr ""
 
-#: includes/admin.php:1202
+#: includes/admin.php:1209
 #: includes/autoload-page.php:1232
 #: includes/coupons-page.php:1132
 #: includes/postmeta-page.php:1175
@@ -776,7 +782,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: includes/admin.php:1206
+#: includes/admin.php:1213
 #: includes/autoload-page.php:1236
 #: includes/coupons-page.php:1136
 #: includes/postmeta-page.php:1179
@@ -784,58 +790,59 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: includes/admin.php:1219
+#: includes/admin.php:1226
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:1234
+#: includes/admin.php:1241
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:1236
+#: includes/admin.php:1243
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:1240
+#: includes/admin.php:1247
+#: includes/exposed-files-page.php:519
 #: includes/plugin-support-page.php:173
 #: includes/uploads-page.php:776
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1255
+#: includes/admin.php:1262
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1264
+#: includes/admin.php:1271
 msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which columns and links to add to the admin area."
 msgstr ""
 
-#: includes/admin.php:1274
+#: includes/admin.php:1281
 msgid "Choose what visitors can learn about the accounts of this site, and which ways to log in from outside stay open."
 msgstr ""
 
-#: includes/admin.php:1296
+#: includes/admin.php:1303
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1354
+#: includes/admin.php:1361
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1356
+#: includes/admin.php:1363
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1362
+#: includes/admin.php:1369
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1364
+#: includes/admin.php:1371
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1383
+#: includes/admin.php:1390
 msgid "Settings"
 msgstr ""
 
@@ -1376,15 +1383,19 @@ msgstr ""
 msgid "%s (inactive plugin)"
 msgstr ""
 
-#: includes/bootstrap.php:115
+#: includes/bootstrap.php:117
 msgid "Support of the server software"
 msgstr ""
 
-#: includes/bootstrap.php:122
+#: includes/bootstrap.php:124
 msgid "WordPress files"
 msgstr ""
 
-#: includes/bootstrap.php:130
+#: includes/bootstrap.php:131
+msgid "Exposed files"
+msgstr ""
+
+#: includes/bootstrap.php:139
 msgid "Closed and abandoned plugins"
 msgstr ""
 
@@ -1406,7 +1417,7 @@ msgid "Not part of WordPress"
 msgstr ""
 
 #: includes/core-files-page.php:170
-msgid "Files in the folders of WordPress that do not belong to this version, program code beside them in the main folder of the site, and index.php files with code in wp-content. Look at each one before you delete it: security plugins, hosts, and other programs also put files there. Installing the same version again removes only what an earlier version left behind."
+msgid "Files in the folders of WordPress that do not belong to this version, program code beside them in the main folder of the site, and index.php files with code in wp-content. Backups, logs, and copies of wp-config.php in the main folder are on the Exposed Files page. Look at each one before you delete it: security plugins, hosts, and other programs also put files there. Installing the same version again removes only what an earlier version left behind."
 msgstr ""
 
 #: includes/core-files-page.php:173
@@ -1483,14 +1494,17 @@ msgid "Check the WordPress files"
 msgstr ""
 
 #: includes/core-files-page.php:338
+#: includes/exposed-files-page.php:319
 msgid "Continue the check"
 msgstr ""
 
 #: includes/core-files-page.php:342
+#: includes/exposed-files-page.php:322
 msgid "Check again from the start"
 msgstr ""
 
 #: includes/core-files-page.php:345
+#: includes/exposed-files-page.php:323
 msgid "Each click works for up to 15 seconds."
 msgstr ""
 
@@ -1545,22 +1559,26 @@ msgid "Re-install version %s"
 msgstr ""
 
 #: includes/core-files-page.php:506
+#: includes/exposed-files-page.php:408
 #: includes/uploads-page.php:619
 msgid "Listed files"
 msgstr ""
 
 #: includes/core-files-page.php:507
+#: includes/exposed-files-page.php:409
 #: includes/uploads-page.php:620
 msgid "File lists"
 msgstr ""
 
 #. translators: 1: Number of files kept, 2: Number of files found.
 #: includes/core-files-page.php:512
+#: includes/exposed-files-page.php:425
 #, php-format
 msgid "This list keeps %1$s of the %2$s files found. After you have dealt with these, check again for the others."
 msgstr ""
 
 #: includes/core-files-page.php:516
+#: includes/exposed-files-page.php:412
 #: includes/uploads-page.php:678
 msgid "No files of this kind were found."
 msgstr ""
@@ -1574,50 +1592,55 @@ msgid "\"Modified\" is stored with the file, and whoever writes a file can set i
 msgstr ""
 
 #: includes/core-files-page.php:542
+#: includes/exposed-files-page.php:441
 #: includes/uploads-page.php:654
 msgid "Delete the selected files"
 msgstr ""
 
 #: includes/core-files-page.php:551
+#: includes/exposed-files-page.php:445
 msgid "This site does not allow changes to its files from the admin area, so the files cannot be deleted here. Delete them over SFTP or SSH, or ask your host."
 msgstr ""
 
-#: includes/core-files-page.php:580
+#: includes/core-files-page.php:584
 #: includes/uploads-page.php:670
 msgid "Select all files on this page"
 msgstr ""
 
 #. translators: %s: File name.
-#: includes/core-files-page.php:612
+#: includes/core-files-page.php:616
+#: includes/exposed-files-page.php:485
 #: includes/uploads-page.php:716
 #, php-format
 msgid "Select the file %s"
 msgstr ""
 
-#: includes/core-files-page.php:643
+#: includes/core-files-page.php:647
 #: includes/uploads-page.php:905
 msgid "Delete this file"
 msgstr ""
 
-#: includes/core-files-page.php:657
+#: includes/core-files-page.php:661
+#: includes/exposed-files-page.php:555
 msgid "The files do not go to a trash: only a backup can bring them back. If a plugin, your host, or another program uses one of them, that part of the site stops working."
 msgstr ""
 
-#: includes/core-files-page.php:680
+#: includes/core-files-page.php:684
 msgid "The WordPress files are the official ones"
 msgstr ""
 
-#: includes/core-files-page.php:681
+#: includes/core-files-page.php:685
 msgid "Some WordPress files are not as they should be"
 msgstr ""
 
 #. translators: 1: Date and time, 2: Number of changed files, 3: Number of files that are not part of WordPress, 4: Number of missing files.
-#: includes/core-files-page.php:690
+#: includes/core-files-page.php:694
 #, php-format
 msgid "Site Optimizer last compared the files of WordPress with the official list on %1$s. Changed files: %2$s. Files that are not part of WordPress: %3$s. Missing files: %4$s."
 msgstr ""
 
-#: includes/core-files-page.php:697
+#: includes/core-files-page.php:701
+#: includes/exposed-files-page.php:596
 msgid "See the files, or check them again"
 msgstr ""
 
@@ -2066,6 +2089,163 @@ msgstr ""
 msgid "Open the coupon Trash"
 msgstr ""
 
+#: includes/exposed-files-page.php:59
+msgid "You do not have sufficient permissions to look for exposed files."
+msgstr ""
+
+#: includes/exposed-files-page.php:165
+msgid "Public"
+msgstr ""
+
+#: includes/exposed-files-page.php:166
+msgid "Anyone who knows or guesses the address of these files can read them, and many programs try such addresses on every site. Delete a file that nothing needs, move it out of the folder of the website, or block its address on the server."
+msgstr ""
+
+#: includes/exposed-files-page.php:169
+msgid "Could not be tested"
+msgstr ""
+
+#: includes/exposed-files-page.php:170
+msgid "The site gave no usable answer to its own request, so this page cannot say whether visitors can read these files. Open each address in a private window of your browser: if you see the file, or the browser downloads it, everybody can get it."
+msgstr ""
+
+#: includes/exposed-files-page.php:173
+msgid "Not public"
+msgstr ""
+
+#: includes/exposed-files-page.php:174
+msgid "The server did not give these files away. They are safe only as long as its rules stay as they are, so delete the ones that nothing needs."
+msgstr ""
+
+#: includes/exposed-files-page.php:188
+msgid "The history of the program code, as a whole folder"
+msgstr ""
+
+#: includes/exposed-files-page.php:189
+msgid "Shows the setup of PHP and the server"
+msgstr ""
+
+#: includes/exposed-files-page.php:190
+msgid "Settings, often with passwords"
+msgstr ""
+
+#: includes/exposed-files-page.php:191
+msgid "A log"
+msgstr ""
+
+#: includes/exposed-files-page.php:192
+msgid "A copy of a database"
+msgstr ""
+
+#: includes/exposed-files-page.php:193
+msgid "An archive, which can hold a copy of the site"
+msgstr ""
+
+#: includes/exposed-files-page.php:194
+msgid "A key or passwords"
+msgstr ""
+
+#: includes/exposed-files-page.php:195
+msgid "An old copy of a file"
+msgstr ""
+
+#: includes/exposed-files-page.php:206
+msgid "If a public file holds passwords or keys, change those too: someone may have read it already, and deleting it does not take them back. For a copy of wp-config.php these are the password of the database and the security keys."
+msgstr ""
+
+#: includes/exposed-files-page.php:221
+msgid "The check is finished."
+msgstr ""
+
+#: includes/exposed-files-page.php:236
+msgid "Find private files, such as backups, logs, and copies of wp-config.php, and test whether visitors can download them."
+msgstr ""
+
+#: includes/exposed-files-page.php:237
+msgid "Looks for settings files such as .env, copies of wp-config.php, copies of the database, archives, logs, keys, old copies of other files, PHP files that only show the setup of the server, and the folders .git and .svn. It looks in the main folder of the site, the folder of WordPress, and wp-content, but not in the folders inside them, and at the file that WP_DEBUG_LOG names. Then the site asks itself for the address of each file, without a login, and compares the start of the answer with the file. A firewall or a content delivery network can treat a real visitor differently, and the name of a file does not prove that it holds something secret. The Uploads Scan covers the uploads folder."
+msgstr ""
+
+#: includes/exposed-files-page.php:238
+msgid "The check changes nothing and sends nothing to other services: it only asks for addresses of this site. What a file contains is never shown or kept. Deleting a file removes it from the server for good, and only a backup can bring it back; only files from the last check can be deleted, and only while they are unchanged. The search link opens Google in a new tab and sends it the name of the file; nothing is sent before you click it."
+msgstr ""
+
+#: includes/exposed-files-page.php:239
+msgid "The check runs only when you start it, and visitors do not wait for it. It makes one request for each file it finds, and one to see whether the site answers itself. This takes a few seconds on most servers. After 15 seconds it stops, and a button continues it. The result is kept until the next check."
+msgstr ""
+
+#: includes/exposed-files-page.php:311
+#: includes/overview.php:162
+msgid "This site has not been checked for exposed files yet."
+msgstr ""
+
+#. translators: %s: Folders on the server, separated by commas.
+#: includes/exposed-files-page.php:316
+#, php-format
+msgid "Folders that are checked: %s"
+msgstr ""
+
+#: includes/exposed-files-page.php:322
+msgid "Look for exposed files"
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of files, 3: Number of private files among them, 4: Seconds.
+#: includes/exposed-files-page.php:340
+#, php-format
+msgid "Checked %1$s. Files looked at: %2$s. Private files found: %3$s. Time: %4$s seconds."
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of files, 3: Number of private files tested, 4: Seconds, 5: Number of files that are not tested yet.
+#: includes/exposed-files-page.php:342
+#, php-format
+msgid "Not finished yet; stopped %1$s. Files looked at: %2$s. Private files tested so far: %3$s, and %5$s are left. Time so far: %4$s seconds."
+msgstr ""
+
+#. translators: %s: Number of folders.
+#: includes/exposed-files-page.php:353
+#, php-format
+msgid "%s folder could not be read, so it was not checked."
+msgid_plural "%s folders could not be read, so they were not checked."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/exposed-files-page.php:357
+msgid "No private file was found in these folders."
+msgstr ""
+
+#: includes/exposed-files-page.php:536
+msgid "WordPress writes errors to debug.log while WP_DEBUG_LOG is on in wp-config.php, so a deleted log comes back. Switch the setting off there, or give it the path of a file outside the folder of the website."
+msgstr ""
+
+#: includes/exposed-files-page.php:540
+msgid "A folder such as .git holds the whole history of the code, and the program that publishes the site may need it, so it is not deleted here. If nothing needs it, delete the folder over SFTP or SSH. Otherwise block it on the server:"
+msgstr ""
+
+#: includes/exposed-files-page.php:541
+msgid "Nginx, in the server block of the site, before the other locations:"
+msgstr ""
+
+#: includes/exposed-files-page.php:542
+msgid "Apache, in the .htaccess file of the main folder:"
+msgstr ""
+
+#: includes/exposed-files-page.php:577
+msgid "Visitors can download private files of this site"
+msgstr ""
+
+#: includes/exposed-files-page.php:578
+msgid "Some private files could not be tested"
+msgstr ""
+
+#: includes/exposed-files-page.php:579
+msgid "No private file is known to be public"
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of public files, 3: Number of files that could not be tested, 4: Number of files that are not public.
+#: includes/exposed-files-page.php:589
+#, php-format
+msgid "Site Optimizer last looked for private files in the folders of this site on %1$s. Public: %2$s. Could not be tested: %3$s. Not public: %4$s."
+msgstr ""
+
 #: includes/leftovers.php:223
 msgid "This list shows the names that the search found in no installed code: not in WordPress, not in a plugin or theme, whether active or not. Names that WordPress, WooCommerce, or this plugin uses are never listed, and neither are names that start like an installed plugin or theme."
 msgstr ""
@@ -2384,7 +2564,7 @@ msgstr ""
 
 #. translators: 1: Heading, such as "Critical issues", 2: Number of results.
 #: includes/overview.php:60
-#: includes/overview.php:415
+#: includes/overview.php:444
 #: includes/plugin-support-page.php:193
 #: includes/support-page.php:307
 #, php-format
@@ -2439,140 +2619,156 @@ msgstr ""
 msgid "The files of WordPress are the official ones."
 msgstr ""
 
-#. translators: %s: Names and versions of programs, each with a date, separated by commas.
+#. translators: 1: Number of files, 2: The lists they are on, each with a number.
+#: includes/overview.php:173
+#, php-format
+msgid "%1$s private file in the folders of this site needs a look: %2$s."
+msgid_plural "%1$s private files in the folders of this site need a look: %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/overview.php:174
+msgid "The check for exposed files is not finished."
+msgstr ""
+
 #: includes/overview.php:175
+msgid "No private file is known to be public."
+msgstr ""
+
+#. translators: %s: Names and versions of programs, each with a date, separated by commas.
+#: includes/overview.php:203
 #, php-format
 msgid "The makers of this server software have ended its support: %s."
 msgstr ""
 
 #. translators: %s: Names and versions of programs, each with a date, separated by commas.
-#: includes/overview.php:180
+#: includes/overview.php:208
 #, php-format
 msgid "The support of this server software ends soon: %s."
 msgstr ""
 
-#: includes/overview.php:183
+#: includes/overview.php:211
 msgid "No server software is known to be without support, or to lose it soon."
 msgstr ""
 
-#: includes/overview.php:196
+#: includes/overview.php:224
 msgid "The health checks have not run in the last day."
 msgstr ""
 
-#: includes/overview.php:205
+#: includes/overview.php:233
 msgid "The health checks found no problem."
 msgstr ""
 
 #. translators: %s: Kinds of results, each with a number.
-#: includes/overview.php:207
+#: includes/overview.php:235
 #, php-format
 msgid "The health checks found: %s."
 msgstr ""
 
-#: includes/overview.php:221
+#: includes/overview.php:249
 msgid "The plugins were not checked in the last 30 days."
 msgstr ""
 
-#: includes/overview.php:228
+#: includes/overview.php:256
 msgid "No plugin is known to be closed or abandoned."
 msgstr ""
 
-#: includes/overview.php:229
+#: includes/overview.php:257
 msgid "Some plugins are closed or abandoned."
 msgstr ""
 
 #. translators: %s: Number of plugins.
-#: includes/overview.php:234
+#: includes/overview.php:262
 #, php-format
 msgid "%s plugin was added or updated after the last check of the plugins."
 msgid_plural "%s plugins were added or updated after the last check of the plugins."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/overview.php:250
+#: includes/overview.php:278
 #: includes/users-page.php:518
 msgid "The users have not been scanned yet."
 msgstr ""
 
-#: includes/overview.php:257
+#: includes/overview.php:285
 msgid "No account looks like a bot."
 msgstr ""
 
 #. translators: %s: Number of accounts.
-#: includes/overview.php:259
+#: includes/overview.php:287
 #, php-format
 msgid "%s account has signs of a bot."
 msgid_plural "%s accounts have signs of a bot."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/overview.php:273
+#: includes/overview.php:301
 msgid "The size of the autoloaded options could not be read."
 msgstr ""
 
 #. translators: 1: Size such as "1.2 MB", 2: Site Health's limit such as "781.3 KB".
-#: includes/overview.php:279
+#: includes/overview.php:307
 #, php-format
 msgid "The options that load on every page are large: %1$s. Site Health warns from %2$s."
 msgstr ""
 
 #. translators: 1: Size such as "412 KB", 2: Site Health's limit such as "781.3 KB".
-#: includes/overview.php:281
+#: includes/overview.php:309
 #, php-format
 msgid "The options that load on every page take %1$s. Site Health warns from %2$s."
 msgstr ""
 
-#: includes/overview.php:297
+#: includes/overview.php:325
 msgid "No post type was scanned in the last day."
 msgstr ""
 
 #. translators: %s: Names of post types, such as "Posts, Products".
-#: includes/overview.php:301
+#: includes/overview.php:329
 #, php-format
 msgid "The meta of these post types was scanned: %s."
 msgstr ""
 
 #. translators: 1: Number of coupons handled, 2: Number of coupons matching at the start.
-#: includes/overview.php:321
+#: includes/overview.php:349
 #, php-format
 msgid "The removal of coupons stopped after %1$s of %2$s, because the database could not be read."
 msgstr ""
 
 #. translators: 1: Number of coupons handled, 2: Number of coupons matching at the start.
-#: includes/overview.php:323
+#: includes/overview.php:351
 #, php-format
 msgid "Coupons are being removed: %1$s of %2$s so far."
 msgstr ""
 
 #. translators: 1: Number of coupons handled, 2: Number of coupons matching at the start.
-#: includes/overview.php:325
+#: includes/overview.php:353
 #, php-format
 msgid "The last removal of coupons is over: %1$s of %2$s were removed."
 msgstr ""
 
-#: includes/overview.php:368
+#: includes/overview.php:397
 msgid "Needs attention"
 msgstr ""
 
-#: includes/overview.php:372
+#: includes/overview.php:401
 #: includes/support-page.php:239
 msgid "Not checked"
 msgstr ""
 
-#: includes/overview.php:376
+#: includes/overview.php:405
 msgid "No problems found"
 msgstr ""
 
-#: includes/overview.php:380
+#: includes/overview.php:409
 msgid "Other results"
 msgstr ""
 
-#: includes/overview.php:400
+#: includes/overview.php:429
 msgid "The tools that have a result found nothing that needs attention."
 msgstr ""
 
 #. translators: %s: Date and time.
-#: includes/overview.php:435
+#: includes/overview.php:464
 #, php-format
 msgid "Checked %s."
 msgstr ""
@@ -4415,7 +4611,7 @@ msgstr ""
 #: uninstall.php:118
 #: uninstall.php:150
 #: uninstall.php:207
-#: uninstall.php:527
+#: uninstall.php:529
 msgid "The WordPress database object is unavailable."
 msgstr ""
 
@@ -4434,51 +4630,51 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:262
+#: uninstall.php:263
 #, php-format
 msgid "The current site changed while the settings of site %d were being deleted."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:278
+#: uninstall.php:279
 #, php-format
 msgid "The settings of site %d could not be verified as removed."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:288
+#: uninstall.php:289
 #, php-format
 msgid "The settings of site %d are still stored after deletion."
 msgstr ""
 
-#: uninstall.php:313
+#: uninstall.php:314
 msgid "The site-switch state could not be read."
 msgstr ""
 
-#: uninstall.php:348
-#: uninstall.php:354
-#: uninstall.php:361
+#: uninstall.php:349
+#: uninstall.php:355
+#: uninstall.php:362
 msgid "WordPress could not switch back to the original site."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:390
+#: uninstall.php:391
 #, php-format
 msgid "WordPress could not switch to site %d."
 msgstr ""
 
 #. translators: 1: Number of sites, 2: Comma-separated site IDs.
-#: uninstall.php:442
+#: uninstall.php:443
 #, php-format
 msgid "Settings could not be removed from %1$d site. Site ID: %2$s."
 msgid_plural "Settings could not be removed from %1$d sites. Site IDs, at most the first 20: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uninstall.php:501
+#: uninstall.php:502
 msgid "A site was created during removal."
 msgstr ""
 
-#: uninstall.php:553
+#: uninstall.php:555
 msgid "Site Optimizer removal failed"
 msgstr ""

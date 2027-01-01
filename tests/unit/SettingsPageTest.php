@@ -406,7 +406,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$_GET = array();
 		$this->assertSame( 'overview', $page() );
 
-		foreach ( array( 'overview', 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads', 'corefiles', 'access', 'privacy', 'support' ) as $key ) {
+		foreach ( array( 'overview', 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads', 'corefiles', 'exposed', 'access', 'privacy', 'support' ) as $key ) {
 			$_GET = array( 'tab' => $key );
 			$this->assertSame( $key, $page() );
 		}
@@ -421,7 +421,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	}
 
 	/**
-	 * The Security tab shows the uploads scan and the WordPress files. On a network, a site administrator has only Account Privacy there.
+	 * The Security tab shows the uploads scan, the WordPress files, and the exposed files. On a network, a site administrator has only Account Privacy there.
 	 *
 	 * @return void
 	 */
@@ -432,13 +432,18 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Security</a>', $page );
 		$this->assertStringContainsString( '<h2>Uploads Scan</h2><p>Find files in the uploads folder ', $page );
 		$this->assertStringContainsString( 'tab=corefiles">WordPress Files</a>', $page );
+		$this->assertStringContainsString( 'tab=exposed">Exposed Files</a>', $page );
 
 		$_GET = array( 'tab' => 'corefiles' );
 		$this->assertStringContainsString( '<h2>WordPress Files</h2><p>Compare the files of WordPress ', $this->capture( 'es_optimizer_settings_page' ) );
 
+		$_GET = array( 'tab' => 'exposed' );
+		$this->assertStringContainsString( '<h2>Exposed Files</h2><p>Find private files, such as backups, ', $this->capture( 'es_optimizer_settings_page' ) );
+
 		$GLOBALS['es_optimizer_test']['multisite'] = true;
 		$this->assertArrayNotHasKey( 'uploads', es_optimizer_get_settings_pages() );
 		$this->assertArrayNotHasKey( 'corefiles', es_optimizer_get_settings_pages() );
+		$this->assertArrayNotHasKey( 'exposed', es_optimizer_get_settings_pages() );
 		$this->assertStringContainsString( 'tab=privacy" class="nav-tab">Security</a>', $this->capture( 'es_optimizer_settings_page' ) );
 	}
 

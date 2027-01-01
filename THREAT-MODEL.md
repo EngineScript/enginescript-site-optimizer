@@ -4,14 +4,14 @@
 ## System
 
 A WordPress plugin (minimums WordPress 7.0, PHP 8.3) that turns off optional
-WordPress features, adds resource hints, and gives administrators eight tools
+WordPress features, adds resource hints, and gives administrators nine tools
 under Settings > Site Optimizer: Autoloaded Options, Post Meta, Used Coupons
 (WooCommerce only), Users (single sites only), Uploads Scan, WordPress Files,
-Who Controls This Site, and Software Support (the last four on a network for
-network administrators only). Its settings can also hide usernames from
-visitors and close author pages, XML-RPC, and application passwords. It runs
-inside every WordPress request of the site that activates it, on single sites
-and multisite.
+Exposed Files, Who Controls This Site, and Software Support (the last five on a
+network for network administrators only). Its settings can also hide usernames
+from visitors and close author pages, XML-RPC, and application passwords. It
+runs inside every WordPress request of the site that activates it, on single
+sites and multisite.
 Site owners install it from release archives; `.distignore` decides what ships.
 `tests/`, `stubs/`, `.github/`, and the lint and analysis configuration do not
 ship. The site is reachable from the internet, with public registration
@@ -73,7 +73,7 @@ process (assumed: trusted code).
   cross-site request, triggers a tab action: block, unblock, or delete users,
   export the user list, remove coupons, switch autoload flags, block meta keys,
   download or delete left-behind options and meta, scan the uploads folder,
-  check the WordPress files,
+  check the WordPress files, look for exposed files,
   show or delete a file, start a recording, or change settings. Where: S1, S3.
   Why: these actions
   delete data and change every request. (assumed)
@@ -120,7 +120,7 @@ process (assumed: trusted code).
   supported. Where: S9. (assumed)
 - W17 A request deletes a file of WordPress, of a plugin, or of a theme,
   `wp-config.php`, or a file that has changed since the check of the WordPress
-  files. Where: S13. (assumed)
+  files. Where: S13, S20. (assumed)
 - W18 A changed or added file in `wp-admin` or `wp-includes` is on none of the
   lists after a finished check, and is not one of the harmless files that the
   check leaves out (I34), for example because the official list was replaced on
@@ -168,6 +168,16 @@ process (assumed: trusted code).
   forged request. Where: S19. (assumed)
 - W32 After a finished check, a plugin that WordPress.org has closed is named
   among the ones without a problem or on no list. Where: S19. (assumed)
+- W33 The page, the kept result, the Overview, or Site Health shows what a
+  private file contains, or a principal who may not open the page learns the
+  name or the address of one. Where: S20. (assumed)
+- W34 After a finished check, a file of the listed kinds that a visitor can
+  download is named as not public, or is on no list. Known, and not in this
+  entry: what a firewall or a content delivery network answers to a visitor but
+  not to the site itself, files in other folders, and names that the check does
+  not know. Where: S20. (assumed)
+- W35 The check asks for an address that is not one of this site, or sends a
+  cookie or a login with its request. Where: S20. (assumed)
 
 ## Not wanted
 
@@ -221,8 +231,8 @@ process (assumed: trusted code).
 - paths: `includes/autoload-page.php`, `includes/postmeta-page.php`,
   `includes/coupons-page.php`, `includes/users-page.php`,
   `includes/uploads-page.php`, `includes/core-files-page.php`,
-  `includes/support-page.php`; `includes/access-page.php` has no form and
-  takes only a page number
+  `includes/exposed-files-page.php`, `includes/support-page.php`;
+  `includes/access-page.php` has no form and takes only a page number
 - reached by: P4; P1 to P3 by forged requests or direct `load-` requests
 - input: POST fields of each tab form, GET view and paging fields, the
   `es_find` nonce
@@ -235,6 +245,7 @@ process (assumed: trusted code).
     `es_optimizer_users_process_request`,
     `es_optimizer_uploads_process_request`,
     `es_optimizer_core_process_request`,
+    `es_optimizer_exposed_process_request`,
     `es_optimizer_support_process_request`,
     `es_optimizer_transfer_process_request`.
   - I6 The Users tab also requires `list_users`, to show it as well as to act
@@ -410,7 +421,7 @@ process (assumed: trusted code).
 ### S11 Uploads scan: reading, showing, and deleting files
 
 - paths: `includes/uploads.php`, `includes/uploads-rules.php`,
-  `includes/uploads-page.php` (S13 uses these functions too)
+  `includes/uploads-page.php` (S13 and S20 use these functions too)
 - reached by: P4, on a network only with `manage_network_options`
 - input: the IDs of the selected files, the ID of the file to show, the box
   that confirms a deletion; names and contents of files in the uploads folder,
@@ -571,7 +582,7 @@ process (assumed: trusted code).
 
 - paths: `includes/overview.php`
 - reached by: P4
-- input: the kept results of S4 to S7, S11 to S13, and S19; the size of the
+- input: the kept results of S4 to S7, S11 to S13, S19, and S20; the size of the
   autoloaded options; the versions of the server's software; names of post
   types, which P6 can write
 - invariants:
@@ -662,6 +673,45 @@ process (assumed: trusted code).
     `es_optimizer_plugins_render_row`.
 - sinks: the address of the request, the site transient with the result, HTML of
   the tab and of Site Health, the plugin name in a link to a Google search
+
+### S20 Exposed files: finding, asking for, and deleting private files
+
+- paths: `includes/exposed-files.php`, `includes/exposed-files-page.php`,
+  `includes/bootstrap.php`
+- reached by: P4, on a network only with `manage_network_options`; P1 to P3 by
+  forged requests; Site Health, also by WP-Cron, reads the kept result
+- input: names and contents of files in the main folder of the site, the folder
+  of WordPress, and `wp-content`, which P6 or an intruder can have written; the
+  path in `WP_DEBUG_LOG`; the answers of the site to its own requests; the IDs
+  of the selected files, and the box that confirms a deletion
+- invariants:
+  - I72 The page is offered, and a request is accepted, only for
+    `manage_options`, on a network for `manage_network_options`. The requests to
+    the site are made only when an administrator presses the button. Enforced:
+    `es_optimizer_uploads_available`, `es_optimizer_exposed_process_request`.
+  - I73 Only files that are on the disk are asked for, at an address made of this
+    site's own address and the encoded path. The request has no cookies and no
+    login, reads 8 KB, and follows no redirect to another site. Because it
+    carries nothing secret, it does not insist on a valid certificate. Enforced:
+    `es_optimizer_exposed_look`, `es_optimizer_exposed_place`,
+    `es_optimizer_exposed_ask`, `es_optimizer_autoload_request_page`.
+  - I74 What a file or an answer contains is only compared. The kept result has
+    the path, the kind, the size, and the times of a file. Enforced:
+    `es_optimizer_exposed_test`, `es_optimizer_uploads_add_found`.
+  - I75 A file is named as not public only after an answer that says so, and only
+    when the site also gave away a file that everybody may load. Everything else
+    is named as not tested. Enforced: `es_optimizer_exposed_site_answers`,
+    `es_optimizer_exposed_test`.
+  - I76 Only a listed file can be deleted, by its ID, while it is unchanged (I30
+    to I32), never a `.git` or `.svn` folder or a file in one, and not on a site
+    that forbids changes to its files (I43). Enforced:
+    `es_optimizer_exposed_get_deletable`, `es_optimizer_exposed_before_delete`,
+    `es_optimizer_exposed_delete`.
+  - I77 Site Health and the Overview get numbers, no names. Enforced:
+    `es_optimizer_exposed_test_files`, `es_optimizer_overview_find_exposed`.
+- sinks: `wp_delete_file`, HTTP requests to the site itself, HTML of the tab, a
+  link to each address, the file name in a link to a Google search, the network
+  option with the result
 
 ## Global invariants
 

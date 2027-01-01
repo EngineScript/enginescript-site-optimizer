@@ -42,6 +42,8 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/uploads-page.php';
 	require_once __DIR__ . '/core-files.php';
 	require_once __DIR__ . '/core-files-page.php';
+	require_once __DIR__ . '/exposed-files.php';
+	require_once __DIR__ . '/exposed-files-page.php';
 	require_once __DIR__ . '/support.php';
 	require_once __DIR__ . '/support-checks.php';
 	require_once __DIR__ . '/support-page.php';
@@ -98,7 +100,7 @@ function es_optimizer_forget_core_scan(): void {
 }
 
 /**
- * Add the plugin's tests to the tests of Site Health: the server software, and the WordPress files and the plugins once they were checked.
+ * Add the plugin's tests to the tests of Site Health: the server software, and the WordPress files, the exposed files, and the plugins once they were checked.
  *
  * @since 2.8.0
  * @param mixed $tests Tests by group.
@@ -121,6 +123,13 @@ function es_optimizer_add_site_health_test( mixed $tests ): mixed {
 		$tests['direct']['es_optimizer_core_files'] = [
 			'label' => __( 'WordPress files', 'enginescript-site-optimizer' ),
 			'test'  => es_optimizer_core_test_files( ... ),
+		];
+	}
+
+	if ( [] === ( es_optimizer_exposed_get_scan()['pending'] ?? null ) ) {
+		$tests['direct']['es_optimizer_exposed_files'] = [
+			'label' => __( 'Exposed files', 'enginescript-site-optimizer' ),
+			'test'  => es_optimizer_exposed_test_files( ... ),
 		];
 	}
 
