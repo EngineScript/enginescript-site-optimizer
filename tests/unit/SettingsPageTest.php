@@ -97,7 +97,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( ':is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }', $css );
 		$this->assertStringContainsString( '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap .button { height: auto; ', $css );
 
-		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.column-file, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.column-file, .column-used, .column-place, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap td.column-primary { min-width: 0; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap td.column-primary:first-child ~ td { flex: 0 1 100%; } }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .column-passwords ul { margin: 0; }' . "\n", $css );
@@ -130,6 +130,8 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			array_fill_keys( array( 'name', 'size', 'autoload', 'usage', 'newest' ), '' ),
 			array_fill_keys( array( 'key', 'posts', 'size', 'newest', 'mention' ), '' ),
 			es_optimizer_meta_columns(),
+			es_optimizer_content_columns( 'text' ),
+			es_optimizer_content_place_columns(),
 			es_optimizer_coupons_columns(),
 			es_optimizer_users_columns(),
 			es_optimizer_get_menu_shortcut_columns(),
@@ -386,11 +388,12 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="page">Database</a>', $html );
 		$this->assertStringContainsString( '<nav aria-label="Tools on this tab"><ul class="subsubsub"><li><a href="', $html );
 		$this->assertStringContainsString( 'tab=autoload" class="current" aria-current="page">Autoloaded Options</a> |</li>' . "\n" . '<li>', $html, 'The line break is the space after the separator.' );
-		$this->assertStringContainsString( 'tab=postmeta">Post Meta</a></li>' . "\n" . '</ul></nav>', $html );
+		$this->assertStringContainsString( 'tab=postmeta">Post Meta</a> |</li>', $html );
+		$this->assertStringContainsString( 'tab=content">Shortcodes &amp; Blocks</a></li>' . "\n" . '</ul></nav>', $html );
 
 		$html = $tabs( 'postmeta' );
 		$this->assertStringContainsString( 'class="nav-tab nav-tab-active" aria-current="true">Database</a>', $html, 'The tab is the current one, but its link leads to another page.' );
-		$this->assertStringContainsString( 'tab=postmeta" class="current" aria-current="page">Post Meta</a></li>', $html );
+		$this->assertStringContainsString( 'tab=postmeta" class="current" aria-current="page">Post Meta</a> |</li>', $html );
 		$this->assertSame( 1, substr_count( $html, 'nav-tab-active' ) );
 	}
 
@@ -406,7 +409,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$_GET = array();
 		$this->assertSame( 'overview', $page() );
 
-		foreach ( array( 'overview', 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads', 'corefiles', 'exposed', 'access', 'privacy', 'support' ) as $key ) {
+		foreach ( array( 'overview', 'frontend', 'services', 'autoload', 'postmeta', 'content', 'coupons', 'users', 'uploads', 'corefiles', 'exposed', 'access', 'privacy', 'support' ) as $key ) {
 			$_GET = array( 'tab' => $key );
 			$this->assertSame( $key, $page() );
 		}

@@ -342,7 +342,7 @@ function es_optimizer_autoload_checks_autoload( string $content, string $name ):
  * @param array<int, array{type: string, slug: string, name: string, active: bool, keys: array<int, string>, path: string}>                                                             $sources  Installed plugins and themes.
  * @param array{names: array<int, non-empty-string>, prefixes: array<int, non-empty-string>, parts: array<int, non-empty-string>}                                                       $patterns Patterns that capture a quoted name, a quoted prefix, and a quoted part.
  * @param float                                                                                                                                                                         $deadline Time at which to stop.
- * @param array{names: array<array-key, array<int, string>>, prefixes: array<array-key, array<int, string>>, parts: array<array-key, array<string, bool>>, checked: array<int, string>} $hits Keys per name and per prefix, and names checked against the autoloaded options, updated.
+ * @param array{names: array<array-key, array<int, string>>, prefixes: array<array-key, array<int, string>>, parts: array<array-key, array<string, bool>>, checked: array<int, string>} $hits     Keys per name and per prefix, and names checked against the autoloaded options, updated.
  * @return bool Whether every file was read before the deadline and searched without an error.
  */
 function es_optimizer_autoload_search_sources( array $sources, array $patterns, float $deadline, array &$hits ): bool {
@@ -351,7 +351,7 @@ function es_optimizer_autoload_search_sources( array $sources, array $patterns, 
 	foreach ( $sources as $source ) {
 		$key = $source['type'] . ':' . $source['slug'];
 
-		foreach ( es_optimizer_autoload_php_files( $source['path'] ) as $file ) {
+		foreach ( es_optimizer_autoload_code_files( $source['path'] ) as $file ) {
 			if ( microtime( true ) > $deadline ) {
 				return false;
 			}
@@ -424,19 +424,21 @@ function es_optimizer_autoload_matches( array $patterns, string $content ): ?arr
 }
 
 /**
- * List the PHP files of a plugin or theme: the file itself, or every PHP file under its folder.
+ * List the files with code of a plugin or theme: the file itself, or every such file under its folder.
  *
  * Folders named node_modules or .git, linked folders inside a plugin or theme, and files over 2 MB are
  * skipped. The folder of a plugin or theme can itself be a link; WordPress runs such a plugin like any other.
  *
  * @since 2.5.0
- * @param string $path  Plugin file or folder, or theme folder.
- * @param int    $depth Folder depth reached.
+ * @since 2.8.0 The $endings parameter; the name was es_optimizer_autoload_php_files().
+ * @param string             $path    Plugin file or folder, or theme folder.
+ * @param int                $depth   Folder depth reached.
+ * @param array<int, string> $endings Endings of the names of the files to list.
  * @return array<int, string> File paths.
  */
-function es_optimizer_autoload_php_files( string $path, int $depth = 0 ): array {
+function es_optimizer_autoload_code_files( string $path, int $depth = 0, array $endings = [ 'php' ] ): array {
 	if ( is_file( $path ) ) {
-		return str_ends_with( $path, '.php' ) && filesize( $path ) <= ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_FILE ? [ $path ] : [];
+		return es_optimizer_autoload_is_code_file( $path, $endings ) ? [ $path ] : [];
 	}
 
 	$entries = $depth <= 25 && is_dir( $path ) && ( 0 === $depth || ! is_link( $path ) ) ? scandir( $path ) : false;
@@ -448,10 +450,22 @@ function es_optimizer_autoload_php_files( string $path, int $depth = 0 ): array 
 	$files = [];
 
 	foreach ( array_diff( $entries, [ '.', '..', 'node_modules', '.git' ] ) as $entry ) {
-		array_push( $files, ...es_optimizer_autoload_php_files( $path . '/' . $entry, $depth + 1 ) );
+		array_push( $files, ...es_optimizer_autoload_code_files( $path . '/' . $entry, $depth + 1, $endings ) );
 	}
 
 	return $files;
+}
+
+/**
+ * Check whether a file has one of the endings and is small enough to be searched.
+ *
+ * @since 2.8.0
+ * @param string             $file    File path.
+ * @param array<int, string> $endings Endings of the names of the files to list.
+ * @return bool Whether the file is listed.
+ */
+function es_optimizer_autoload_is_code_file( string $file, array $endings ): bool {
+	return in_array( pathinfo( $file, PATHINFO_EXTENSION ), $endings, true ) && filesize( $file ) <= ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_FILE;
 }
 
 /**

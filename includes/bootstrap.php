@@ -35,6 +35,9 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/autoload-leftovers.php';
 	require_once __DIR__ . '/postmeta-page.php';
 	require_once __DIR__ . '/postmeta-leftovers.php';
+	require_once __DIR__ . '/content.php';
+	require_once __DIR__ . '/content-code.php';
+	require_once __DIR__ . '/content-page.php';
 	require_once __DIR__ . '/coupons-page.php';
 	require_once __DIR__ . '/users-page.php';
 	require_once __DIR__ . '/uploads-rules.php';

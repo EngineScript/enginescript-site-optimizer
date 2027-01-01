@@ -4,7 +4,7 @@
  * See tests/e2e/README.md for how to run it. The environment variables are described there.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, literal, submitForm, axe, tabHelp, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=corefiles`;
 // WordPress runs the file in mu-plugins on every request, so its code does nothing that shows.
@@ -29,16 +29,6 @@ const SAMPLES = [
 	{ listed: false, path: 'es-e2e/other-program.php', text: CODE },
 	{ listed: false, path: 'wp-admin/es-e2e/index.php', text: '<?php\n// Silence is golden.\n' },
 ];
-
-/**
- * Write a value as PHP code.
- *
- * @param {unknown} value Value that JSON can hold.
- * @return {string} PHP expression.
- */
-function literal( value ) {
-	return `json_decode(base64_decode('${ Buffer.from( JSON.stringify( value ), 'utf8' ).toString( 'base64' ) }'), true)`;
-}
 
 /** Put the files of WordPress back, and remove the samples, the last result, and the prepared offer. */
 function reset() {

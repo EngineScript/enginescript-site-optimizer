@@ -139,17 +139,17 @@ async function tabs( { e, page } ) {
 	}
 }
 
-// 2. The Database tab has a second row with both tools, and every address from before the new tabs still works.
+// 2. The Database tab has a second row with its tools, and every address from before the new tabs still works.
 async function secondRowAndAddresses( { e, page } ) {
 	const row = page.locator( 'nav[aria-label="Tools on this tab"] a' );
 	await page.goto( SETTINGS );
 	await page.locator( 'a.nav-tab', { hasText: 'Database' } ).click();
 	await row.filter( { hasText: 'Post Meta' } ).click();
 	await page.locator( '#wpbody-content .wrap h2', { hasText: 'Post Meta' } ).first().waitFor();
-	check( e, 'the second row opens the other tool', await row.filter( { hasText: 'Post Meta' } ).getAttribute( 'aria-current' ) === 'page' && await row.count() === 2 );
+	check( e, 'the second row opens the other tool', await row.filter( { hasText: 'Post Meta' } ).getAttribute( 'aria-current' ) === 'page' && await row.count() === 3 );
 	check( e, 'the tab stays the current one', await page.locator( 'a.nav-tab-active' ).innerText() === 'Database' && await page.locator( 'a.nav-tab-active' ).getAttribute( 'aria-current' ) === 'true' );
 
-	const addresses = { overview: 'Overview', frontend: 'Front End', autoload: 'Database', postmeta: 'Database', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', privacy: 'Security', support: 'Security', transfer: 'Export & Import', unknown: 'Overview' };
+	const addresses = { overview: 'Overview', frontend: 'Front End', autoload: 'Database', postmeta: 'Database', content: 'Database', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', privacy: 'Security', support: 'Security', transfer: 'Export & Import', unknown: 'Overview' };
 	for ( const [ key, label ] of Object.entries( addresses ) ) {
 		await page.goto( `${ SETTINGS }&tab=${ key }` );
 		const active = await page.locator( 'a.nav-tab-active' ).innerText();

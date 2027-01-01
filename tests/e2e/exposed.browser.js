@@ -4,7 +4,7 @@
  * See tests/e2e/README.md for how to run it. The environment variables are described there.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, wp, php, literal, submitForm, axe, tabHelp, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=exposed`;
 // Every sample holds this text, which must never be on the page.
@@ -38,16 +38,6 @@ const RULES = [
 	'RedirectMatch 302 "/es-e2e-away[.]log$" "http://example.invalid/"',
 	'',
 ].join( '\n' );
-
-/**
- * Write a value as PHP code.
- *
- * @param {unknown} value Value that JSON can hold.
- * @return {string} PHP expression.
- */
-function literal( value ) {
-	return `json_decode(base64_decode('${ Buffer.from( JSON.stringify( value ), 'utf8' ).toString( 'base64' ) }'), true)`;
-}
 
 /**
  * Add a rule at the end of the .htaccess file in the main folder, in place of an earlier one.

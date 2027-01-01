@@ -66,7 +66,7 @@ class Es_Optimizer_Test_Sqlite extends wpdb {
 		$this->sqlite->createFunction( 'get_lock', static fn (): int => 1, 2 );
 		$this->sqlite->createFunction( 'release_lock', static fn (): int => 1, 1 );
 		$this->sqlite->exec( 'CREATE TABLE wp_options (option_id INTEGER PRIMARY KEY AUTOINCREMENT, option_name TEXT COLLATE NOCASE UNIQUE, option_value TEXT, autoload TEXT)' );
-		$this->sqlite->exec( 'CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY AUTOINCREMENT, post_type TEXT, post_status TEXT, post_name TEXT, post_content TEXT)' );
+		$this->sqlite->exec( 'CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY AUTOINCREMENT, post_type TEXT, post_status TEXT, post_name TEXT, post_content TEXT, post_excerpt TEXT DEFAULT \'\')' );
 		$this->sqlite->exec( 'CREATE TABLE wp_postmeta (meta_id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER, meta_key TEXT COLLATE NOCASE, meta_value TEXT)' );
 		$this->sqlite->exec( 'CREATE TABLE wp_usermeta (umeta_id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, meta_key TEXT COLLATE NOCASE, meta_value TEXT)' );
 	}

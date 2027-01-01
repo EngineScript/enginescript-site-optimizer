@@ -18,6 +18,7 @@ any of these features.
 | `settings.browser.js` | Opens every tab of the settings screen in Chromium, Firefox, and WebKit, saves both settings forms and checks that each keeps the settings of the other, switches the menu shortcuts on and off and opens the screen of each (with a block theme, a classic theme, and as an Editor), and opens the addresses the tools had before the tabs were regrouped |
 | `autoload.browser.js` | Drives the Autoloaded Options page in Chromium, Firefox, and WebKit: switching options off and on, keeping one off (through a real WP-Cron request), deleting options left behind with the download first and the import of the file afterwards, and the WP-CLI rescue of both features |
 | `postmeta.browser.js` | Drives the Post Meta page in the three browsers, with products added through the editor, the REST API, WP-CLI, and duplication, and deletes values left behind, with the download first and the import of the file afterwards |
+| `content.browser.js` | Drives the Shortcodes & Blocks page in the three browsers, with sample content, a widget, one active plugin that adds its shortcodes only for visitors and its block only in the editor, and one plugin that is not active: the four lists, with no other name on them (WooCommerce and Sensei LMS are active), that the check changes no content, that a visitor sees what the lists say, the places of a name with their links to the editor and the page, a place that was dealt with, what an activated plugin changes, and a check that goes on where it stopped |
 | `users.browser.js` | Drives the Users tab in the three browsers: the scan, the optional mail-domain check, the filter and normal domains, blocking (with a real login attempt), deleting with its confirmation, marking as real, and the CSV export |
 | `uploads.browser.js` | Drives the Uploads Scan page in the three browsers with harmless sample files: the scan and its five lists, the dates and the search link of a row, the preview and its delete button, the box that selects all, that a message is gone after a reload, deleting with its confirmation, what is refused (a changed file, a path in the form), a link, and a scan that goes on where it stopped |
 | `corefiles.browser.js` | Drives the WordPress Files page in the three browsers, on a site with one changed, two missing, and several added files: the three lists and why each file is on its list, the search links, the preview, deleting with its confirmation, what is refused (a file of WordPress, a changed file, a path in the form, any deletion on a site that forbids it), a check that goes on where it stopped, the result in Site Health, and WordPress's own re-install, which repairs the files. The site needs access to WordPress.org |
@@ -82,6 +83,7 @@ export E2E_WP_CLI='["docker","exec","-u","www-data","-w","/var/www/html","es-e2e
 node tests/e2e/settings.browser.js
 node tests/e2e/autoload.browser.js
 node tests/e2e/postmeta.browser.js chromium
+node tests/e2e/content.browser.js
 node tests/e2e/users.browser.js
 node tests/e2e/uploads.browser.js
 node tests/e2e/corefiles.browser.js

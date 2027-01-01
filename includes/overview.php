@@ -357,6 +357,45 @@ function es_optimizer_overview_find_coupons(): array {
 }
 
 /**
+ * Get what the check for left-behind shortcodes and blocks found.
+ *
+ * Blocks that still show their contents, and names that are not certain, do not need attention.
+ *
+ * @since 2.8.0
+ * @return array<int, array{state: string, text: string, time: int}> Findings.
+ */
+function es_optimizer_overview_find_content(): array {
+	$scan = es_optimizer_content_get_scan();
+
+	if ( null === $scan ) {
+		return [ es_optimizer_overview_finding( 'unchecked', __( 'The content has not been checked for left-behind shortcodes and blocks yet.', 'enginescript-site-optimizer' ) ) ];
+	}
+
+	if ( 'done' !== $scan['step'] ) {
+		return [ es_optimizer_overview_finding( 'unchecked', __( 'The check for left-behind shortcodes and blocks is not finished.', 'enginescript-site-optimizer' ), $scan['time'] ) ];
+	}
+
+	$sources  = es_optimizer_content_get_sources();
+	$labels   = array_map( static fn ( array $group ): string => $group['label'], es_optimizer_content_groups() );
+	$counts   = array_map( count( ... ), es_optimizer_content_get_lists( $scan['names'], $sources ) );
+	$wrong    = $counts['text'] + $counts['missing'];
+	$findings = [];
+
+	if ( $wrong > 0 ) {
+		/* translators: 1: Number of shortcodes and blocks, 2: The lists they are on, each with a number. */
+		$findings[] = es_optimizer_overview_finding( 'recommended', sprintf( _n( '%1$s left-behind shortcode or block needs a look: %2$s.', '%1$s left-behind shortcodes or blocks need a look: %2$s.', $wrong, 'enginescript-site-optimizer' ), number_format_i18n( $wrong ), es_optimizer_overview_list_counts( $labels, array_intersect_key( $counts, array_flip( [ 'text', 'missing' ] ) ) ) ), $scan['time'] );
+	}
+
+	if ( es_optimizer_content_get_signature( $sources ) !== $scan['signature'] ) {
+		$findings[] = es_optimizer_overview_finding( 'unchecked', __( 'Plugins or themes have changed since the content was checked.', 'enginescript-site-optimizer' ), $scan['time'] );
+	} elseif ( [] === $findings ) {
+		$findings[] = es_optimizer_overview_finding( 'good', __( 'No left-behind shortcode or block needs attention.', 'enginescript-site-optimizer' ), $scan['time'] );
+	}
+
+	return $findings;
+}
+
+/**
  * Ask the tools that this person has on this site, the ones about security first.
  *
  * @since 2.8.0
@@ -372,6 +411,7 @@ function es_optimizer_overview_get_findings( array $pages ): array {
 		'users'     => [ es_optimizer_overview_find_users( ... ) ],
 		'autoload'  => [ es_optimizer_overview_find_autoload( ... ) ],
 		'postmeta'  => [ es_optimizer_overview_find_post_meta( ... ) ],
+		'content'   => [ es_optimizer_overview_find_content( ... ) ],
 		'coupons'   => [ es_optimizer_overview_find_coupons( ... ) ],
 	];
 	$findings = [];

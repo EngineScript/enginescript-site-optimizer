@@ -318,6 +318,36 @@ final class OverviewTest extends EsOptimizerTestCase {
 	}
 
 	/**
+	 * Left-behind shortcodes and blocks need attention when visitors see them as text, or miss them.
+	 *
+	 * @return void
+	 */
+	public function test_left_behind_content(): void {
+		$entry = static fn ( string $kind, string $name, string $look ): array => array( 'kind' => $kind, 'name' => $name, 'look' => $look, 'sample' => '', 'count' => 1, 'published' => 1, 'places' => array( '4' ), 'found' => array(), 'seen' => '' );
+		$lines = function ( array $names, string $step = 'done', bool $is_current = true ): array {
+			es_optimizer_content_save_scan( array( 'time' => self::TIME, 'step' => $step, 'names' => $names ) + es_optimizer_content_new_scan( $is_current ? es_optimizer_content_get_signature( es_optimizer_content_get_sources() ) : 'other' ) );
+			$found = $this->lines( es_optimizer_overview_find_content() );
+			delete_option( ES_SITE_OPTIMIZER_CONTENT_SCAN_OPTION );
+
+			return $found;
+		};
+
+		$text    = $entry( 'shortcode', 'old_form', 'certain' );
+		$missing = $entry( 'block', 'old/form', 'missing' );
+		$others  = array( $entry( 'block', 'old/card', 'saved' ), $entry( 'shortcode', 'year', 'word' ) );
+		$wrong   = 'recommended: 1 left-behind shortcode or block needs a look: Shown as text (1).';
+
+		$this->assertSame( array( 'unchecked: The content has not been checked for left-behind shortcodes and blocks yet.' ), $this->lines( es_optimizer_overview_find_content(), 0 ) );
+		$this->assertSame( array( 'unchecked: The check for left-behind shortcodes and blocks is not finished.' ), $lines( array( $text ), 'code' ) );
+		$this->assertSame( array( 'good: No left-behind shortcode or block needs attention.' ), $lines( array() ) );
+		$this->assertSame( array( 'good: No left-behind shortcode or block needs attention.' ), $lines( $others ) );
+		$this->assertSame( array( $wrong ), $lines( array( $text, ...$others ) ) );
+		$this->assertSame( array( 'recommended: 2 left-behind shortcodes or blocks need a look: Shown as text (1), Missing from the page (1).' ), $lines( array( $text, $missing ) ) );
+		$this->assertSame( array( $wrong, 'unchecked: Plugins or themes have changed since the content was checked.' ), $lines( array( $text ), 'done', false ) );
+		$this->assertSame( array( 'unchecked: Plugins or themes have changed since the content was checked.' ), $lines( array(), 'done', false ) );
+	}
+
+	/**
 	 * Only the tools that this person has on this site are asked.
 	 *
 	 * @return void
@@ -325,7 +355,7 @@ final class OverviewTest extends EsOptimizerTestCase {
 	public function test_only_tools_with_a_page_are_asked(): void {
 		$asked = static fn (): array => array_column( es_optimizer_overview_get_findings( es_optimizer_get_settings_pages() ), 'page' );
 
-		$this->assertSame( array( 'corefiles', 'uploads', 'exposed', 'support', 'support', 'support', 'users', 'autoload', 'postmeta' ), $asked() );
+		$this->assertSame( array( 'corefiles', 'uploads', 'exposed', 'support', 'support', 'support', 'users', 'autoload', 'postmeta', 'content' ), $asked() );
 
 		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ] = array( 'mode' => 'trash', 'total' => 5, 'done' => 5, 'state' => 'finished', 'failures' => 0, 'updated' => self::TIME );
 		$this->assertSame( array( 'coupons' ), array_column( es_optimizer_overview_get_findings( array( 'coupons' => array() ) ), 'page' ), 'A removal of coupons.' );
@@ -335,7 +365,7 @@ final class OverviewTest extends EsOptimizerTestCase {
 		$this->assertNotContains( 'users', $asked(), 'The Users page needs the right to see the accounts.' );
 
 		$GLOBALS['es_optimizer_test']['multisite'] = true;
-		$this->assertSame( array( 'autoload', 'postmeta' ), $asked(), 'The administrator of a site on a network.' );
+		$this->assertSame( array( 'autoload', 'postmeta', 'content' ), $asked(), 'The administrator of a site on a network.' );
 		$this->assertSame( array(), es_optimizer_overview_get_findings( array() ) );
 	}
 
@@ -362,8 +392,9 @@ final class OverviewTest extends EsOptimizerTestCase {
 			'<h3>Needs attention (2)' . $list
 				. '<li>' . $address . 'uploads"><strong>Uploads Scan</strong></a><br>1 file in the uploads folder needs a look: Can run on the server (1).' . $checked
 				. '<li>' . $address . 'corefiles"><strong>WordPress Files</strong></a><br>1 file in the folders of WordPress needs a look: Missing (1).' . $checked . '</ul>'
-				. '<h3>Not checked (2)' . $list . '<li>' . $address . 'exposed"><strong>Exposed Files</strong></a><br>This site has not been checked for exposed files yet.</li>'
-				. '<li>' . $address . 'users"><strong>Users</strong></a><br>The users have not been scanned yet.</li></ul>'
+				. '<h3>Not checked (3)' . $list . '<li>' . $address . 'exposed"><strong>Exposed Files</strong></a><br>This site has not been checked for exposed files yet.</li>'
+				. '<li>' . $address . 'users"><strong>Users</strong></a><br>The users have not been scanned yet.</li>'
+				. '<li>' . $address . 'content"><strong>Shortcodes &amp; Blocks</strong></a><br>The content has not been checked for left-behind shortcodes and blocks yet.</li></ul>'
 				. '<h3>No problems found (1)' . $list . '<li>' . $address . 'autoload"><strong>Autoloaded Options</strong></a><br>The options that load on every page take 412.0 KB. Site Health warns from 781.3 KB.</li></ul>'
 				. '<h3>Other results (1)' . $list . '<li>' . $address . 'postmeta"><strong>Post Meta</strong></a><br>The meta of these post types was scanned: Posts.' . $checked . '</ul>',
 			$page
@@ -380,7 +411,7 @@ final class OverviewTest extends EsOptimizerTestCase {
 		$before                                       = array( $GLOBALS['es_optimizer_test_options'] ?? array(), $GLOBALS['es_optimizer_test']['transients'] ?? array() );
 
 		$page = $this->capture( 'es_optimizer_overview_render_tab' );
-		$this->assertStringContainsString( '<p>The tools that have a result found nothing that needs attention.</p><h3>Not checked (4)</h3>', $page );
+		$this->assertStringContainsString( '<p>The tools that have a result found nothing that needs attention.</p><h3>Not checked (5)</h3>', $page );
 		$this->assertStringNotContainsString( 'Needs attention', $page );
 		$this->assertStringNotContainsString( 'Other results', $page );
 		$this->assertSame( $before, array( $GLOBALS['es_optimizer_test_options'] ?? array(), $GLOBALS['es_optimizer_test']['transients'] ?? array() ) );

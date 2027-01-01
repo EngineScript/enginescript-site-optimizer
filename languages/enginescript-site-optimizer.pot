@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-01T07:24:43+00:00\n"
+"POT-Creation-Date: 2027-01-01T09:28:09+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -121,7 +121,7 @@ msgid "Created %s."
 msgstr ""
 
 #: includes/access-page.php:133
-#: includes/admin.php:1072
+#: includes/admin.php:1084
 msgid "Who Controls This Site"
 msgstr ""
 
@@ -648,22 +648,22 @@ msgid "No speed change. It closes a way into the site."
 msgstr ""
 
 #: includes/admin.php:488
-#: includes/admin.php:875
+#: includes/admin.php:881
 msgid "What it does:"
 msgstr ""
 
 #: includes/admin.php:489
-#: includes/admin.php:876
+#: includes/admin.php:882
 msgid "Effect on your site:"
 msgstr ""
 
 #: includes/admin.php:490
-#: includes/admin.php:877
+#: includes/admin.php:883
 msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:686
-#: includes/admin.php:1233
+#: includes/admin.php:1245
 msgid "Site Optimizer Settings"
 msgstr ""
 
@@ -672,87 +672,92 @@ msgstr ""
 msgid "Site Optimizer"
 msgstr ""
 
-#: includes/admin.php:880
+#: includes/admin.php:886
 msgid "What it does, its effect on your site, and its performance"
 msgstr ""
 
-#: includes/admin.php:951
+#: includes/admin.php:957
 msgid "Show more details"
 msgstr ""
 
-#: includes/admin.php:978
-#: includes/admin.php:1124
-#: includes/overview.php:426
+#: includes/admin.php:984
+#: includes/admin.php:1136
+#: includes/overview.php:466
 msgid "Overview"
 msgstr ""
 
-#: includes/admin.php:984
-#: includes/admin.php:1125
+#: includes/admin.php:990
+#: includes/admin.php:1137
 msgid "Front End"
 msgstr ""
 
-#: includes/admin.php:990
-#: includes/admin.php:1126
+#: includes/admin.php:996
+#: includes/admin.php:1138
 msgid "Admin & Services"
 msgstr ""
 
-#: includes/admin.php:996
+#: includes/admin.php:1002
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:1002
+#: includes/admin.php:1008
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:1011
+#: includes/admin.php:1014
+#: includes/content-page.php:171
+msgid "Shortcodes & Blocks"
+msgstr ""
+
+#: includes/admin.php:1023
 #: includes/coupons-page.php:420
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:1021
-#: includes/admin.php:1129
+#: includes/admin.php:1033
+#: includes/admin.php:1141
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:1031
-#: includes/admin.php:1131
+#: includes/admin.php:1043
+#: includes/admin.php:1143
 #: includes/transfer-page.php:248
 msgid "Export & Import"
 msgstr ""
 
-#: includes/admin.php:1051
+#: includes/admin.php:1063
 #: includes/uploads-page.php:368
 msgid "Uploads Scan"
 msgstr ""
 
-#: includes/admin.php:1057
+#: includes/admin.php:1069
 #: includes/core-files-page.php:265
 msgid "WordPress Files"
 msgstr ""
 
-#: includes/admin.php:1063
+#: includes/admin.php:1075
 #: includes/exposed-files-page.php:255
 msgid "Exposed Files"
 msgstr ""
 
-#: includes/admin.php:1080
-#: includes/admin.php:1280
+#: includes/admin.php:1092
+#: includes/admin.php:1292
 msgid "Account Privacy"
 msgstr ""
 
-#: includes/admin.php:1088
+#: includes/admin.php:1100
 #: includes/support-page.php:147
 msgid "Software Support"
 msgstr ""
 
-#: includes/admin.php:1127
+#: includes/admin.php:1139
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:1130
+#: includes/admin.php:1142
 #: includes/core-files-page.php:688
 #: includes/exposed-files-page.php:583
 #: includes/plugin-support-page.php:249
@@ -760,21 +765,21 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: includes/admin.php:1135
+#: includes/admin.php:1147
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:1160
+#: includes/admin.php:1172
 msgid "Tools on this tab"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages.
-#: includes/admin.php:1206
+#: includes/admin.php:1218
 #, php-format
 msgid "Page %1$s of %2$s."
 msgstr ""
 
-#: includes/admin.php:1209
+#: includes/admin.php:1221
 #: includes/autoload-page.php:1232
 #: includes/coupons-page.php:1132
 #: includes/postmeta-page.php:1175
@@ -782,7 +787,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: includes/admin.php:1213
+#: includes/admin.php:1225
 #: includes/autoload-page.php:1236
 #: includes/coupons-page.php:1136
 #: includes/postmeta-page.php:1179
@@ -790,59 +795,59 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: includes/admin.php:1226
+#: includes/admin.php:1238
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:1241
+#: includes/admin.php:1253
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:1243
+#: includes/admin.php:1255
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:1247
+#: includes/admin.php:1259
 #: includes/exposed-files-page.php:519
 #: includes/plugin-support-page.php:173
 #: includes/uploads-page.php:776
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1262
+#: includes/admin.php:1274
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1271
+#: includes/admin.php:1283
 msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which columns and links to add to the admin area."
 msgstr ""
 
-#: includes/admin.php:1281
+#: includes/admin.php:1293
 msgid "Choose what visitors can learn about the accounts of this site, and which ways to log in from outside stay open."
 msgstr ""
 
-#: includes/admin.php:1303
+#: includes/admin.php:1315
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1361
+#: includes/admin.php:1373
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1363
+#: includes/admin.php:1375
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1369
+#: includes/admin.php:1381
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1371
+#: includes/admin.php:1383
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1390
+#: includes/admin.php:1402
 msgid "Settings"
 msgstr ""
 
@@ -1383,20 +1388,299 @@ msgstr ""
 msgid "%s (inactive plugin)"
 msgstr ""
 
-#: includes/bootstrap.php:117
+#: includes/bootstrap.php:120
 msgid "Support of the server software"
 msgstr ""
 
-#: includes/bootstrap.php:124
+#: includes/bootstrap.php:127
 msgid "WordPress files"
 msgstr ""
 
-#: includes/bootstrap.php:131
+#: includes/bootstrap.php:134
 msgid "Exposed files"
 msgstr ""
 
-#: includes/bootstrap.php:139
+#: includes/bootstrap.php:142
 msgid "Closed and abandoned plugins"
+msgstr ""
+
+#: includes/content-page.php:61
+msgid "You do not have sufficient permissions to check the content."
+msgstr ""
+
+#: includes/content-page.php:98
+msgid "Shown as text"
+msgstr ""
+
+#: includes/content-page.php:99
+msgid "No plugin or theme handles these shortcodes, so visitors see them as plain text. Edit each place and take the shortcode out or replace it, or activate the plugin or theme that had it."
+msgstr ""
+
+#: includes/content-page.php:102
+msgid "Missing from the page"
+msgstr ""
+
+#: includes/content-page.php:103
+msgid "A plugin or theme drew these blocks when a page was opened. Without it, visitors see nothing in their place, and no message says so. Edit each place and take the block out or replace it, or activate the plugin or theme that had it."
+msgstr ""
+
+#: includes/content-page.php:106
+msgid "Still shown"
+msgstr ""
+
+#: includes/content-page.php:107
+msgid "These blocks saved their contents in the page, so visitors still see them, but they can lack styles and functions. This is less urgent. In the editor, such a block says that the site does not support it, and offers to keep its contents as HTML."
+msgstr ""
+
+#: includes/content-page.php:110
+msgid "Not certain"
+msgstr ""
+
+#: includes/content-page.php:111
+msgid "These can be normal text, or something that works for visitors although WordPress does not know it on this page. Open one of the places as a visitor to see it for yourself."
+msgstr ""
+
+#: includes/content-page.php:126
+#: includes/exposed-files-page.php:221
+msgid "The check is finished."
+msgstr ""
+
+#: includes/content-page.php:127
+#: includes/core-files-page.php:210
+msgid "The check is not finished: it stopped to keep the request short. Continue it below."
+msgstr ""
+
+#: includes/content-page.php:128
+msgid "Nothing was checked: another search of the installed code is running. Try again in a minute."
+msgstr ""
+
+#: includes/content-page.php:129
+msgid "The check could not read the database, or could not keep its result. Try again."
+msgstr ""
+
+#: includes/content-page.php:151
+msgid "Find content that still uses a shortcode or block of a plugin or theme that is gone."
+msgstr ""
+
+#: includes/content-page.php:152
+msgid "Reads the posts, pages, products, and other content that visitors can open, with their drafts, and the synced patterns, menus, templates, and text widgets. It looks for shortcodes and blocks that WordPress does not know. Some plugins add a shortcode only for visitors, or a block only in the editor, so the code of every installed plugin and theme is searched for each name. For each shortcode, the site also asks itself for one public page, without a login, to see whether its text is there. Not searched: revisions, the trash, comments, descriptions of categories, and custom fields. Page builders often keep their content in custom fields. Code examples and words such as [1] or [...] are left out."
+msgstr ""
+
+#: includes/content-page.php:153
+msgid "It never changes your content, and sends nothing to other services. The search link opens Google in a new tab and sends it the name of the shortcode or block; nothing is sent before you click it."
+msgstr ""
+
+#: includes/content-page.php:154
+msgid "The check runs only when you start it, and visitors do not wait for it. Most sites need a few seconds. After 15 seconds it stops, and a button continues it. The result is kept until the next check, and is not loaded on other pages."
+msgstr ""
+
+#: includes/content-page.php:210
+msgid "The content of this site has not been checked yet."
+msgstr ""
+
+#: includes/content-page.php:215
+#: includes/core-files-page.php:338
+#: includes/exposed-files-page.php:319
+msgid "Continue the check"
+msgstr ""
+
+#: includes/content-page.php:218
+msgid "Check the content"
+msgstr ""
+
+#: includes/content-page.php:218
+#: includes/core-files-page.php:342
+#: includes/exposed-files-page.php:322
+msgid "Check again from the start"
+msgstr ""
+
+#: includes/content-page.php:219
+msgid "Each click works for about 15 seconds at most."
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of posts, 3: Seconds.
+#: includes/content-page.php:236
+#, php-format
+msgid "Checked %1$s. Posts, pages, and other content read: %2$s. Time: %3$s seconds."
+msgstr ""
+
+#. translators: 1: Date and time, 2: Number of posts, 3: Seconds.
+#: includes/content-page.php:238
+#, php-format
+msgid "Not finished yet; stopped %1$s. Posts, pages, and other content read so far: %2$s. Time so far: %3$s seconds. The lists appear when the check is finished."
+msgstr ""
+
+#: includes/content-page.php:246
+msgid "A plugin or theme was added, removed, activated, or deactivated since then. Check again from the start to see what that changed."
+msgstr ""
+
+#. translators: %s: Number of posts.
+#: includes/content-page.php:251
+#, php-format
+msgid "%s post is too large to be read, so it was not checked."
+msgid_plural "%s posts are too large to be read, so they were not checked."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: Number of plugins and themes.
+#: includes/content-page.php:256
+#, php-format
+msgid "The code of %s plugin or theme could not be searched in full, so a name on the lists can still belong to it."
+msgid_plural "The code of %s plugins or themes could not be searched in full, so a name on the lists can still belong to them."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: Number of names.
+#: includes/content-page.php:261
+#, php-format
+msgid "The check keeps %s different names, and there are more. After you have dealt with these, check again for the others."
+msgstr ""
+
+#: includes/content-page.php:300
+msgid "Left-behind shortcodes and blocks"
+msgstr ""
+
+#: includes/content-page.php:301
+msgid "Lists of shortcodes and blocks"
+msgstr ""
+
+#: includes/content-page.php:304
+msgid "Nothing of this kind was found."
+msgstr ""
+
+#: includes/content-page.php:332
+msgid "Test result"
+msgstr ""
+
+#: includes/content-page.php:333
+msgid "Reason"
+msgstr ""
+
+#: includes/content-page.php:338
+msgid "Shortcode or block"
+msgstr ""
+
+#: includes/content-page.php:339
+msgid "Code found in"
+msgstr ""
+
+#: includes/content-page.php:340
+msgid "Used in"
+msgstr ""
+
+#: includes/content-page.php:356
+msgid "Visitors see its text"
+msgstr ""
+
+#. translators: %s: Number of posts, pages, and widgets.
+#: includes/content-page.php:375
+#, php-format
+msgid "%s place"
+msgid_plural "%s places"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: Hidden accessibility text. %s: Shortcode or block.
+#: includes/content-page.php:377
+#, php-format
+msgid "with %s"
+msgstr ""
+
+#. translators: %s: Number of posts, pages, and widgets that are published.
+#: includes/content-page.php:379
+#, php-format
+msgid "Published: %s"
+msgstr ""
+
+#. translators: %s: Name of a plugin or theme.
+#: includes/content-page.php:409
+#, php-format
+msgid "%s (not active)"
+msgstr ""
+
+#: includes/content-page.php:416
+msgid "No installed plugin or theme"
+msgstr ""
+
+#: includes/content-page.php:432
+msgid "Its text was not on the page that was tested"
+msgstr ""
+
+#: includes/content-page.php:433
+msgid "A single word in brackets, perhaps normal text"
+msgstr ""
+
+#: includes/content-page.php:434
+msgid "Not tested: it is on no public page, or the site did not answer"
+msgstr ""
+
+#: includes/content-page.php:435
+msgid "Active code has this name, and may add the block only in the editor"
+msgstr ""
+
+#: includes/content-page.php:436
+msgid "Active code has this name, and may add the shortcode only for visitors"
+msgstr ""
+
+#: includes/content-page.php:454
+msgid "Back to the lists"
+msgstr ""
+
+#. translators: %s: Shortcode or block.
+#: includes/content-page.php:456
+#, php-format
+msgid "Places with %s"
+msgstr ""
+
+#. translators: 1: Number of places kept, 2: Number of places found.
+#: includes/content-page.php:460
+#, php-format
+msgid "This list keeps %1$s of the %2$s places found, the published ones first. After you have dealt with these, check again for the others."
+msgstr ""
+
+#. translators: 1: Number of places, 2: Shortcode or block.
+#: includes/content-page.php:465
+#, php-format
+msgid "%1$s place does not use %2$s any more, so it is not listed."
+msgid_plural "%1$s places do not use %2$s any more, so they are not listed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/content-page.php:491
+msgid "Title"
+msgstr ""
+
+#: includes/content-page.php:492
+msgid "Type"
+msgstr ""
+
+#: includes/content-page.php:493
+#: includes/postmeta-page.php:1013
+#: includes/users-page.php:661
+msgid "Status"
+msgstr ""
+
+#: includes/content-page.php:526
+msgid "Widget"
+msgstr ""
+
+#: includes/content-page.php:527
+#: includes/menu-shortcuts.php:283
+msgid "Shown"
+msgstr ""
+
+#. translators: %d: Post ID.
+#: includes/content-page.php:539
+#, php-format
+msgid "Without a title (ID %d)"
+msgstr ""
+
+#: includes/content-page.php:556
+msgid "Edit"
+msgstr ""
+
+#: includes/content-page.php:557
+msgid "View"
 msgstr ""
 
 #: includes/core-files-page.php:59
@@ -1449,10 +1733,6 @@ msgstr ""
 msgid "The WordPress files were checked."
 msgstr ""
 
-#: includes/core-files-page.php:210
-msgid "The check is not finished: it stopped to keep the request short. Continue it below."
-msgstr ""
-
 #: includes/core-files-page.php:211
 msgid "The official list could not be downloaded from WordPress.org, so nothing was checked. Try again later. If it keeps failing, ask your host whether the server may contact api.wordpress.org."
 msgstr ""
@@ -1491,16 +1771,6 @@ msgstr ""
 
 #: includes/core-files-page.php:330
 msgid "Check the WordPress files"
-msgstr ""
-
-#: includes/core-files-page.php:338
-#: includes/exposed-files-page.php:319
-msgid "Continue the check"
-msgstr ""
-
-#: includes/core-files-page.php:342
-#: includes/exposed-files-page.php:322
-msgid "Check again from the start"
 msgstr ""
 
 #: includes/core-files-page.php:345
@@ -2153,10 +2423,6 @@ msgstr ""
 msgid "If a public file holds passwords or keys, change those too: someone may have read it already, and deleting it does not take them back. For a copy of wp-config.php these are the password of the database and the security keys."
 msgstr ""
 
-#: includes/exposed-files-page.php:221
-msgid "The check is finished."
-msgstr ""
-
 #: includes/exposed-files-page.php:236
 msgid "Find private files, such as backups, logs, and copies of wp-config.php, and test whether visitors can download them."
 msgstr ""
@@ -2419,10 +2685,6 @@ msgstr ""
 msgid "Menu"
 msgstr ""
 
-#: includes/menu-shortcuts.php:283
-msgid "Shown"
-msgstr ""
-
 #: includes/menu-shortcuts.php:303
 msgid "Menu shortcuts"
 msgstr ""
@@ -2564,7 +2826,7 @@ msgstr ""
 
 #. translators: 1: Heading, such as "Critical issues", 2: Number of results.
 #: includes/overview.php:60
-#: includes/overview.php:444
+#: includes/overview.php:484
 #: includes/plugin-support-page.php:193
 #: includes/support-page.php:307
 #, php-format
@@ -2746,29 +3008,53 @@ msgstr ""
 msgid "The last removal of coupons is over: %1$s of %2$s were removed."
 msgstr ""
 
-#: includes/overview.php:397
+#: includes/overview.php:371
+msgid "The content has not been checked for left-behind shortcodes and blocks yet."
+msgstr ""
+
+#: includes/overview.php:375
+msgid "The check for left-behind shortcodes and blocks is not finished."
+msgstr ""
+
+#. translators: 1: Number of shortcodes and blocks, 2: The lists they are on, each with a number.
+#: includes/overview.php:386
+#, php-format
+msgid "%1$s left-behind shortcode or block needs a look: %2$s."
+msgid_plural "%1$s left-behind shortcodes or blocks need a look: %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/overview.php:390
+msgid "Plugins or themes have changed since the content was checked."
+msgstr ""
+
+#: includes/overview.php:392
+msgid "No left-behind shortcode or block needs attention."
+msgstr ""
+
+#: includes/overview.php:437
 msgid "Needs attention"
 msgstr ""
 
-#: includes/overview.php:401
+#: includes/overview.php:441
 #: includes/support-page.php:239
 msgid "Not checked"
 msgstr ""
 
-#: includes/overview.php:405
+#: includes/overview.php:445
 msgid "No problems found"
 msgstr ""
 
-#: includes/overview.php:409
+#: includes/overview.php:449
 msgid "Other results"
 msgstr ""
 
-#: includes/overview.php:429
+#: includes/overview.php:469
 msgid "The tools that have a result found nothing that needs attention."
 msgstr ""
 
 #. translators: %s: Date and time.
-#: includes/overview.php:464
+#: includes/overview.php:504
 #, php-format
 msgid "Checked %s."
 msgstr ""
@@ -3321,11 +3607,6 @@ msgstr ""
 
 #: includes/postmeta-page.php:1012
 msgid "Recorded save"
-msgstr ""
-
-#: includes/postmeta-page.php:1013
-#: includes/users-page.php:661
-msgid "Status"
 msgstr ""
 
 #: includes/postmeta-page.php:1052
@@ -4611,7 +4892,7 @@ msgstr ""
 #: uninstall.php:118
 #: uninstall.php:150
 #: uninstall.php:207
-#: uninstall.php:529
+#: uninstall.php:530
 msgid "The WordPress database object is unavailable."
 msgstr ""
 
@@ -4630,51 +4911,51 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:263
+#: uninstall.php:264
 #, php-format
 msgid "The current site changed while the settings of site %d were being deleted."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:279
+#: uninstall.php:280
 #, php-format
 msgid "The settings of site %d could not be verified as removed."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:289
+#: uninstall.php:290
 #, php-format
 msgid "The settings of site %d are still stored after deletion."
 msgstr ""
 
-#: uninstall.php:314
+#: uninstall.php:315
 msgid "The site-switch state could not be read."
 msgstr ""
 
-#: uninstall.php:349
-#: uninstall.php:355
-#: uninstall.php:362
+#: uninstall.php:350
+#: uninstall.php:356
+#: uninstall.php:363
 msgid "WordPress could not switch back to the original site."
 msgstr ""
 
 #. translators: %d: Site ID.
-#: uninstall.php:391
+#: uninstall.php:392
 #, php-format
 msgid "WordPress could not switch to site %d."
 msgstr ""
 
 #. translators: 1: Number of sites, 2: Comma-separated site IDs.
-#: uninstall.php:443
+#: uninstall.php:444
 #, php-format
 msgid "Settings could not be removed from %1$d site. Site ID: %2$s."
 msgid_plural "Settings could not be removed from %1$d sites. Site IDs, at most the first 20: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: uninstall.php:502
+#: uninstall.php:503
 msgid "A site was created during removal."
 msgstr ""
 
-#: uninstall.php:555
+#: uninstall.php:556
 msgid "Site Optimizer removal failed"
 msgstr ""

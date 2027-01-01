@@ -4,11 +4,11 @@
 ## System
 
 A WordPress plugin (minimums WordPress 7.0, PHP 8.3) that turns off optional
-WordPress features, adds resource hints, and gives administrators nine tools
-under Settings > Site Optimizer: Autoloaded Options, Post Meta, Used Coupons
-(WooCommerce only), Users (single sites only), Uploads Scan, WordPress Files,
-Exposed Files, Who Controls This Site, and Software Support (the last five on a
-network for network administrators only). Its settings can also hide usernames
+WordPress features, adds resource hints, and gives administrators ten tools
+under Settings > Site Optimizer: Autoloaded Options, Post Meta, Shortcodes &
+Blocks, Used Coupons (WooCommerce only), Users (single sites only), Uploads Scan,
+WordPress Files, Exposed Files, Who Controls This Site, and Software Support (the
+last five on a network for network administrators only). Its settings can also hide usernames
 from visitors and close author pages, XML-RPC, and application passwords. It
 runs inside every WordPress request of the site that activates it, on single
 sites and multisite.
@@ -73,7 +73,8 @@ process (assumed: trusted code).
   cross-site request, triggers a tab action: block, unblock, or delete users,
   export the user list, remove coupons, switch autoload flags, block meta keys,
   download or delete left-behind options and meta, scan the uploads folder,
-  check the WordPress files, look for exposed files,
+  check the WordPress files, look for exposed files, check the content for
+  left-behind shortcodes and blocks,
   show or delete a file, start a recording, or change settings. Where: S1, S3.
   Why: these actions
   delete data and change every request. (assumed)
@@ -178,6 +179,12 @@ process (assumed: trusted code).
   not know. Where: S20. (assumed)
 - W35 The check asks for an address that is not one of this site, or sends a
   cookie or a login with its request. Where: S20. (assumed)
+- W36 The check for left-behind shortcodes and blocks changes content, or asks for
+  a page that a visitor may not open, one of another site, or any page with a
+  cookie or a login. Where: S21. (assumed)
+- W37 A name, a sample, or the title of a post, which P3 and P6 write, runs as
+  script on the Shortcodes & Blocks page, or content makes the check use up the
+  memory of the server or keep a list without a limit. Where: S21. (assumed)
 
 ## Not wanted
 
@@ -231,7 +238,8 @@ process (assumed: trusted code).
 - paths: `includes/autoload-page.php`, `includes/postmeta-page.php`,
   `includes/coupons-page.php`, `includes/users-page.php`,
   `includes/uploads-page.php`, `includes/core-files-page.php`,
-  `includes/exposed-files-page.php`, `includes/support-page.php`;
+  `includes/exposed-files-page.php`, `includes/support-page.php`,
+  `includes/content-page.php`;
   `includes/access-page.php` has no form and takes only a page number
 - reached by: P4; P1 to P3 by forged requests or direct `load-` requests
 - input: POST fields of each tab form, GET view and paging fields, the
@@ -246,6 +254,7 @@ process (assumed: trusted code).
     `es_optimizer_uploads_process_request`,
     `es_optimizer_core_process_request`,
     `es_optimizer_exposed_process_request`,
+    `es_optimizer_content_process_request`,
     `es_optimizer_support_process_request`,
     `es_optimizer_transfer_process_request`.
   - I6 The Users tab also requires `list_users`, to show it as well as to act
@@ -582,7 +591,7 @@ process (assumed: trusted code).
 
 - paths: `includes/overview.php`
 - reached by: P4
-- input: the kept results of S4 to S7, S11 to S13, S19, and S20; the size of the
+- input: the kept results of S4 to S7, S11 to S13, and S19 to S21; the size of the
   autoloaded options; the versions of the server's software; names of post
   types, which P6 can write
 - invariants:
@@ -713,6 +722,43 @@ process (assumed: trusted code).
   link to each address, the file name in a link to a Google search, the network
   option with the result
 
+### S21 Shortcodes & Blocks: what removed plugins left in the content
+
+- paths: `includes/content.php`, `includes/content-code.php`,
+  `includes/content-page.php`, `includes/bootstrap.php`
+- reached by: P4, on a network the administrator of each site for that site; P1
+  to P3 by forged requests
+- input: the contents, excerpts, and titles of posts of all kinds, and the text of
+  widgets, which P3 and P6 write; the code of the installed plugins and themes;
+  the answers of the site to its own requests; the ID of a name in the address
+- invariants:
+  - I78 The check runs only when an administrator presses the button, with the
+    capability and the nonce of I5, and never beside another search of the
+    installed code (I7). Enforced: `es_optimizer_content_process_request`,
+    `es_optimizer_content_scan`.
+  - I79 The check reads content and code, and writes nothing but its own result,
+    which does not load on every page. Enforced: `es_optimizer_content_save_scan`,
+    the one function of these files that writes.
+  - I80 Content is read in parts of a limited size, and a post over the limit is
+    counted, not read. The result keeps a limited number of names, of places for
+    each, and of letters of a sample. Enforced: `es_optimizer_content_read_posts`,
+    `es_optimizer_content_split_first`, `es_optimizer_content_note`,
+    `es_optimizer_content_shorten`.
+  - I81 Only a published page without a password is asked for, at this site's own
+    address, without cookies and without a login. No redirect is followed, a
+    limited part of the answer is read, and only whether a name is in it is kept.
+    Enforced: `es_optimizer_content_get_test_place`, `es_optimizer_content_ask`,
+    `es_optimizer_content_is_seen`.
+  - I82 Names, samples, and titles are printed as escaped text. The address has an
+    ID that is only compared with the names of the kept result. A link to the
+    editor is the one that WordPress gives to somebody who may edit the post.
+    Enforced: `es_optimizer_content_render_tab`, `es_optimizer_content_render_row`,
+    `es_optimizer_content_render_place`, `es_optimizer_content_describe_place`.
+  - I83 The code of plugins and themes is read as text and never run. Enforced:
+    `es_optimizer_content_search_code`.
+- sinks: HTTP requests to the site itself, HTML of the tab, the name in a link to a
+  Google search, the option with the result
+
 ## Global invariants
 
 - G1 Every admin output escapes for its context (`esc_html`, `esc_attr`,
@@ -723,4 +769,4 @@ process (assumed: trusted code).
   `includes/postmeta.php`, `includes/autoload.php`,
   `includes/autoload-leftovers.php`, `includes/postmeta-leftovers.php`,
   `includes/uploads-page.php`, `includes/access.php`,
-  `includes/user-columns.php`.
+  `includes/user-columns.php`, `includes/content.php`.

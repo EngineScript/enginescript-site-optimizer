@@ -12,7 +12,7 @@ Turn off WordPress features you do not need, set resource hints, and remove left
 
 == Description ==
 
-EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also compares the files of WordPress with the official ones, lists the accounts that can change the site, can hide usernames from visitors, and shows until when the software of your server gets security fixes.
+EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also finds content that uses the shortcodes and blocks of a removed plugin, compares the files of WordPress with the official ones, lists the accounts that can change the site, can hide usernames from visitors, and shows until when the software of your server gets security fixes.
 
 Every setting starts turned off, and no tool changes anything until you tell it to. Choose what suits your site and check the effects on your theme and plugins.
 
@@ -33,6 +33,7 @@ Key features:
 * Users List: add columns to Users > All Users that show and sort by the registration date and the number of WooCommerce orders
 * Autoloaded Options: see and reduce the options WordPress loads on every page, keep them off, and delete the ones a removed plugin left behind
 * Post Meta: find the meta keys new posts get, and who writes them, stop leftover keys from being added, and delete the values a removed plugin or theme left behind
+* Shortcodes & Blocks: find the pages that still use a shortcode or block of a removed plugin or theme, which visitors see as plain text or not at all
 * Used Coupons (with WooCommerce): find the coupons that can no longer be used, narrow them down by code, creator, expiry, and last order, and move them to the Trash or delete them
 * Users (single sites): find accounts that are probably bots, block them, and delete blocked ones
 * Uploads Scan: find files in the uploads folder that do not belong there, such as PHP files, disguised files, and backups, look at them, and delete them
@@ -132,6 +133,12 @@ The search reads PHP files. It cannot see a name that only the settings of a pag
 
 Import the SQL file you downloaded into the database of the same site, for example with `wp db import <file>`, and then run `wp cache flush`. An option that exists again by then keeps its current value. Post meta values that are still there, or were already put back, are left as they are too, so importing a file twice does no harm. After options are deleted, the plugin loads the home page and the dashboard, and puts the options back at once if either answers with a server error. After meta values are deleted, it loads the home page, the newest post of the type, the dashboard, and the "Add New" screen, and tells you to import the file if one fails.
 
+= What do I do with the names on the Shortcodes & Blocks page? =
+
+Open the places of a name and edit each one: take the shortcode or block out, or put something else there. If you still need it, activate the plugin or theme that had it, or install it again; "Search on Google" helps to find out which one that was. Start with the lists "Shown as text" and "Missing from the page", because visitors notice those. A block under "Still shown" has kept its contents, so it can wait.
+
+The page does not change your content. It reads the content and the text widgets, but no custom fields, where page builders often keep theirs, and it leaves out the trash and old revisions. The search of the installed code skips files over 2 MB. So open a page as a visitor before you take something out of it that is on the list "Not certain".
+
 = Does removing used coupons change my orders? =
 
 No. An order keeps the code and the discount of each coupon it used, so order screens, invoices, and refunds still show them. WooCommerce Analytics keeps counting a removed coupon's orders and discounts, and lists a permanently deleted coupon as "(Deleted)". The Used Coupons page, on the WooCommerce tab, lists only coupons that can no longer be used: their usage count has reached a usage limit above zero, or their expiry date has passed. It checks each one again just before it is removed, so a coupon that was given a higher limit or a later expiry date in the meantime is left alone.
@@ -192,7 +199,7 @@ None on its own. Some buttons and links do, when an administrator uses them:
 * The check of the plugins on the Software Support page asks WordPress.org (api.wordpress.org) about the plugins. It sends the names of their folders, not the address of your site. The same privacy policy applies.
 * Some of the checks on the Software Support page contact WordPress.org, as they do on the Site Health screen.
 * The check of mail domains on the Users tab asks the DNS server of your host about these domains.
-* "Search on Google" opens Google in a new tab, with the name of the file or the plugin.
+* "Search on Google" opens Google in a new tab, with the name of the file, the plugin, the shortcode, or the block.
 
 = Where do the dates on the Software Support page come from? =
 
@@ -220,7 +227,7 @@ No. The option removes WordPress's generator output from the page head and from 
 == Changelog ==
 
 = Unreleased =
-* The settings page has new tabs, grouped by what they are about: Overview, Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, Security, and Export & Import. Bookmarks to the tools still work.
+* The settings page has new tabs, grouped by what they are about: Overview, Front End, Admin & Services, Database (Autoloaded Options, Post Meta, and Shortcodes & Blocks), WooCommerce (Used Coupons), Users, Security, and Export & Import. Bookmarks to the tools still work.
 * The settings are on two tabs, Front End and Admin & Services, and on the Account Privacy page of the Security tab. Saving one of these pages does not change the settings on the others.
 * Overview: the settings page has a new first tab that shows the last result of every tool that looks for problems: what needs attention, what has not been checked, and where nothing was found. Each entry links to its tool. It starts no scan and changes nothing. The settings that used to open first are now on the Front End tab.
 * Export and import: a new tab downloads the settings as a readable file, which you can bring in on another site. The page lists what would change and saves only after you confirm; settings that are not in the file stay as they are. The WP-CLI commands `wp site-optimizer settings export` and `wp site-optimizer settings import` do the same.
@@ -231,6 +238,7 @@ No. The option removes WordPress's generator output from the page head and from 
 * WordPress files: the Security tab compares the files of WordPress with the official list that WordPress.org publishes for your version, when you click a button. It lists files that were changed, files that are not part of WordPress, and files that are missing. Each row says why the file is listed, and has a link that searches Google for its name; another link shows the contents. Files that are not part of WordPress can be deleted after a confirmation. This is permanent. When files were changed or are missing, the page shows WordPress's own button that installs the same version again. Site Health shows the last result. On a network the check is for network administrators.
 * Exposed files: the Security tab looks for private files in the main folder of your site, the folder of WordPress, and `wp-content`, when you click a button: settings files such as `.env`, copies of `wp-config.php`, copies of the database, archives, logs, keys, and `.git` folders. Your site then asks itself for each one, as a visitor would, and the page shows which ones are public. What a file contains is never shown or kept. Files can be deleted after a confirmation, which is permanent; for a `.git` folder the page shows a rule that blocks it. Site Health shows the last result. On a network the check is for network administrators.
 * Uploads scan: the Security tab finds files in the uploads folder that do not belong there: PHP and other program code, files that hide what they are, files that change the rules of the server, web pages and programs that can harm visitors, and backups, logs, and keys that should not be public. Each row says why the file is listed and when it was uploaded, modified, and changed on the disk, and has links that show its contents and search Google for its name. You can select files one by one or all on a page, and delete them after a confirmation. This is permanent. On a network the scan is for network administrators.
+* Left-behind shortcodes and blocks: a new page on the Database tab finds content that still uses a shortcode or block of a plugin or theme that is gone, when you click a button. One list has the shortcodes that visitors see as text, such as `[old_form id="4"]`, one the blocks that are missing from the page without a message, one the blocks that still show their saved contents, and one what is not certain. Each row says how many places use the name, leads to them, with links to edit and view each one, and has a link that searches Google. The check reads posts, pages, products, patterns, menus, templates, and text widgets, searches the installed code for each name, and asks your own site for public pages, as a visitor would. It never changes your content. Custom fields, where page builders often keep theirs, are not read.
 * Users list: two settings on the Admin & Services tab add columns to Users > All Users, where a click on the heading sorts the list: the registration date, and the number of WooCommerce orders, which links to the orders of that customer. Only people who can edit orders see the second one. Both are off at first.
 * Menu shortcuts: the Admin & Services tab has a list of links you can add to the admin menu, one by one or all at once. They open screens that WordPress and WooCommerce have, but that have no menu item: all patterns, navigation menus, templates, template parts, styles, the Customizer, plugin upload, plugin updates, the Site Health information, and the WooCommerce logs. All are off at first, and people see only the links to screens they may open.
 * Delete the options that removed plugins left behind: the Autoloaded Options page has a "Left behind" list of the options that a search of the installed code found nowhere and that no recorded page read. Before a deletion you see the values and download them as an SQL file, which puts them back when you import it. When the home page or the dashboard answers with a server error after the deletion, the options are put back at once.
@@ -335,66 +343,18 @@ No. The option removes WordPress's generator output from the page head and from 
 * Remove the filter that took the emoji domain out of DNS prefetch hints, with its parser: WordPress 6.8 and later print no such hint. Remove the two activation and deactivation callbacks, which did nothing. The functions `es_optimizer_disable_emojis_remove_dns_prefetch()`, `es_optimizer_get_resource_hint_host()`, `es_optimizer_activate_plugin()`, and `es_optimizer_deactivate_plugin()` no longer exist.
 
 = 2.2.0 - 2026-09-27 =
-* Correct native CI notice assertions, multisite bootstrap timing and post-by-email filter expectations.
-* Use system executable paths in automation helpers and add regression checks for executable substitution through PATH.
-* Split package validation and automation tests into focused functions while retaining all invalid-package cases.
-* Align the WordPress Tested up to metadata at 7.1.
-* Document three resource-hint URL false positives for Plugin Check with line-specific exceptions; resource-hint behavior is unchanged.
-* Document per-site settings, domain-list limits and uninstall requirements; align contributor guidance and quality-check claims with the repository.
-* Correct optimizer packaging and isolate unit/native CI discovery, retaining the existing quality gates and dependency lanes.
-* Clarify settings help and Jetpack promotion labels without changing feature behavior or validation rules.
-* Refresh the translation template from all production PHP, including uninstall messages, and declare the bundled language directory.
-* Limit domain-list work and retain previous values for oversize submissions; skip oversize saved lists without changing their stored text.
-* Report rejected-line totals with at most three safe samples and avoid duplicate plugin warnings during repeated validation.
-* Build exact resource-hint membership once per callback, preserving foreign entries without unsafe value conversions.
-* Explain domain-list byte and line limits and show associated guidance for oversize saved lists.
-* Reject unsupported preconnect ports and skip legacy custom-port hints while preserving their saved text until an explicit save.
-* Correct admin and embed emoji hooks, safely match equivalent DNS hint hosts, and apply reversible filters using the current site's settings.
-* Use the core settings notice display, escape plain-text section and field titles, and associate textarea instructions with their controls.
-* Retire the obsolete Windows Live Writer manifest setting; ignore its old key on reads and omit it on a normal save.
-* Clarify HTTPS port requirements, hostname-only DNS prefetch behavior, and invalid-list save behavior in settings help.
-* Read current-site options through WordPress caching; missing settings remain virtual until a changed save.
-* Preserve previous domain lists for malformed submissions and validate original URL text before normalization.
-* Use localized rejection reasons and line numbers without submitted URLs or credentials.
-* Clean the plugin option across multisite networks on uninstall, verify deletion, restore site context, and stop file removal on failure. Pause site/settings changes during removal; large installations may need an operator-run uninstall with sufficient resources.
-* Restore optimizer package, analyzer and contributor-guidance targets without changing locked dependency versions.
-* **CODE QUALITY**: Replaced PHP-native IP validation with WordPress native IP validation for resource hint host checks
+* Limit the size of the domain lists, and say which lines were rejected.
+* Remove the settings of every site of a network when the plugin is deleted.
+* Fix Disable Emojis in the admin area and in embedded posts.
 
 = 2.1.0 - 2026-06-10 =
-* **BUG FIX**: Removed a redundant `is_array()` check in `es_optimizer_disable_emojis_tinymce()` after adding a strict `array` parameter type, resolving a PHPStan always-true warning on PHP 8.3
-* **BUG FIX (Critical)**: Fixed License URI pointing to GPL 2.0 instead of GPL 3.0 in plugin header and readme.txt
-* **BUG FIX (Critical)**: Fixed release workflow producing incomplete zip files missing `languages/` directory and `readme.txt`
-* **BUG FIX**: Fixed changelog parser in release workflow that could not match heading format in CHANGELOG.md
-* **BUG FIX**: Consolidated duplicate msgid entries in POT translation file and corrected license header
-* **BUG FIX**: Fixed CI lint step that never ran because it checked for wrong PHPCS config filename
-* **BUG FIX**: Fixed README.md license text incorrectly stating GPL-2.0+
-* **ADDED**: `uninstall.php` to properly clean up plugin options when the plugin is deleted
-* **ADDED**: Section headers to settings page for better organization (Performance, Header Cleanup, Additional Features)
-* **ADDED**: `phpcompatibility/phpcompatibility-wp` composer dependency required by PHPCS ruleset
-* **ADDED**: Composer `scripts` section with `lint:php` and `analyze` commands for CI
-* **MODERNIZATION**: Added modern PHP type declarations to all functions
-* **MODERNIZATION**: Replaced `isset()` ternaries with null coalescing operator
-* **CODE QUALITY**: Standardized all option-checking to use `empty()` with early-return pattern
-* **CODE QUALITY**: Consolidated duplicate domain validation functions into shared helpers
-* **CODE QUALITY**: Fixed trailing whitespace on blank lines and equals-sign alignment flagged by PHPCS
-* **CODE QUALITY**: Removed unnecessary static caching in preconnect and DNS prefetch output functions
-* **CODE QUALITY**: Replaced deprecated HTML `valign` attribute in settings form
-* **CI**: Updated Node.js from EOL version 16 to LTS version 20
-* **DOCS**: Corrected feature lists in GEMINI.md and readme.txt to match actually implemented features
-* **DOCS**: Raised the documented WordPress baseline to 6.8+ across plugin metadata and contributor guidance
-* **DOCS**: Updated POT translation file with correct line references and new section header strings
-* **TOOLING**: Expanded `.gitignore` coverage for local instruction files, IDE settings, caches, logs, temporary files, dependencies, and distribution artifacts
-* **SECURITY**: Eliminated `phpcs:ignore` on preconnect output with explicit if/else for crossorigin
-* **SECURITY**: Replaced fragile substring crossorigin detection with exact hostname matching
+* Delete the plugin's settings when the plugin is deleted.
 
 = 2.0.0 - 2026-02-28 =
-* **BREAKING**: Renamed plugin from "Simple WP Optimizer" to "EngineScript Site Optimizer" to comply with WordPress.org plugin directory naming restrictions
-* Plugin slug changed from `simple-wp-optimizer` to `enginescript-site-optimizer`
-* Text domain changed from `simple-wp-optimizer` to `enginescript-site-optimizer`
-* Admin menu label changed from "WP Optimizer" to "Site Optimizer"
+* Rename the plugin from "Simple WP Optimizer" to "EngineScript Site Optimizer".
 
 = Older versions =
-The changes of 1.8.1 and earlier are in [CHANGELOG.md](https://github.com/EngineScript/enginescript-site-optimizer/blob/main/CHANGELOG.md).
+A short list is in [CHANGELOG.md](https://github.com/EngineScript/enginescript-site-optimizer/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
 
@@ -406,21 +366,3 @@ Requires WordPress 7.0 and PHP 8.3. Fixes multisite uninstall under WP-CLI and J
 
 = 2.2.0 =
 Improves per-site settings, validation and multisite uninstall. Domain lists now have size limits; preconnect accepts HTTPS port 443 or no port. Oversized saved lists and legacy custom-port hints are skipped until corrected. Removes the obsolete Windows Live Writer setting.
-
-= 1.5.9 =
-REQUIREMENTS UPDATE: Updated minimum WordPress version to 6.5+. Added translation support and enhanced compliance.
-
-= 1.5.8 =
-CODE QUALITY UPDATE: Fixed all WordPress Plugin Check issues for full WordPress.org compliance. Enhanced code organization.
-
-= 1.5.7 =
-SECURITY UPDATE: Important security enhancements including CSRF protection and DNS prefetch security. Update recommended.
-
-= 1.5.6 =
-Major security enhancement update with OWASP-compliant security implementation. Recommended for all users.
-
-= 1.5.5 =
-WordPress 6.8 compatibility and internationalization fixes. Passes all Plugin Check tests.
-
-= 1.5.4 =
-This update includes security enhancements and code optimization.
