@@ -62,6 +62,7 @@ if ( ! function_exists( 'maybe_unserialize' ) ) {
 	 * @return mixed Value.
 	 */
 	function maybe_unserialize( string $value ): mixed {
+		// nosemgrep: php.lang.security.unserialize-use.unserialize-use
 		return 1 === preg_match( '/^[abdis]:/', $value ) ? unserialize( $value, array( 'allowed_classes' => false ) ) : $value; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize -- As WordPress does it, without classes.
 	}
 }
@@ -214,6 +215,7 @@ function es_optimizer_test_add_image( Es_Optimizer_Test_Sqlite $database, string
  */
 function es_optimizer_test_remove_folder( string $folder ): void {
 	foreach ( array_diff( (array) scandir( $folder ), array( '.', '..' ) ) as $name ) {
+		// nosemgrep: php.lang.security.unlink-use.unlink-use
 		is_dir( $folder . '/' . $name ) ? es_optimizer_test_remove_folder( $folder . '/' . $name ) : unlink( $folder . '/' . $name );
 	}
 

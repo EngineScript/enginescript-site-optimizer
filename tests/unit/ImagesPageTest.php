@@ -388,6 +388,7 @@ final class ImagesPageTest extends EsOptimizerTestCase {
 	 */
 	public function test_image_on_another_server(): void {
 		$this->add( 'away.jpg', 900000 );
+		// nosemgrep: php.lang.security.unlink-use.unlink-use
 		unlink( $this->folder . '/away.jpg' );
 		es_optimizer_images_scan( false );
 		// WordPress answers the question for post 0 with the post of the request.

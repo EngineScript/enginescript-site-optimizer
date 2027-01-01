@@ -358,6 +358,7 @@ final class ImagesTest extends EsOptimizerTestCase {
 		$this->write( 'copied.webp', 1000 );
 
 		foreach ( array( 'gone.jpg', 'lost.jpg' ) as $missing ) {
+			// nosemgrep: php.lang.security.unlink-use.unlink-use
 			unlink( $this->folder . '/' . $this->file( $this->add( $missing, 0 ) ) );
 		}
 
