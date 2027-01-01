@@ -1425,6 +1425,7 @@ jobs:
           node tests/e2e/users.browser.js "$BROWSER" || status=$?
           node tests/e2e/uploads.browser.js "$BROWSER" || status=$?
           node tests/e2e/corefiles.browser.js "$BROWSER" || status=$?
+          node tests/e2e/exposed.browser.js "$BROWSER" || status=$?
           node tests/e2e/access.browser.js "$BROWSER" || status=$?
           node tests/e2e/privacy.browser.js "$BROWSER" || status=$?
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
@@ -1441,6 +1442,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/users-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/uploads-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/corefiles-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/exposed-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/access-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/privacy-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
@@ -3987,6 +3989,69 @@ jobs:
                   es_optimizer_uninstall_options();
                   wp_cache_flush();
                   $this->assertFalse(get_site_option('es_optimizer_core_scan'));
+              }
+
+              /**
+               * The check for exposed files asks this site for the private files it finds, without a login, and deletes only listed ones. All sites of a network share its result, and uninstall removes it.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_exposed_files(): void {
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  $requests = new ArrayObject();
+                  add_filter('pre_http_request', static function ($ignored, array $args, string $url) use ($requests): array {
+                      $requests[$url] = $args;
+                      $known = array(includes_url('css/buttons.min.css') => 'a style sheet', network_site_url('/es-t%20a.sql') => 'es-t-secret', content_url('/es-t.log') => 'es-t-secret');
+                      return array('headers' => array(), 'body' => $known[$url] ?? 'Not found', 'response' => array('code' => isset($known[$url]) ? 200 : 404, 'message' => ''), 'cookies' => array(), 'filename' => null);
+                  }, 10, 3);
+                  $main  = realpath(ABSPATH);
+                  $files = array($main . '/es-t a.sql' => 'public', $main . '/es-t.env.bak' => 'closed', realpath(WP_CONTENT_DIR) . '/es-t.log' => 'public');
+                  $listed = static function () use ($files): array {
+                      wp_cache_flush();
+                      $found = array_intersect_key(array_column(es_optimizer_exposed_get_scan()['found'], 'group', 'path'), $files);
+                      ksort($found);
+                      return $found;
+                  };
+                  ksort($files);
+                  $paths = array_keys($files);
+                  try {
+                      foreach ($paths as $file) {
+                          file_put_contents($file, 'es-t-secret');
+                      }
+                      $this->assertArrayNotHasKey('es_optimizer_exposed_files', WP_Site_Health::get_tests()['direct']);
+                      $this->assertSame('scanned', es_optimizer_exposed_scan(false, 120.0));
+                      $this->assertSame($files, $listed());
+                      foreach ($requests as $url => $args) {
+                          $this->assertSame(wp_parse_url(home_url(), PHP_URL_HOST), wp_parse_url($url, PHP_URL_HOST));
+                          $this->assertSame(array(), $args['cookies']);
+                      }
+                      $this->assertStringNotContainsString('es-t-secret', serialize(get_site_option('es_optimizer_exposed_scan')));
+                      $this->assertArrayNotHasKey('es_optimizer_exposed_scan', wp_load_alloptions(), 'It does not load on every page.');
+                      $test = WP_Site_Health::get_tests()['direct']['es_optimizer_exposed_files']['test']();
+                      $this->assertSame('critical', $test['status']);
+                      $this->assertStringContainsString('tab=exposed', $test['actions']);
+
+                      $this->assertSame(array('changed' => 1, 'skipped' => array('unlisted' => 1)), es_optimizer_exposed_delete(array(es_optimizer_uploads_id($main . '/es-t a.sql'), es_optimizer_uploads_id($main . '/wp-config.php'))));
+                      unset($files[$main . '/es-t a.sql']);
+                      $this->assertFileDoesNotExist($main . '/es-t a.sql');
+                      $this->assertSame($files, $listed());
+
+                      if (is_multisite()) {
+                          wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
+                          $this->assertArrayNotHasKey('exposed', es_optimizer_get_settings_pages());
+                          grant_super_admin(get_current_user_id());
+                          $this->assertArrayHasKey('exposed', es_optimizer_get_settings_pages());
+                          switch_to_blog(self::factory()->blog->create());
+                          $this->assertSame($files, $listed());
+                          restore_current_blog();
+                      }
+                      es_optimizer_uninstall_options();
+                      wp_cache_flush();
+                      $this->assertFalse(get_site_option('es_optimizer_exposed_scan'));
+                  } finally {
+                      array_map('unlink', array_filter($paths, 'is_file'));
+                  }
               }
 
               /**

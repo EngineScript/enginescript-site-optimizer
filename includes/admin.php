@@ -698,6 +698,7 @@ function es_optimizer_add_settings_page(): void {
 		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_uploads_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_core_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_exposed_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_support_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_transfer_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_drop_shown_results' );
@@ -774,7 +775,7 @@ function es_optimizer_get_column_widths(): array {
 		// Menu shortcuts.
 		'menu'       => 20,
 		'shown'      => 45,
-		// Uploads Scan, and WordPress Files.
+		// Uploads Scan, WordPress Files, and Exposed Files.
 		'reason'     => 20,
 		'uploaded'   => 13,
 		'modified'   => 11,
@@ -1056,6 +1057,12 @@ function es_optimizer_get_security_pages(): array {
 			'label'  => __( 'WordPress Files', 'enginescript-site-optimizer' ),
 			'url'    => es_optimizer_core_page_url(),
 			'render' => es_optimizer_core_render_tab( ... ),
+		];
+		$pages['exposed']   = [
+			'tab'    => 'security',
+			'label'  => __( 'Exposed Files', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_exposed_page_url(),
+			'render' => es_optimizer_exposed_render_tab( ... ),
 		];
 	}
 

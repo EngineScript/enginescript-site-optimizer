@@ -252,7 +252,8 @@ function es_optimizer_core_compare( string $full, string $sum ): ?array {
  * Judge a file that is not part of WordPress.
  *
  * The folders wp-admin and wp-includes hold nothing but WordPress, so every other file in them is listed, unless
- * it only protects its folder. The site's main folder has files of its own, so only program code is listed there.
+ * it only protects its folder. The site's main folder has files of its own, so only program code is listed there,
+ * and not what the check for exposed files takes: copies of wp-config.php, and files that only print the setup of PHP.
  *
  * @since 2.8.0
  * @param string                $full Full path.
@@ -265,9 +266,9 @@ function es_optimizer_core_judge_unknown( string $full, string $path, array $sum
 	$found    = es_optimizer_uploads_check_file( $full, $name );
 	$is_code  = in_array( $found['group'] ?? '', [ 'server', 'hidden' ], true );
 	$protects = null === $found && null !== es_optimizer_uploads_check_name( $name );
-	$in_root  = ! str_contains( $path, '/' );
+	$left_out = ! str_contains( $path, '/' ) && ( ! $is_code || '' !== es_optimizer_exposed_judge( $full ) );
 
-	if ( $protects || 'wp-config.php' === $path || ( $in_root && ! $is_code ) ) {
+	if ( $protects || $left_out || 'wp-config.php' === $path ) {
 		return null;
 	}
 

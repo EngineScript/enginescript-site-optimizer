@@ -1325,6 +1325,7 @@ require __DIR__ . '/doubles-menu.php';
 require __DIR__ . '/doubles-uploads.php';
 require __DIR__ . '/doubles-support.php';
 require __DIR__ . '/doubles-core.php';
+require __DIR__ . '/doubles-exposed.php';
 require __DIR__ . '/doubles-access.php';
 require __DIR__ . '/doubles-privacy.php';
 require __DIR__ . '/doubles-user-columns.php';

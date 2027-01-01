@@ -150,6 +150,34 @@ function es_optimizer_overview_find_core_files(): array {
 }
 
 /**
+ * Get what the check for exposed files found.
+ *
+ * @since 2.8.0
+ * @return array<int, array{state: string, text: string, time: int}> Findings.
+ */
+function es_optimizer_overview_find_exposed(): array {
+	$scan = es_optimizer_exposed_get_scan();
+
+	if ( null === $scan ) {
+		return [ es_optimizer_overview_finding( 'unchecked', __( 'This site has not been checked for exposed files yet.', 'enginescript-site-optimizer' ) ) ];
+	}
+
+	$wrong = array_diff_key( $scan['counts'], [ 'closed' => 0 ] );
+	$total = array_sum( $wrong );
+
+	return es_optimizer_overview_judge_scan(
+		$scan,
+		es_optimizer_exposed_judge_scan( $scan ),
+		[
+			/* translators: 1: Number of files, 2: The lists they are on, each with a number. */
+			'found'  => sprintf( _n( '%1$s private file in the folders of this site needs a look: %2$s.', '%1$s private files in the folders of this site need a look: %2$s.', $total, 'enginescript-site-optimizer' ), number_format_i18n( $total ), es_optimizer_overview_list_counts( array_map( static fn ( array $group ): string => $group['label'], es_optimizer_exposed_groups() ), $wrong ) ),
+			'paused' => __( 'The check for exposed files is not finished.', 'enginescript-site-optimizer' ),
+			'good'   => __( 'No private file is known to be public.', 'enginescript-site-optimizer' ),
+		]
+	);
+}
+
+/**
  * Name the server software whose support has ended or ends soon.
  *
  * @since 2.8.0
@@ -339,6 +367,7 @@ function es_optimizer_overview_get_findings( array $pages ): array {
 	$tools    = [
 		'corefiles' => [ es_optimizer_overview_find_core_files( ... ) ],
 		'uploads'   => [ es_optimizer_overview_find_uploads( ... ) ],
+		'exposed'   => [ es_optimizer_overview_find_exposed( ... ) ],
 		'support'   => [ static fn (): array => es_optimizer_overview_judge_software( es_optimizer_support_check( time() )['software'] ), es_optimizer_overview_find_plugins( ... ), es_optimizer_overview_find_checks( ... ) ],
 		'users'     => [ es_optimizer_overview_find_users( ... ) ],
 		'autoload'  => [ es_optimizer_overview_find_autoload( ... ) ],

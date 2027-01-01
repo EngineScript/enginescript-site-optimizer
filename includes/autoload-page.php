@@ -224,9 +224,9 @@ function es_optimizer_autoload_own_redirect( array|WP_Error $response, string $u
  * WordPress's own redirects would go wherever a page points, also to an internal address.
  *
  * @since 2.7.1
- * @param string                                                                                                                    $url       Address.
- * @param array{timeout: float, redirection: int, sslverify: bool, headers: array<string, string>, cookies?: array<string, string>} $args      Arguments of wp_remote_get().
- * @param int                                                                                                                       $redirects Redirects to follow at most.
+ * @param string                                                                                                                                               $url       Address.
+ * @param array{timeout: float, redirection: int, sslverify: bool, headers: array<string, string>, cookies?: array<string, string>, limit_response_size?: int} $args      Arguments of wp_remote_get().
+ * @param int                                                                                                                                                  $redirects Redirects to follow at most.
  * @return array<array-key, mixed>|WP_Error The last response.
  */
 function es_optimizer_autoload_request_page( string $url, array $args, int $redirects ): array|WP_Error {

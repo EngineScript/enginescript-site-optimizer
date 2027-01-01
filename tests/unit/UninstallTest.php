@@ -125,6 +125,7 @@ final class UninstallTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test']['site_transients']['es_optimizer_plugins_check']  = array();
 		$GLOBALS['es_optimizer_test_options']['es_optimizer_autoload_keep']              = '1';
 		$GLOBALS['es_optimizer_test_options']['es_optimizer_core_scan']                  = array( 'time' => 1 );
+		$GLOBALS['es_optimizer_test_options']['es_optimizer_exposed_scan']               = array( 'time' => 1 );
 		$database = self::database( static fn (): int => 0 );
 
 		es_optimizer_uninstall_options();
@@ -135,11 +136,12 @@ final class UninstallTest extends EsOptimizerTestCase {
 		$this->assertFalse( get_option( 'es_optimizer_meta_writes' ) );
 		$this->assertFalse( get_option( 'es_optimizer_autoload_keep' ) );
 		$this->assertFalse( get_option( 'es_optimizer_core_scan' ), 'A single site keeps network options among its own.' );
+		$this->assertFalse( get_option( 'es_optimizer_exposed_scan' ) );
 		$this->assertContains( array( 'cron', 'es_optimizer_autoload_keep_off' ), $GLOBALS['es_optimizer_test']['unscheduled'], 'Options are no longer kept off.' );
 		$this->assertSame( array(), $GLOBALS['es_optimizer_test']['transients'] );
 		$this->assertSame( array(), $GLOBALS['es_optimizer_test']['site_transients'] );
 		$this->assertFalse( $database->suppressing );
-		$this->assertStringContainsString( 'option_name IN (es_optimizer_options, es_optimizer_core_scan, es_optimizer_autoload_changes, es_optimizer_autoload_keep, es_optimizer_autoload_recording, es_optimizer_autoload_usage, es_optimizer_meta_blocked, es_optimizer_meta_recording, es_optimizer_meta_writes, es_optimizer_coupons_job, es_optimizer_coupons_job_ids, es_optimizer_coupons_lock, es_optimizer_users_scan, es_optimizer_users_mail, es_optimizer_users_allowed)', $database->queries[0], 'One physical read proves every plugin option is gone.' );
+		$this->assertStringContainsString( 'option_name IN (es_optimizer_options, es_optimizer_core_scan, es_optimizer_exposed_scan, es_optimizer_autoload_changes, es_optimizer_autoload_keep, es_optimizer_autoload_recording, es_optimizer_autoload_usage, es_optimizer_meta_blocked, es_optimizer_meta_recording, es_optimizer_meta_writes, es_optimizer_coupons_job, es_optimizer_coupons_job_ids, es_optimizer_coupons_lock, es_optimizer_users_scan, es_optimizer_users_mail, es_optimizer_users_allowed)', $database->queries[0], 'One physical read proves every plugin option is gone.' );
 	}
 
 	public function test_single_site_fails_when_the_option_is_still_stored(): void {
@@ -234,7 +236,7 @@ final class UninstallTest extends EsOptimizerTestCase {
 		$GLOBALS['es_optimizer_test']['site_transients']['es_optimizer_plugins_check'] = array();
 		$this->network( array( 1, 2 ) );
 		es_optimizer_uninstall_options();
-		$this->assertSame( array( 'es_optimizer_autoload_sites', 'es_optimizer_core_scan' ), $GLOBALS['es_optimizer_test']['site_options_deleted'] );
+		$this->assertSame( array( 'es_optimizer_autoload_sites', 'es_optimizer_core_scan', 'es_optimizer_exposed_scan' ), $GLOBALS['es_optimizer_test']['site_options_deleted'] );
 		$this->assertSame( array(), $GLOBALS['es_optimizer_test']['site_transients'] );
 
 		es_optimizer_test_reset();

@@ -157,7 +157,7 @@ function es_optimizer_core_result_url( array $result ): string {
  * Get the lists: their names, and what is on them.
  *
  * @since 2.8.0
- * @return array<string, array{label: string, about: string}> Lists by group.
+ * @return non-empty-array<string, array{label: string, about: string}> Lists by group.
  */
 function es_optimizer_core_groups(): array {
 	return [
@@ -167,7 +167,7 @@ function es_optimizer_core_groups(): array {
 		],
 		'unknown' => [
 			'label' => __( 'Not part of WordPress', 'enginescript-site-optimizer' ),
-			'about' => __( 'Files in the folders of WordPress that do not belong to this version, program code beside them in the main folder of the site, and index.php files with code in wp-content. Look at each one before you delete it: security plugins, hosts, and other programs also put files there. Installing the same version again removes only what an earlier version left behind.', 'enginescript-site-optimizer' ),
+			'about' => __( 'Files in the folders of WordPress that do not belong to this version, program code beside them in the main folder of the site, and index.php files with code in wp-content. Backups, logs, and copies of wp-config.php in the main folder are on the Exposed Files page. Look at each one before you delete it: security plugins, hosts, and other programs also put files there. Installing the same version again removes only what an earlier version left behind.', 'enginescript-site-optimizer' ),
 		],
 		'missing' => [
 			'label' => __( 'Missing', 'enginescript-site-optimizer' ),
@@ -463,12 +463,12 @@ function es_optimizer_core_columns(): array {
  * Read which list is shown: the one in the address, or the first one with files.
  *
  * @since 2.8.0
- * @param array<string, int> $counts Number of files by group.
+ * @param array<string, int>           $counts Number of files by group.
+ * @param non-empty-array<int, string> $groups Groups in their order.
  * @return string Group.
  */
-function es_optimizer_core_read_view( array $counts ): string {
-	$view   = es_optimizer_autoload_query_key( 'view' );
-	$groups = array_keys( es_optimizer_core_groups() );
+function es_optimizer_core_read_view( array $counts, array $groups ): string {
+	$view = es_optimizer_autoload_query_key( 'view' );
 
 	if ( in_array( $view, $groups, true ) ) {
 		return $view;
@@ -480,7 +480,7 @@ function es_optimizer_core_read_view( array $counts ): string {
 		}
 	}
 
-	return 'changed';
+	return $groups[0];
 }
 
 /**
@@ -491,7 +491,7 @@ function es_optimizer_core_read_view( array $counts ): string {
  */
 function es_optimizer_core_render_list( array $scan ): void {
 	$groups = es_optimizer_core_groups();
-	$group  = es_optimizer_core_read_view( $scan['counts'] );
+	$group  = es_optimizer_core_read_view( $scan['counts'], array_keys( $groups ) );
 	$count  = $scan['counts'][ $group ] ?? 0;
 	$files  = es_optimizer_uploads_sort( array_filter( $scan['found'], static fn ( array $file ): bool => $file['group'] === $group ) );
 	$pages  = max( 1, (int) ceil( count( $files ) / ES_SITE_OPTIMIZER_UPLOADS_PER_PAGE ) );
@@ -571,8 +571,12 @@ function es_optimizer_core_render_files( array $files, string $group ): void {
  * @SuppressWarnings("PHPMD.BooleanArgumentFlag") The confirmation and two of the lists show the same rows without checkboxes.
  * @param array<array-key, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}> $files      Files by ID.
  * @param bool                                                                                                                      $selectable Whether each row starts with a checkbox.
+ * @param Closure|null                                                                                                              $render_row Prints the row of a file, when another page shows the table.
+ * @phpstan-param (Closure(string, array{path: string, group: string, reason: string, offset: int, size: int, modified: int, changed: int}, bool): void)|null $render_row
  */
-function es_optimizer_core_render_table( array $files, bool $selectable ): void {
+function es_optimizer_core_render_table( array $files, bool $selectable, ?Closure $render_row = null ): void {
+	$render_row ??= es_optimizer_core_render_row( ... );
+
 	echo '<table class="wp-list-table widefat fixed striped" aria-labelledby="es-optimizer-list-title"><thead><tr>';
 
 	if ( $selectable ) {
@@ -584,7 +588,7 @@ function es_optimizer_core_render_table( array $files, bool $selectable ): void 
 	echo '</tr></thead><tbody>';
 
 	foreach ( $files as $file_id => $file ) {
-		es_optimizer_core_render_row( (string) $file_id, $file, $selectable );
+		$render_row( (string) $file_id, $file, $selectable );
 	}
 
 	echo '</tbody></table>';
