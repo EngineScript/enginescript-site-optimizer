@@ -379,13 +379,13 @@ final class UsersPageTest extends EsOptimizerTestCase {
 
 		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options' );
 		$page = $this->capture( 'es_optimizer_settings_page' );
-		$this->assertStringContainsString( 'name="es_optimizer_options[tab]" value="frontend"', $page, 'Without list_users, names and addresses stay hidden, as on the Users screen.' );
+		$this->assertStringContainsString( '<h2>Overview</h2>', $page, 'Without list_users, names and addresses stay hidden, as on the Users screen.' );
 		$this->assertStringNotContainsString( 'tab=users', $page );
 
 		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'manage_options', 'list_users' );
 		$GLOBALS['es_optimizer_test']['multisite']    = true;
 		$page = $this->capture( 'es_optimizer_settings_page' );
-		$this->assertStringContainsString( 'name="es_optimizer_options[tab]" value="frontend"', $page );
+		$this->assertStringContainsString( '<h2>Overview</h2>', $page );
 		$this->assertStringNotContainsString( 'tab=users', $page );
 	}
 

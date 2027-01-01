@@ -332,14 +332,14 @@ async function monthFilters( { e, page } ) {
 	php( `delete_option('es_optimizer_coupons_job'); delete_option('es_optimizer_coupons_job_ids'); es_optimizer_coupons_unschedule(); echo wp_json_encode(true);` );
 }
 
-// 9. Without WooCommerce there is no tab, and its address shows the settings.
+// 9. Without WooCommerce there is no tab, and its address shows the Overview.
 async function hiddenWithoutWooCommerce( { e, page } ) {
 	wp( 'plugin', 'deactivate', 'woocommerce' );
 	try {
 		await page.goto( SETTINGS );
 		check( e, 'no WooCommerce tab without WooCommerce', await page.locator( 'a.nav-tab', { hasText: 'WooCommerce' } ).count() === 0 );
 		await page.goto( TAB );
-		check( e, 'the tab address falls back to the settings', await page.locator( 'form[action="options.php"]' ).count() === 1 );
+		check( e, 'the tab address falls back to the Overview', await page.locator( '.nav-tab-active' ).textContent() === 'Overview' );
 	} finally {
 		wp( 'plugin', 'activate', 'woocommerce' );
 		// Switching WooCommerce off also resets its Action Scheduler to the transitional mode of a new site;

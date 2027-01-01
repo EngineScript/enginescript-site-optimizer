@@ -113,13 +113,14 @@ async function save( page, engine, tab ) {
 	check( engine, `${ tab }: saved, and the same tab is shown again`, notice.includes( 'Settings saved.' ) && active === tab, { notice, active } );
 }
 
-// 1. Six tabs, each of which opens the page it names.
+// 1. Seven tabs, each of which opens the page it names.
 async function tabs( { e, page } ) {
 	await page.goto( SETTINGS );
 	const labels = await page.locator( 'a.nav-tab' ).allInnerTexts();
-	check( e, 'the tabs are in order', labels.join( '|' ) === 'Front End|Admin & Services|Database|WooCommerce|Users|Security', labels );
+	check( e, 'the tabs are in order', labels.join( '|' ) === 'Overview|Front End|Admin & Services|Database|WooCommerce|Users|Security', labels );
 
 	const headings = {
+		Overview: 'Overview',
 		'Front End': 'Scripts and Styles|Page Head|Resource Hints',
 		'Admin & Services': 'Admin Area|Services|Menu Shortcuts',
 		Database: 'Autoloaded Options',
@@ -147,7 +148,7 @@ async function secondRowAndAddresses( { e, page } ) {
 	check( e, 'the second row opens the other tool', await row.filter( { hasText: 'Post Meta' } ).getAttribute( 'aria-current' ) === 'page' && await row.count() === 2 );
 	check( e, 'the tab stays the current one', await page.locator( 'a.nav-tab-active' ).innerText() === 'Database' && await page.locator( 'a.nav-tab-active' ).getAttribute( 'aria-current' ) === 'true' );
 
-	const addresses = { autoload: 'Database', postmeta: 'Database', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', privacy: 'Security', support: 'Security', unknown: 'Front End' };
+	const addresses = { overview: 'Overview', frontend: 'Front End', autoload: 'Database', postmeta: 'Database', coupons: 'WooCommerce', users: 'Users', uploads: 'Security', privacy: 'Security', support: 'Security', unknown: 'Overview' };
 	for ( const [ key, label ] of Object.entries( addresses ) ) {
 		await page.goto( `${ SETTINGS }&tab=${ key }` );
 		const active = await page.locator( 'a.nav-tab-active' ).innerText();
@@ -158,7 +159,7 @@ async function secondRowAndAddresses( { e, page } ) {
 // 3. Saving one form keeps the settings of the other, both when boxes are ticked and when they are cleared.
 async function saveEachForm( { e, page } ) {
 	const start = settings();
-	await page.goto( SETTINGS );
+	await page.goto( `${ SETTINGS }&tab=frontend` );
 	await field( page, 'remove_rsd_link' ).check();
 	await field( page, 'enable_preconnect' ).check();
 	await field( page, 'preconnect_domains' ).fill( DOMAINS );
@@ -178,7 +179,7 @@ async function saveEachForm( { e, page } ) {
 	const cleared = settings();
 	check( e, 'a cleared box is switched off, alone', changed( both, cleared ).join() === 'heartbeat_control' && cleared.heartbeat_control === 0, cleared );
 
-	await page.goto( SETTINGS );
+	await page.goto( `${ SETTINGS }&tab=frontend` );
 	check( e, 'the first form still shows its settings', await field( page, 'remove_rsd_link' ).isChecked() && await field( page, 'preconnect_domains' ).inputValue() === DOMAINS );
 	await field( page, 'remove_rsd_link' ).uncheck();
 	await save( page, e, 'Front End' );
@@ -248,7 +249,7 @@ async function whoSeesShortcuts( { e, page, context } ) {
 async function narrowScreen( { e, page } ) {
 	const size = page.viewportSize();
 	await page.setViewportSize( { width: 320, height: 800 } );
-	for ( const tab of [ 'frontend', 'services', 'autoload', 'uploads', 'privacy', 'support' ] ) {
+	for ( const tab of [ 'overview', 'frontend', 'services', 'autoload', 'uploads', 'privacy', 'support' ] ) {
 		await page.goto( `${ SETTINGS }&tab=${ tab }` );
 		const overflow = await page.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth );
 		check( e, `${ tab }: the page does not scroll sideways`, overflow <= 0, overflow );

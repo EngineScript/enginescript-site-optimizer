@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-01T00:42:03+00:00\n"
+"POT-Creation-Date: 2027-01-01T02:10:01+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -121,7 +121,7 @@ msgid "Created %s."
 msgstr ""
 
 #: includes/access-page.php:133
-#: includes/admin.php:1001
+#: includes/admin.php:1007
 msgid "Who Controls This Site"
 msgstr ""
 
@@ -626,7 +626,7 @@ msgid "Performance:"
 msgstr ""
 
 #: includes/admin.php:659
-#: includes/admin.php:1160
+#: includes/admin.php:1167
 msgid "Site Optimizer Settings"
 msgstr ""
 
@@ -644,81 +644,87 @@ msgid "Show more details"
 msgstr ""
 
 #: includes/admin.php:940
-#: includes/admin.php:1053
-msgid "Front End"
+#: includes/admin.php:1059
+#: includes/overview.php:368
+msgid "Overview"
 msgstr ""
 
 #: includes/admin.php:946
-#: includes/admin.php:1054
-msgid "Admin & Services"
+#: includes/admin.php:1060
+msgid "Front End"
 msgstr ""
 
 #: includes/admin.php:952
+#: includes/admin.php:1061
+msgid "Admin & Services"
+msgstr ""
+
+#: includes/admin.php:958
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:958
+#: includes/admin.php:964
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:967
+#: includes/admin.php:973
 #: includes/coupons-page.php:420
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:977
-#: includes/admin.php:1057
+#: includes/admin.php:983
+#: includes/admin.php:1064
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:986
+#: includes/admin.php:992
 #: includes/uploads-page.php:368
 msgid "Uploads Scan"
 msgstr ""
 
-#: includes/admin.php:992
+#: includes/admin.php:998
 #: includes/core-files-page.php:265
 msgid "WordPress Files"
 msgstr ""
 
-#: includes/admin.php:1009
-#: includes/admin.php:1207
+#: includes/admin.php:1015
+#: includes/admin.php:1214
 msgid "Account Privacy"
 msgstr ""
 
-#: includes/admin.php:1017
+#: includes/admin.php:1023
 #: includes/support-page.php:145
 msgid "Software Support"
 msgstr ""
 
-#: includes/admin.php:1055
+#: includes/admin.php:1062
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:1058
+#: includes/admin.php:1065
 #: includes/core-files-page.php:684
 #: includes/support-page.php:384
 msgid "Security"
 msgstr ""
 
-#: includes/admin.php:1062
+#: includes/admin.php:1069
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:1087
+#: includes/admin.php:1094
 msgid "Tools on this tab"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages.
-#: includes/admin.php:1133
+#: includes/admin.php:1140
 #, php-format
 msgid "Page %1$s of %2$s."
 msgstr ""
 
-#: includes/admin.php:1136
+#: includes/admin.php:1143
 #: includes/autoload-page.php:1232
 #: includes/coupons-page.php:1132
 #: includes/postmeta-page.php:1175
@@ -726,7 +732,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: includes/admin.php:1140
+#: includes/admin.php:1147
 #: includes/autoload-page.php:1236
 #: includes/coupons-page.php:1136
 #: includes/postmeta-page.php:1179
@@ -734,57 +740,57 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: includes/admin.php:1153
+#: includes/admin.php:1160
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:1168
+#: includes/admin.php:1175
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:1170
+#: includes/admin.php:1177
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:1174
+#: includes/admin.php:1181
 #: includes/uploads-page.php:775
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1189
+#: includes/admin.php:1196
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1198
+#: includes/admin.php:1205
 msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu."
 msgstr ""
 
-#: includes/admin.php:1208
+#: includes/admin.php:1215
 msgid "Choose what visitors can learn about the accounts of this site, and which ways to log in from outside stay open."
 msgstr ""
 
-#: includes/admin.php:1230
+#: includes/admin.php:1237
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1288
+#: includes/admin.php:1295
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1290
+#: includes/admin.php:1297
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1296
+#: includes/admin.php:1303
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1298
+#: includes/admin.php:1305
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1317
+#: includes/admin.php:1324
 msgid "Settings"
 msgstr ""
 
@@ -1324,11 +1330,11 @@ msgstr ""
 msgid "%s (inactive plugin)"
 msgstr ""
 
-#: includes/bootstrap.php:108
+#: includes/bootstrap.php:109
 msgid "Support of the server software"
 msgstr ""
 
-#: includes/bootstrap.php:115
+#: includes/bootstrap.php:116
 msgid "WordPress files"
 msgstr ""
 
@@ -2308,6 +2314,196 @@ msgstr ""
 msgid "Invalid domain name."
 msgstr ""
 
+#: includes/overview.php:22
+msgid "See what the tools of this plugin found, and which ones have no result. The settings and the tools are on the other tabs."
+msgstr ""
+
+#: includes/overview.php:23
+msgid "Shows the last result of each tool that looks for problems, with a link to its page. It starts no scan: a tool without a result is listed as not checked until you run it on its own page. Most results are kept for a day. Something that needs attention is not always wrong, and the page of the tool says how to judge it. Tools that only show a list are not here."
+msgstr ""
+
+#: includes/overview.php:24
+msgid "None: it only reads, and changes nothing on your site."
+msgstr ""
+
+#: includes/overview.php:25
+msgid "Visitors do not wait for it. When you open this page, it reads the kept results, the size of the autoloaded options, and the versions of the server software."
+msgstr ""
+
+#. translators: 1: Heading, such as "Critical issues", 2: Number of results.
+#: includes/overview.php:60
+#: includes/overview.php:386
+#: includes/support-page.php:297
+#, php-format
+msgid "%1$s (%2$s)"
+msgstr ""
+
+#. translators: %s: Number of files and folders.
+#: includes/overview.php:83
+#, php-format
+msgid "%s file or folder could not be read."
+msgid_plural "%s files or folders could not be read."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/overview.php:102
+msgid "The uploads folder was not scanned in the last day."
+msgstr ""
+
+#. translators: 1: Number of files, 2: The lists they are on, each with a number.
+#: includes/overview.php:117
+#, php-format
+msgid "%1$s file in the uploads folder needs a look: %2$s."
+msgid_plural "%1$s files in the uploads folder need a look: %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/overview.php:118
+msgid "The scan of the uploads folder is not finished."
+msgstr ""
+
+#: includes/overview.php:119
+msgid "No suspicious file was found in the uploads folder."
+msgstr ""
+
+#: includes/overview.php:134
+msgid "The files of this version of WordPress have not been checked yet."
+msgstr ""
+
+#. translators: 1: Number of files, 2: The lists they are on, each with a number.
+#: includes/overview.php:145
+#, php-format
+msgid "%1$s file in the folders of WordPress needs a look: %2$s."
+msgid_plural "%1$s files in the folders of WordPress need a look: %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/overview.php:146
+msgid "The check of the WordPress files is not finished."
+msgstr ""
+
+#: includes/overview.php:147
+msgid "The files of WordPress are the official ones."
+msgstr ""
+
+#. translators: %s: Names and versions of programs, each with a date, separated by commas.
+#: includes/overview.php:175
+#, php-format
+msgid "The makers of this server software have ended its support: %s."
+msgstr ""
+
+#. translators: %s: Names and versions of programs, each with a date, separated by commas.
+#: includes/overview.php:180
+#, php-format
+msgid "The support of this server software ends soon: %s."
+msgstr ""
+
+#: includes/overview.php:183
+msgid "No server software is known to be without support, or to lose it soon."
+msgstr ""
+
+#: includes/overview.php:196
+msgid "The health checks have not run in the last day."
+msgstr ""
+
+#: includes/overview.php:205
+msgid "The health checks found no problem."
+msgstr ""
+
+#. translators: %s: Kinds of results, each with a number.
+#: includes/overview.php:207
+#, php-format
+msgid "The health checks found: %s."
+msgstr ""
+
+#: includes/overview.php:221
+#: includes/users-page.php:518
+msgid "The users have not been scanned yet."
+msgstr ""
+
+#: includes/overview.php:228
+msgid "No account looks like a bot."
+msgstr ""
+
+#. translators: %s: Number of accounts.
+#: includes/overview.php:230
+#, php-format
+msgid "%s account has signs of a bot."
+msgid_plural "%s accounts have signs of a bot."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/overview.php:244
+msgid "The size of the autoloaded options could not be read."
+msgstr ""
+
+#. translators: 1: Size such as "1.2 MB", 2: Site Health's limit such as "781.3 KB".
+#: includes/overview.php:250
+#, php-format
+msgid "The options that load on every page are large: %1$s. Site Health warns from %2$s."
+msgstr ""
+
+#. translators: 1: Size such as "412 KB", 2: Site Health's limit such as "781.3 KB".
+#: includes/overview.php:252
+#, php-format
+msgid "The options that load on every page take %1$s. Site Health warns from %2$s."
+msgstr ""
+
+#: includes/overview.php:268
+msgid "No post type was scanned in the last day."
+msgstr ""
+
+#. translators: %s: Names of post types, such as "Posts, Products".
+#: includes/overview.php:272
+#, php-format
+msgid "The meta of these post types was scanned: %s."
+msgstr ""
+
+#. translators: 1: Number of coupons handled, 2: Number of coupons matching at the start.
+#: includes/overview.php:292
+#, php-format
+msgid "The removal of coupons stopped after %1$s of %2$s, because the database could not be read."
+msgstr ""
+
+#. translators: 1: Number of coupons handled, 2: Number of coupons matching at the start.
+#: includes/overview.php:294
+#, php-format
+msgid "Coupons are being removed: %1$s of %2$s so far."
+msgstr ""
+
+#. translators: 1: Number of coupons handled, 2: Number of coupons matching at the start.
+#: includes/overview.php:296
+#, php-format
+msgid "The last removal of coupons is over: %1$s of %2$s were removed."
+msgstr ""
+
+#: includes/overview.php:339
+msgid "Needs attention"
+msgstr ""
+
+#: includes/overview.php:343
+#: includes/support-page.php:229
+msgid "Not checked"
+msgstr ""
+
+#: includes/overview.php:347
+msgid "No problems found"
+msgstr ""
+
+#: includes/overview.php:351
+msgid "Other results"
+msgstr ""
+
+#: includes/overview.php:371
+msgid "The tools that have a result found nothing that needs attention."
+msgstr ""
+
+#. translators: %s: Date and time.
+#: includes/overview.php:406
+#, php-format
+msgid "Checked %s."
+msgstr ""
+
 #. translators: 1: Start of a stored value, 2: Post ID.
 #: includes/postmeta-leftovers.php:442
 #, php-format
@@ -2995,10 +3191,6 @@ msgstr ""
 msgid "Recommended improvements"
 msgstr ""
 
-#: includes/support-page.php:229
-msgid "Not checked"
-msgstr ""
-
 #: includes/support-page.php:230
 msgid "Passed"
 msgstr ""
@@ -3035,12 +3227,6 @@ msgstr ""
 
 #: includes/support-page.php:271
 msgid "Open the status page of WooCommerce"
-msgstr ""
-
-#. translators: 1: Heading, such as "Critical issues", 2: Number of results.
-#: includes/support-page.php:297
-#, php-format
-msgid "%1$s (%2$s)"
 msgstr ""
 
 #: includes/support-page.php:314
@@ -3622,10 +3808,6 @@ msgid "%s user is blocked. Deleting Site Optimizer unblocks it; deactivating it 
 msgid_plural "%s users are blocked. Deleting Site Optimizer unblocks them; deactivating it lets them log in while the plugin is inactive."
 msgstr[0] ""
 msgstr[1] ""
-
-#: includes/users-page.php:518
-msgid "The users have not been scanned yet."
-msgstr ""
 
 #: includes/users-page.php:519
 msgid "Scan users"

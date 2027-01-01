@@ -24,6 +24,7 @@ any of these features.
 | `access.browser.js` | Drives the page Who Controls This Site in the three browsers, on a site with accounts of several roles, one with a right of its own, and one that a small plugin hides from the Users screen: which accounts are listed and marked, their application passwords (never the password itself), that opening the page changes nothing in the database, the links, and that an account without the right to see users does not get the page |
 | `privacy.browser.js` | Drives the Account Privacy settings in the three browsers: what a visitor can find out with each setting off and on, in the REST API, author addresses, the sitemap, embeds, comments, XML-RPC, and the login and lost-password forms of WordPress and WooCommerce, each with a name that exists and one that does not; that real logins, the block editor, and application passwords go on working; and that everything answers as before when the settings are off again |
 | `support.browser.js` | Drives the Software Support page in the three browsers: the versions against the ones the server really has, the checks of Site Health and WooCommerce (with the number of tests on the Site Health screen), the links, what the plugin adds to Site Health, and that the page asks no other server |
+| `overview.browser.js` | Drives the Overview in the three browsers: that it opens first, which tools it names as not checked, that opening it stores nothing, that each link opens its tool, and what it says after the scans of the uploads folder, the users, and the post meta have run on their own pages |
 | `coupons.browser.js` | Drives the Used Coupons page in the three browsers: the list of used-up and expired coupons and its filters (including expiry and last order, with dated orders), selected and full removal with its batches and Stop, and the tab's absence without WooCommerce. Run it last: it switches WooCommerce off and on again |
 | `lib.js` | Helpers the browser tests share |
 | `sqlite-site.sh` | Builds a site on SQLite with PHP's built-in server, for running `compat-check.php` on SQLite |
@@ -84,6 +85,7 @@ node tests/e2e/corefiles.browser.js
 node tests/e2e/access.browser.js
 node tests/e2e/privacy.browser.js
 node tests/e2e/support.browser.js
+node tests/e2e/overview.browser.js
 node tests/e2e/coupons.browser.js
 ```
 

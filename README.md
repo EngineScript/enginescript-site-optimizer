@@ -17,6 +17,7 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 
 ## Features
 
+- **Overview:** The first tab shows the last result of every tool that looks for problems: what needs attention, what has not been checked, and where nothing was found, each with a link to its tool; it starts no scan and changes nothing
 - **Header Cleanup:** Remove generator output from the page head and feeds, RSD links from the page head, shortlinks and the REST API link from the page head and the HTTP response header, and oEmbed discovery and feed links from the page head
 - **Script Optimization:** Disable WordPress emojis, remove jQuery Migrate, and limit the Heartbeat (off on the front end, every 120 seconds on admin screens outside the editors)
 - **Style Optimization:** Remove inline styles from recent comments widget and disable classic theme styles
@@ -50,7 +51,7 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 2. Enable the optimization features you want to use, on the Front End tab, the Admin & Services tab, and the Account Privacy page of the Security tab
 3. Configure resource hint domains if needed, on the Front End tab
 4. Save your changes; each of these pages is saved on its own
-5. Open the other tabs for the tools: Database, WooCommerce, Users, and Security
+5. Open the other tabs for the tools: Database, WooCommerce, Users, and Security. The Overview, the first tab, shows what they found
 
 All feature toggles start disabled. On multisite, configure each site's settings
 separately; network activation does not create shared network settings.

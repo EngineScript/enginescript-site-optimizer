@@ -27,6 +27,7 @@ Key features:
 * DNS prefetch and preconnect management
 * Disable Jetpack promotional messages and Blaze promotions
 * Disable post via email
+* Overview: see in one place what the tools found, and which ones have not looked yet
 * Every setting explains what it does, its effect on your site, and its performance gain or cost
 * Menu Shortcuts: add links to the admin menu for screens that have none, such as all patterns, templates, plugin upload, the Site Health information, and the WooCommerce logs
 * Autoloaded Options: see and reduce the options WordPress loads on every page, keep them off, and delete the ones a removed plugin left behind
@@ -43,7 +44,7 @@ Key features:
 
 1. Upload the plugin files to the `/wp-content/plugins/enginescript-site-optimizer` directory.
 2. Activate the plugin through the 'Plugins' screen in WordPress.
-3. Configure the plugin under Settings > Site Optimizer. The Front End tab, the Admin & Services tab, and the Account Privacy page on the Security tab have the settings, and each is saved on its own; the other pages have the tools.
+3. Configure the plugin under Settings > Site Optimizer. The Overview shows what the tools have found. The Front End tab, the Admin & Services tab, and the Account Privacy page on the Security tab have the settings, and each is saved on its own; the other pages have the tools.
 
 == Frequently Asked Questions ==
 
@@ -194,8 +195,9 @@ No. The option removes WordPress's generator output from the page head and from 
 == Changelog ==
 
 = Unreleased =
-* The settings page has new tabs, grouped by what they are about: Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
+* The settings page has new tabs, grouped by what they are about: Overview, Front End, Admin & Services, Database (Autoloaded Options and Post Meta), WooCommerce (Used Coupons), Users, and Security. Bookmarks to the tools still work.
 * The settings are on two tabs, Front End and Admin & Services, and on the Account Privacy page of the Security tab. Saving one of these pages does not change the settings on the others.
+* Overview: the settings page has a new first tab that shows the last result of every tool that looks for problems: what needs attention, what has not been checked, and where nothing was found. Each entry links to its tool. It starts no scan and changes nothing. The settings that used to open first are now on the Front End tab.
 * Software support: the Security tab shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates ship with the plugin and come from endoflife.date. A button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page. Site Health gets a test that warns when the support of your server software has ended, and its warning about autoloaded options links to the Autoloaded Options page.
 * Account privacy: the Security tab has four new settings, all off at first. "Hide Usernames" closes the places where WordPress tells visitors the usernames of your site: the list of users in the REST API, addresses such as `?author=1`, the sitemap of authors, the author of an embedded post, and the code around comments. The login and lost-password forms, WooCommerce's too, then give the same answer whether an account exists or not. "Disable Author Pages" turns off the pages and feeds with the posts of one author. "Disable XML-RPC" refuses every request to `xmlrpc.php`, pingbacks included. "Disable Application Passwords" stops apps and other sites from logging in with one, and keeps the stored ones for later. Each setting says what can stop working. On a network each site has its own.
 * Who controls this site: the Security tab lists every account that can change your site: the administrators, and every other account that can change code, switch plugins or themes, change the settings, or manage accounts. Each row shows what the account can do, its role, when it was registered, and its application passwords with their last use. The page searches the database itself, so it also finds an account that something hides from the Users screen, and marks it, as it marks rights that do not fit the role. It changes nothing: each account links to WordPress's own screen. On a network it also lists the super administrators, and is for network administrators.

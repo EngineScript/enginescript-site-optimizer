@@ -619,7 +619,7 @@ final class AutoloadTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'view=changed">Switched off by Site Optimizer (0)</a>', $page );
 
 		$_GET = array( 'page' => 'es-optimizer-settings', 'tab' => '<script>' );
-		$this->assertStringContainsString( 'action="options.php"', $this->capture( 'es_optimizer_settings_page' ), 'Any other tab value shows the settings.' );
+		$this->assertStringContainsString( '<h2>Overview</h2>', $this->capture( 'es_optimizer_settings_page' ), 'Any other tab value shows the first tab.' );
 
 		$GLOBALS['es_optimizer_test']['capabilities'] = array( 'read' );
 		$_GET = array( 'page' => 'es-optimizer-settings', 'tab' => 'autoload' );
