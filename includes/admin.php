@@ -695,6 +695,7 @@ function es_optimizer_add_settings_page(): void {
 		add_action( "load-{$hook}", 'es_optimizer_autoload_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_meta_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_content_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_images_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_coupons_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_uploads_handle_request' );
@@ -766,6 +767,11 @@ function es_optimizer_get_column_widths(): array {
 		'tested'     => 25,
 		'places'     => 14,
 		'type'       => 18,
+		// Large Images; "reason" is in Uploads Scan too.
+		'dimensions' => 12,
+		'filesize'   => 10,
+		'saving'     => 17,
+		'attached'   => 15,
 		// Used Coupons.
 		'discount'   => 14,
 		'why'        => 10,
@@ -829,7 +835,8 @@ function es_optimizer_add_page_styles(): void {
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) summary { cursor: pointer; }",
 				// Names, codes, and the contents of files can have long parts without a space.
-				"{$page}:is(.column-file, .column-used, .column-place, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }",
+				"{$page}:is(.column-file, .column-used, .column-place, .column-image, .column-attached, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }",
+				"{$page}.column-image img { float: inline-start; width: 60px; height: auto; margin-inline-end: 10px; }",
 				// On a narrow screen WordPress makes each row a flex box, whose first cell would stay as wide as its longest word.
 				"{$page}td.column-primary { min-width: 0; }",
 				// There it gives the other cells a line of their own from the third on, as if every list had checkboxes.
@@ -1015,6 +1022,12 @@ function es_optimizer_get_settings_pages(): array {
 			'url'    => es_optimizer_content_page_url(),
 			'render' => es_optimizer_content_render_tab( ... ),
 		],
+		'images'   => [
+			'tab'    => 'media',
+			'label'  => __( 'Large Images', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_images_page_url(),
+			'render' => es_optimizer_images_render_tab( ... ),
+		],
 	];
 
 	if ( es_optimizer_coupons_available() ) {
@@ -1137,6 +1150,7 @@ function es_optimizer_render_settings_tabs( array $pages, string $current ): voi
 		'frontend'    => __( 'Front End', 'enginescript-site-optimizer' ),
 		'services'    => __( 'Admin & Services', 'enginescript-site-optimizer' ),
 		'database'    => __( 'Database', 'enginescript-site-optimizer' ),
+		'media'       => __( 'Media', 'enginescript-site-optimizer' ),
 		'woocommerce' => 'WooCommerce',
 		'users'       => __( 'Users', 'enginescript-site-optimizer' ),
 		'security'    => __( 'Security', 'enginescript-site-optimizer' ),

@@ -261,6 +261,14 @@ $es_optimizer_test_doubles = array(
 	'get_post_type'                     => static fn ( int $post_id = 0 ): string|false => $GLOBALS['es_optimizer_test']['post_type_of'][ $post_id ] ?? false,
 	'get_posts'                         => static function ( array $args = array() ): array {
 		$GLOBALS['es_optimizer_test']['get_posts'][] = $args;
+
+		// Entries of the Media Library by ID, as doubles-images.php stores them; WordPress leaves out the ones in the trash.
+		if ( 'attachment' === ( $args['post_type'] ?? '' ) && isset( $args['post__in'] ) ) {
+			$posts = array_filter( array_map( get_post( ... ), $args['post__in'] ) );
+
+			return array_slice( array_values( array_filter( $posts, static fn ( WP_Post $post ): bool => 'attachment' === $post->post_type && 'trash' !== $post->post_status ) ), 0, $args['numberposts'] );
+		}
+
 		return $GLOBALS['es_optimizer_test']['posts'] ?? array();
 	},
 	'get_permalink'                     => static fn ( int $post_id ): string => $GLOBALS['es_optimizer_test']['permalink'] ?? 'https://site.example/?p=' . $post_id,
