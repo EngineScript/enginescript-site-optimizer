@@ -8,7 +8,7 @@ const { BASE, check, wp, php, submitForm, axe, tabHelp, narrowList, browse, plug
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=exposed`;
 // Every sample holds this text, which must never be on the page.
-const SECRET = 'es-e2e-contents';
+const CONTENTS = 'es-e2e-contents';
 const HOSTILE = '"><img src=x onerror=alert(1)> 50%.sql';
 const SETUP = '<?php phpinfo();\n';
 
@@ -83,7 +83,7 @@ function reset() {
  */
 function plant() {
 	return php( `
-		foreach (${ literal( SAMPLES ) } as $sample) { wp_mkdir_p(dirname(ABSPATH . $sample['path'])); file_put_contents(ABSPATH . $sample['path'], str_repeat($sample['text'] ?? '${ SECRET }', $sample['times'] ?? 1)); }
+		foreach (${ literal( SAMPLES ) } as $sample) { wp_mkdir_p(dirname(ABSPATH . $sample['path'])); file_put_contents(ABSPATH . $sample['path'], str_repeat($sample['text'] ?? '${ CONTENTS }', $sample['times'] ?? 1)); }
 		file_put_contents(WP_CONTENT_DIR . '/.htaccess', ${ literal( RULES ) });
 		echo wp_json_encode(true);
 	` );
@@ -193,11 +193,11 @@ async function firstCheck( { e, page } ) {
 		const expected = SAMPLES.filter( ( sample ) => sample.list === list ).map( ( sample ) => `${ nameOf( sample.path ) }: ${ sample.why }` );
 		check( e, `${ list }: the list has these files for these reasons, and no others`, found === JSON.stringify( expected.sort() ), found );
 		check( e, `${ list }: every file has a search link`, await page.locator( 'td.column-file a[href^="https://www.google.com/search?q="]' ).count() === await page.locator( 'td.column-file' ).count() );
-		check( e, `${ list }: the page does not show what the files contain`, ! ( await page.content() ).includes( SECRET ) );
+		check( e, `${ list }: the page does not show what the files contain`, ! ( await page.content() ).includes( CONTENTS ) );
 		await axe( page, e, `the list "${ list }"` );
 		await narrowList( page, e, `the list "${ list }"` );
 	}
-	const kept = php( `echo wp_json_encode(str_contains(serialize(get_site_option('es_optimizer_exposed_scan')), '${ SECRET }'));` );
+	const kept = php( `echo wp_json_encode(str_contains(serialize(get_site_option('es_optimizer_exposed_scan')), '${ CONTENTS }'));` );
 	check( e, 'nor is it kept', kept === false, kept );
 	await page.goto( TAB );
 	check( e, 'the public files come first', /^Public \([0-9]+\)$/.test( await page.locator( 'nav[aria-label="File lists"] a[aria-current="page"]' ).innerText() ) );
@@ -213,7 +213,7 @@ async function addresses( { e, page } ) {
 		const wrong = [];
 		for ( const link of links.filter( ( address ) => ! address.endsWith( '/debug.log' ) ) ) {
 			const text = await ( await visitor.request.get( link ) ).text();
-			if ( ( text.includes( SECRET ) || text.includes( 'phpinfo()' ) ) !== ( list === 'public' ) ) {
+			if ( ( text.includes( CONTENTS ) || text.includes( 'phpinfo()' ) ) !== ( list === 'public' ) ) {
 				wrong.push( link );
 			}
 		}
@@ -298,7 +298,7 @@ async function continued( { e, page } ) {
 		$scan = get_site_option('es_optimizer_exposed_scan');
 		$scan['pending'] = [[realpath(ABSPATH) . '/.env', '']];
 		update_site_option('es_optimizer_exposed_scan', $scan);
-		file_put_contents(ABSPATH . '.env', '${ SECRET }');
+		file_put_contents(ABSPATH . '.env', '${ CONTENTS }');
 		echo wp_json_encode(true);
 	` );
 	await page.goto( TAB );
