@@ -57,6 +57,10 @@ function es_optimizer_get_default_options(): array {
 		'disable_remote_patterns'      => 0,
 		'heartbeat_control'            => 0,
 		'disable_ai_features'          => 0,
+		'hide_usernames'               => 0,
+		'disable_author_pages'         => 0,
+		'disable_xmlrpc'               => 0,
+		'disable_app_passwords'        => 0,
 	] + array_fill_keys( es_optimizer_get_menu_option_keys(), 0 );
 }
 
@@ -106,6 +110,10 @@ function es_optimizer_get_boolean_option_keys(): array {
 		'disable_remote_patterns',
 		'heartbeat_control',
 		'disable_ai_features',
+		'hide_usernames',
+		'disable_author_pages',
+		'disable_xmlrpc',
+		'disable_app_passwords',
 		...es_optimizer_get_menu_option_keys(),
 	];
 }

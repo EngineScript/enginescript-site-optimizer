@@ -8,8 +8,10 @@ WordPress features, adds resource hints, and gives administrators eight tools
 under Settings > Site Optimizer: Autoloaded Options, Post Meta, Used Coupons
 (WooCommerce only), Users (single sites only), Uploads Scan, WordPress Files,
 Who Controls This Site, and Software Support (the last four on a network for
-network administrators only). It runs inside every WordPress request of the
-site that activates it, on single sites and multisite.
+network administrators only). Its settings can also hide usernames from
+visitors and close author pages, XML-RPC, and application passwords. It runs
+inside every WordPress request of the site that activates it, on single sites
+and multisite.
 Site owners install it from release archives; `.distignore` decides what ships.
 `tests/`, `stubs/`, `.github/`, and the lint and analysis configuration do not
 ship. The site is reachable from the internet, with public registration
@@ -133,6 +135,17 @@ process (assumed: trusted code).
 - W21 A principal without the right to see the accounts (P1, P2, P3, and on a
   network a site's administrator) sees that list, or the page shows the hash of
   an application password. Where: S14. (assumed)
+- W22 While usernames are hidden, a request of P1 or P2 gets a username from
+  WordPress itself, or an answer that depends on whether an account exists,
+  through a place that the setting names. Known, and not in this entry: the time
+  an answer takes, the message about an email that could not be sent,
+  registration forms, links that a theme prints, author pages that are not
+  closed (also `?author=1` with plain permalinks), and what P6 prints.
+  Where: S15. (assumed)
+- W23 While XML-RPC or application passwords are off, a request still uses
+  them. Where: S15. (assumed)
+- W24 The one login error hides a refusal that has another reason, or lets a
+  login through that WordPress or P6 has refused. Where: S15. (assumed)
 
 ## Not wanted
 
@@ -503,6 +516,32 @@ process (assumed: trusted code).
     accounts whose application passwords WordPress lets the user list. Enforced:
     `es_optimizer_access_get_app_passwords`, `es_optimizer_access_render_passwords`.
 - sinks: HTML of the tab, links to WordPress's user screens
+
+### S15 Account privacy: usernames, author pages, XML-RPC, application passwords
+
+- paths: `includes/privacy.php`
+- reached by: P1, P2
+- input: the address of a request, REST routes, the login and lost-password
+  forms of WordPress and WooCommerce, Basic authentication, requests to
+  `xmlrpc.php`; the saved options decide what each hook does
+- invariants:
+  - I52 The hooks are registered when the plugin loads, last in their order, and
+    read their option each time, so a user who is looked up early is covered.
+    Enforced: `es_optimizer_privacy_init`.
+  - I53 The REST routes below `/wp/v2/users` are refused before the user is
+    looked up, except for the account itself and for users with `edit_posts` or
+    `list_users`. Enforced: `es_optimizer_privacy_filter_rest_users`.
+  - I54 Only errors that depend on whether an account exists are replaced, always
+    by another error. A user or any other error passes unchanged. Enforced:
+    `es_optimizer_privacy_filter_login_error`,
+    `es_optimizer_privacy_answer_lost_password`,
+    `es_optimizer_privacy_answer_shop_lost_password`.
+  - I55 The address after the lost-password form comes from the request, as in
+    WordPress, and is only used with `wp_safe_redirect`. Enforced:
+    `es_optimizer_privacy_answer_lost_password`.
+  - I56 A request to `xmlrpc.php` ends before WordPress creates the server, so no
+    method runs. Enforced: `es_optimizer_privacy_refuse_xmlrpc`.
+- sinks: redirects, REST errors, the login form, page headers, embed data
 
 ## Global invariants
 

@@ -11,7 +11,7 @@
 
 ## Description
 
-EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also compares the files of WordPress with the official ones, lists the accounts that can change the site, and shows until when the software of your server gets security fixes.
+EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also compares the files of WordPress with the official ones, lists the accounts that can change the site, can hide usernames from visitors, and shows until when the software of your server gets security fixes.
 
 Every setting starts turned off, and no tool changes anything until you tell it to. Choose what suits your site and check the effects on your theme and plugins.
 
@@ -31,6 +31,7 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 - **Uploads Scan:** A page on the Security tab that scans the uploads folder for files that do not belong there: program code for the server such as PHP, files that hide what they are (code in an image, two endings, invisible characters in the name, links), files that change the rules of the server, files that can harm visitors, and files that should not be public, such as backups, logs, and keys; each row says why the file is listed, shows its dates, and has links that show its contents as text and search Google for its name; it deletes the selected files permanently after a confirmation, and only while they are unchanged since the scan; on a network it is for network administrators
 - **WordPress Files:** A page on the Security tab that compares the files of WordPress with the official list that WordPress.org publishes for the installed version and language; it lists files that were changed, files that are not part of WordPress, and files that are missing, says why each one is listed, and has links that show its contents as text and search Google for its name; it deletes the selected files that are not part of WordPress permanently after a confirmation, and only while they are unchanged since the check; when files were changed or are missing, it shows WordPress's own button that installs the same version again; Site Health shows the last result; on a network it is for network administrators
 - **Who Controls This Site:** A page on the Security tab that lists every account that can change the site: the administrators, and every other account that can change code, switch plugins or themes, change the settings, or manage accounts; each row shows what the account can do, its role, when it was registered, and its application passwords with their creation, last use, and last address; it searches the database itself, so it also finds an account that something hides from the Users screen, and marks it, as well as rights that do not fit the role; it changes nothing and links to WordPress's own screens; on a network it also lists the super administrators, and is for network administrators
+- **Account Privacy:** A page on the Security tab with four settings: hide usernames from visitors (in the REST API, addresses such as `?author=1`, the sitemap, embeds, and comments, and in the answers of the login and lost-password forms of WordPress and WooCommerce), turn off author pages, turn off XML-RPC with its pingbacks, and turn off application passwords; each one says what can stop working
 - **Software Support:** A page on the Security tab that shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates come from a list that ships with the plugin, so opening the page contacts no other server; a button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page; the plugin also adds a test of the software to Site Health, which warns when support has ended
 - **Explained Settings:** Every setting says what it does, its effect on the site, and its performance gain or cost
 
@@ -46,9 +47,9 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 ## Usage
 
 1. Navigate to the Site Optimizer menu in your WordPress admin dashboard (under Settings)
-2. Enable the optimization features you want to use, on the Front End tab and the Admin & Services tab
+2. Enable the optimization features you want to use, on the Front End tab, the Admin & Services tab, and the Account Privacy page of the Security tab
 3. Configure resource hint domains if needed, on the Front End tab
-4. Save your changes; each of the two tabs is saved on its own
+4. Save your changes; each of these pages is saved on its own
 5. Open the other tabs for the tools: Database, WooCommerce, Users, and Security
 
 All feature toggles start disabled. On multisite, configure each site's settings

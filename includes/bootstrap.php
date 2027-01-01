@@ -178,5 +178,8 @@ es_optimizer_autoload_init_recording();
 // answer for the request, so the hooks that refuse blocked users are added when the plugin loads.
 es_optimizer_users_init();
 
+// The same goes for application passwords, which WordPress checks when it is asked who the user is.
+es_optimizer_privacy_init();
+
 // Jetpack reads its promotion filters during plugins_loaded, before init, so they are added when the plugin loads.
 es_optimizer_disable_jetpack_ads();

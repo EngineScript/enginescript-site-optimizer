@@ -1426,6 +1426,7 @@ jobs:
           node tests/e2e/uploads.browser.js "$BROWSER" || status=$?
           node tests/e2e/corefiles.browser.js "$BROWSER" || status=$?
           node tests/e2e/access.browser.js "$BROWSER" || status=$?
+          node tests/e2e/privacy.browser.js "$BROWSER" || status=$?
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
           node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
@@ -1438,6 +1439,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/uploads-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/corefiles-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/access-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/privacy-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
           [[ $status == 0 ]]
 
@@ -2099,8 +2101,8 @@ jobs:
                   $this->assertSame(get_plugin_data(ES_SITE_OPTIMIZER_FILE, false, false)['Version'], ES_SITE_OPTIMIZER_VERSION);
                   $this->assertSame(10, has_filter('wp_resource_hints', 'es_optimizer_add_preconnect_resource_hints'));
                   $this->assertSame(10, has_filter('tiny_mce_plugins', 'es_optimizer_disable_emojis_tinymce'));
-                  $this->assertCount(29, es_optimizer_get_settings_fields());
-                  $this->assertCount(27, es_optimizer_get_boolean_option_keys());
+                  $this->assertCount(33, es_optimizer_get_settings_fields());
+                  $this->assertCount(31, es_optimizer_get_boolean_option_keys());
               }
 
               /**
@@ -4061,6 +4063,113 @@ jobs:
                   $this->assertEqualsWithDelta(time(), $passwords[0]['last_used'], 60);
                   $this->assertSame(array(0, ''), array($passwords[1]['last_used'], $passwords[1]['last_ip']));
                   $this->assertSame($stored, get_user_meta($user_id, WP_Application_Passwords::USERMETA_KEY_APPLICATION_PASSWORDS, true));
+              }
+
+              /**
+               * With usernames hidden, WordPress shows none to a visitor or a subscriber, and its answers do not depend on whether an account exists.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_hidden_usernames(): void {
+                  $writer = (int) self::factory()->user->create(array('user_login' => 'es-t-writer', 'user_email' => 'es-t-writer@example.org', 'role' => 'author'));
+                  $reader = (int) self::factory()->user->create(array('user_login' => 'es-t-reader', 'role' => 'subscriber'));
+                  $post   = (int) self::factory()->post->create(array('post_author' => $writer));
+                  $note   = (int) self::factory()->comment->create(array('comment_post_ID' => $post, 'user_id' => $writer));
+                  $this->set_permalink_structure('/%postname%/');
+                  $ask = static function (string $route, int $user_id = 0): array {
+                      wp_set_current_user($user_id);
+                      $response = rest_do_request(new WP_REST_Request('GET', $route));
+                      return array($response->get_status(), str_contains((string) wp_json_encode($response->get_data()), 'es-t-writer'));
+                  };
+                  $login    = static fn (string $name): string => (string) wp_authenticate($name, 'x')->get_error_code();
+                  $sitemaps = static function (): array {
+                      $server = new WP_Sitemaps();
+                      $server->register_sitemaps();
+                      return array_keys($server->registry->get_providers());
+                  };
+
+                  update_option('es_optimizer_options', array('hide_usernames' => 0));
+                  $this->assertSame(array(200, true), $ask('/wp/v2/users'), 'Control: WordPress lists the username.');
+                  $this->assertSame(array(200, true), $ask('/wp/v2/users/' . $writer));
+                  $this->assertSame(array('incorrect_password', 'invalid_username', 'invalid_email'), array_map($login, array('es-t-writer', 'es-t-nobody', 'nobody@example.org')));
+                  $this->assertContains('users', $sitemaps());
+                  $this->assertContains('comment-author-es-t-writer', get_comment_class('', $note));
+                  $this->assertStringContainsString('es-t-writer', get_oembed_response_data($post, 600)['author_url']);
+                  $this->go_to(home_url('/?author=' . $writer));
+                  $this->assertTrue(is_author());
+
+                  update_option('es_optimizer_options', array('hide_usernames' => 1));
+                  foreach (array(0 => 401, $reader => 403) as $user_id => $status) {
+                      foreach (array('/wp/v2/users', '/wp/v2/users/' . $writer, '/wp/v2/users/99999999') as $route) {
+                          $this->assertSame(array($status, false), $ask($route, $user_id), $route);
+                      }
+                  }
+                  $this->assertSame(200, $ask('/wp/v2/users/' . $reader, $reader)[0], 'An account can read itself.');
+                  $this->assertSame(200, $ask('/wp/v2/users/me', $reader)[0]);
+                  $this->assertSame(array(200, true), $ask('/wp/v2/users', $writer), 'The block editor of an author can read the list.');
+
+                  wp_set_current_user(0);
+                  $this->assertSame(array_fill(0, 4, 'incorrect_password'), array_map($login, array('es-t-writer', 'es-t-writer@example.org', 'es-t-nobody', 'nobody@example.org')));
+                  $this->assertSame('empty_password', wp_authenticate('es-t-writer', '')->get_error_code());
+                  $this->assertNotContains('users', $sitemaps());
+                  $this->assertContains('posts', $sitemaps());
+                  $classes = get_comment_class('', $note);
+                  $this->assertNotContains('comment-author-es-t-writer', $classes);
+                  $this->assertContains('byuser', $classes);
+                  $data = get_oembed_response_data($post, 600);
+                  $this->assertSame(array(get_bloginfo('name'), get_home_url()), array($data['author_name'], $data['author_url']));
+
+                  $this->go_to(home_url('/?author=' . $writer));
+                  $this->assertTrue(is_404());
+                  $this->assertEmpty(redirect_canonical(home_url('/?author=' . $writer), false), 'It leads nowhere.');
+                  $this->go_to(get_author_posts_url($writer));
+                  $this->assertTrue(is_author(), 'The author page itself stays public.');
+
+                  update_option('es_optimizer_options', array('disable_author_pages' => 1));
+                  foreach (array(get_author_posts_url($writer), home_url('/?author=' . $writer)) as $address) {
+                      $this->go_to($address);
+                      $this->assertTrue(is_404(), $address);
+                  }
+                  $this->assertNotContains('users', $sitemaps());
+                  $this->assertSame(array(200, true), $ask('/wp/v2/users'), 'A setting of its own.');
+              }
+
+              /**
+               * XML-RPC is refused before WordPress makes its server, and application passwords stop working while the setting is on.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_access_from_outside(): void {
+                  add_filter('wp_is_application_passwords_available', '__return_true');
+                  add_filter('application_password_is_api_request', '__return_true');
+                  $user_id  = (int) self::factory()->user->create(array('user_login' => 'es-t-remote', 'role' => 'author'));
+                  [$secret] = WP_Application_Passwords::create_new_application_password($user_id, array('name' => 'Phone'));
+
+                  update_option('es_optimizer_options', array('disable_xmlrpc' => 0, 'disable_app_passwords' => 0));
+                  $this->assertTrue(apply_filters('xmlrpc_enabled', true));
+                  $this->assertSame('wp_xmlrpc_server', apply_filters('wp_xmlrpc_server_class', 'wp_xmlrpc_server'));
+                  es_optimizer_privacy_remove_rsd_link();
+                  $this->assertSame(10, has_action('wp_head', 'rsd_link'));
+                  $this->assertInstanceOf(WP_User::class, wp_authenticate('es-t-remote', $secret));
+
+                  update_option('es_optimizer_options', array('disable_app_passwords' => 1));
+                  $this->assertFalse(wp_is_application_passwords_available());
+                  $this->assertFalse(wp_is_application_passwords_available_for_user($user_id));
+                  $this->assertSame('application_passwords_disabled', wp_authenticate('es-t-remote', $secret)->get_error_code());
+                  $this->assertCount(1, WP_Application_Passwords::get_user_application_passwords($user_id), 'Stored ones are kept.');
+                  update_option('es_optimizer_options', array('disable_app_passwords' => 1, 'hide_usernames' => 1));
+                  $this->assertSame('incorrect_password', wp_authenticate('es-t-remote', $secret)->get_error_code());
+
+                  update_option('es_optimizer_options', array('disable_xmlrpc' => 1));
+                  $this->assertInstanceOf(WP_User::class, wp_authenticate('es-t-remote', $secret));
+                  $this->assertFalse(apply_filters('xmlrpc_enabled', true));
+                  es_optimizer_privacy_remove_rsd_link();
+                  $this->assertFalse(has_action('wp_head', 'rsd_link'));
+                  $this->expectException(WPDieException::class);
+                  $this->expectExceptionMessage('XML-RPC is turned off on this site.');
+                  apply_filters('wp_xmlrpc_server_class', 'wp_xmlrpc_server');
               }
 
               /**

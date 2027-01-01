@@ -22,25 +22,105 @@ unset( $es_optimizer_test_constant, $es_optimizer_test_value );
 
 if ( ! class_exists( 'WP_Error' ) ) {
 	/**
-	 * Minimal error object.
+	 * Minimal error object, with one message for each code.
 	 */
 	class WP_Error {
 		/**
-		 * Error message.
+		 * First message.
 		 *
 		 * @var string
 		 */
 		public $message;
 
 		/**
+		 * Message and data by code.
+		 *
+		 * @var array<string, array{string, mixed}>
+		 */
+		private $errors = array();
+
+		/**
 		 * Build the error.
 		 *
-		 * @param string $code    Error code, ignored.
+		 * @param string $code    Error code; none for an object without errors.
 		 * @param string $message Message.
+		 * @param mixed  $data    Data.
 		 */
-		public function __construct( string $code = '', string $message = '' ) {
-			unset( $code );
+		public function __construct( string $code = '', string $message = '', mixed $data = '' ) {
 			$this->message = $message;
+
+			if ( '' !== $code ) {
+				$this->add( $code, $message, $data );
+			}
+		}
+
+		/**
+		 * Add an error.
+		 *
+		 * @param string $code    Error code.
+		 * @param string $message Message.
+		 * @param mixed  $data    Data.
+		 * @return void
+		 */
+		public function add( string $code, string $message, mixed $data = '' ): void {
+			$this->errors[ $code ] = array( $message, $data );
+		}
+
+		/**
+		 * Remove an error.
+		 *
+		 * @param string $code Error code.
+		 * @return void
+		 */
+		public function remove( string $code ): void {
+			unset( $this->errors[ $code ] );
+		}
+
+		/**
+		 * Whether there is an error.
+		 *
+		 * @return bool Whether there is one.
+		 */
+		public function has_errors(): bool {
+			return array() !== $this->errors;
+		}
+
+		/**
+		 * Get the codes.
+		 *
+		 * @return array<int, string> Codes.
+		 */
+		public function get_error_codes(): array {
+			return array_keys( $this->errors );
+		}
+
+		/**
+		 * Get the first code.
+		 *
+		 * @return string Code, or an empty string.
+		 */
+		public function get_error_code(): string {
+			return $this->get_error_codes()[0] ?? '';
+		}
+
+		/**
+		 * Get a message.
+		 *
+		 * @param string $code Error code; the first one by default.
+		 * @return string Message.
+		 */
+		public function get_error_message( string $code = '' ): string {
+			return $this->errors[ '' === $code ? $this->get_error_code() : $code ][0] ?? '';
+		}
+
+		/**
+		 * Get the data of an error.
+		 *
+		 * @param string $code Error code; the first one by default.
+		 * @return mixed Data.
+		 */
+		public function get_error_data( string $code = '' ): mixed {
+			return $this->errors[ '' === $code ? $this->get_error_code() : $code ][1] ?? null;
 		}
 	}
 }

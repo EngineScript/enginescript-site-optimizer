@@ -281,6 +281,11 @@ function es_optimizer_access_render_passwords( int $user_id ): void {
 function es_optimizer_access_render_notes(): void {
 	echo '<div class="es-optimizer-access-notes"><p>' . esc_html__( 'WordPress keeps no history of logins, so this page cannot say when somebody last logged in. The use of an application password is recorded, at most once a day.', 'enginescript-site-optimizer' ) . '</p>';
 	echo '<p>' . esc_html__( 'With an application password, an app or another site can act as the account, without its normal password. Open the account to revoke one.', 'enginescript-site-optimizer' ) . '</p>';
+
+	if ( ! wp_is_application_passwords_available() ) {
+		echo '<p>' . esc_html__( 'Application passwords are turned off on this site, so none of them can be used now.', 'enginescript-site-optimizer' ) . '</p>';
+	}
+
 	echo '<h2>' . esc_html__( 'If you do not know an account', 'enginescript-site-optimizer' ) . '</h2>';
 	echo '<p>' . esc_html__( 'Ask the people who work on this site, and your host. If nobody knows it, someone has probably got in. Delete the account on the Users screen, change the passwords of the other accounts in this list, update WordPress, the plugins, and the themes, and check the files with the other tools on this tab.', 'enginescript-site-optimizer' ) . '</p>';
 	printf(

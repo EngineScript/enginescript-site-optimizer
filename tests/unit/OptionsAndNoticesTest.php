@@ -13,14 +13,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class OptionsAndNoticesTest extends EsOptimizerTestCase {
 
 	/**
-	 * Eleven flags, all off, and two empty lists.
+	 * Every flag is off, and the two lists are empty.
 	 *
 	 * @return void
 	 */
 	public function test_defaults(): void {
 		$defaults = es_optimizer_get_default_options();
 
-		$this->assertCount( 29, $defaults );
+		$this->assertCount( 33, $defaults );
 		$this->assertEqualsCanonicalizing( es_optimizer_get_boolean_option_keys(), array_keys( array_diff_key( $defaults, array_flip( array( 'preconnect_domains', 'dns_prefetch_domains' ) ) ) ) );
 		$this->assertSame( array( 0 ), array_values( array_unique( array_intersect_key( $defaults, array_flip( es_optimizer_get_boolean_option_keys() ) ) ) ) );
 		$this->assertSame( '', $defaults['preconnect_domains'] );
@@ -157,6 +157,10 @@ final class OptionsAndNoticesTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'disable_post_via_email' => 1, 'heartbeat_control' => 0 ), $changes( array( 'tab' => 'services', 'disable_ai_features' => '1', 'disable_post_via_email' => '1' ) ) );
 		$this->assertSame( array( 'remove_rsd_link' => 0 ), $changes( array( 'tab' => 'frontend', 'enable_preconnect' => '1', 'preconnect_domains' => 'https://kept.example.org' ) ) );
 		$this->assertSame( array( 'remove_rsd_link' => 0, 'enable_preconnect' => 0 ), $changes( array( 'tab' => 'frontend', 'disable_post_via_email' => '1' ) ), 'A checkbox of another tab is ignored.' );
+
+		$this->assertSame( array( 'disable_xmlrpc' => 1 ), $changes( array( 'tab' => 'privacy', 'disable_xmlrpc' => '1' ) ) );
+		$this->store_options( $stored + array( 'hide_usernames' => 1 ) );
+		$this->assertSame( array( 'hide_usernames' => 0 ), $changes( array( 'tab' => 'privacy' ) ) );
 
 		foreach ( array( '', 'security', 'unknown', array( 'services' ), null, 1 ) as $tab ) {
 			$this->assertSame( array(), $changes( array( 'tab' => $tab, 'disable_emojis' => '1' ) ), 'A tab without a form changes nothing.' );

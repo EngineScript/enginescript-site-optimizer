@@ -97,6 +97,14 @@ function es_optimizer_get_settings_sections(): array {
 			'tab'   => 'services',
 			'title' => __( 'Menu Shortcuts', 'enginescript-site-optimizer' ),
 		],
+		'es_optimizer_usernames'      => [
+			'tab'   => 'privacy',
+			'title' => __( 'Usernames', 'enginescript-site-optimizer' ),
+		],
+		'es_optimizer_remote_access'  => [
+			'tab'   => 'privacy',
+			'title' => __( 'Access From Outside', 'enginescript-site-optimizer' ),
+		],
 	];
 }
 
@@ -112,7 +120,8 @@ function es_optimizer_get_settings_fields(): array {
 		es_optimizer_get_page_head_settings_fields(),
 		es_optimizer_get_resource_hint_settings_fields(),
 		es_optimizer_get_service_settings_fields(),
-		es_optimizer_get_menu_shortcut_settings_fields()
+		es_optimizer_get_menu_shortcut_settings_fields(),
+		es_optimizer_get_privacy_settings_fields()
 	);
 }
 
@@ -223,6 +232,21 @@ function es_optimizer_get_menu_shortcut_settings_fields(): array {
 	}
 
 	return $fields;
+}
+
+/**
+ * Get the field definitions of the account privacy settings.
+ *
+ * @since 2.8.0
+ * @return array<int, array{type: string, section: string, option: string, title: string, description: string}>
+ */
+function es_optimizer_get_privacy_settings_fields(): array {
+	return [
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_usernames', 'hide_usernames', __( 'Hide Usernames', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_usernames', 'disable_author_pages', __( 'Disable Author Pages', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_remote_access', 'disable_xmlrpc', __( 'Disable XML-RPC', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_remote_access', 'disable_app_passwords', __( 'Disable Application Passwords', 'enginescript-site-optimizer' ) ),
+	];
 }
 
 /**
@@ -385,6 +409,37 @@ function es_optimizer_get_option_help(): array {
 			'what'        => __( 'The domains that get a DNS prefetch hint while Enable DNS Prefetch is on.', 'enginescript-site-optimizer' ),
 			'effect'      => __( 'Only the domains entered here get hints. The suggestion below is an example and is never added on its own.', 'enginescript-site-optimizer' ),
 			'performance' => __( 'Lookups are cheap, so a longer list does little harm, but each entry only helps if pages request files from that domain.', 'enginescript-site-optimizer' ),
+		],
+	] + es_optimizer_get_privacy_option_help();
+}
+
+/**
+ * Get the help text of the account privacy settings.
+ *
+ * @since 2.8.0
+ * @return array<string, array{what: string, effect: string, performance: string}> Help text keyed by option name.
+ */
+function es_optimizer_get_privacy_option_help(): array {
+	return [
+		'hide_usernames'        => [
+			'what'        => __( 'Closes the places where WordPress tells visitors the usernames of this site: the list of users in the REST API, addresses such as ?author=1, the sitemap of authors, the author of an embedded post, and the code around comments. The login and lost-password forms, WooCommerce\'s too, no longer say whether an account exists.', 'enginescript-site-optimizer' ),
+			'effect'      => __( 'Programs that collect usernames find none in these places. A name can still be read where your theme links an author, and a registration form still has to say that a name is taken. A display name that is the same as the username stays visible; change it in the profile. Apps and other sites that read author names through the REST API no longer get them. Nothing changes for people who write posts. With plain permalinks, ?author=1 is the author page itself and stays open.', 'enginescript-site-optimizer' ),
+			'performance' => __( 'No measurable speed change.', 'enginescript-site-optimizer' ),
+		],
+		'disable_author_pages'  => [
+			'what'        => __( 'Turns off the pages and feeds that list the posts of one author. They answer "not found", also for you, and the sitemap leaves them out.', 'enginescript-site-optimizer' ),
+			'effect'      => __( 'Useful for a shop or a company site, where nobody needs these pages. On a blog, readers lose the page with all posts by an author, and an author\'s name that your theme links leads to a "not found" page.', 'enginescript-site-optimizer' ),
+			'performance' => __( 'No measurable speed change.', 'enginescript-site-optimizer' ),
+		],
+		'disable_xmlrpc'        => [
+			'what'        => __( 'Turns off XML-RPC, an old way for programs to log in, publish, and send pingbacks. Requests to xmlrpc.php are refused, and pages no longer name that address.', 'enginescript-site-optimizer' ),
+			'effect'      => __( 'Closes an address that is often used to guess passwords and to send pingback spam. The Jetpack plugin, mobile apps, and some publishing programs can need XML-RPC and then stop working. Other sites can no longer send you pingbacks. The REST API is not affected.', 'enginescript-site-optimizer' ),
+			'performance' => __( 'Visitors see no difference. WordPress still starts for each refused request; only a rule in the web server saves that work too.', 'enginescript-site-optimizer' ),
+		],
+		'disable_app_passwords' => [
+			'what'        => __( 'Turns off application passwords, with which an app or another site can act as an account without its normal password. Nobody can create or use one. Stored ones are kept, and work again when you turn this setting off.', 'enginescript-site-optimizer' ),
+			'effect'      => __( 'Apps and services that connect with an application password stop working, for example the WordPress mobile app. The page Who Controls This Site shows which ones exist and when they were last used. WooCommerce\'s REST API keys are separate and keep working.', 'enginescript-site-optimizer' ),
+			'performance' => __( 'No speed change. It closes a way into the site.', 'enginescript-site-optimizer' ),
 		],
 	];
 }
@@ -949,6 +1004,13 @@ function es_optimizer_get_settings_pages(): array {
 		];
 	}
 
+	$pages['privacy'] = [
+		'tab'    => 'security',
+		'label'  => __( 'Account Privacy', 'enginescript-site-optimizer' ),
+		'url'    => $address . '&tab=privacy',
+		'render' => es_optimizer_render_privacy_page( ... ),
+	];
+
 	if ( es_optimizer_support_available() ) {
 		$pages['support'] = [
 			'tab'    => 'security',
@@ -1134,6 +1196,16 @@ function es_optimizer_render_frontend_page(): void {
  */
 function es_optimizer_render_services_page(): void {
 	es_optimizer_render_settings_form( 'services', __( 'Choose which background requests, prompts, and services of WordPress to limit or turn off, and which links to add to the admin menu.', 'enginescript-site-optimizer' ) );
+}
+
+/**
+ * Print the account privacy settings.
+ *
+ * @since 2.8.0
+ */
+function es_optimizer_render_privacy_page(): void {
+	echo '<h2>' . esc_html__( 'Account Privacy', 'enginescript-site-optimizer' ) . '</h2>';
+	es_optimizer_render_settings_form( 'privacy', __( 'Choose what visitors can learn about the accounts of this site, and which ways to log in from outside stay open.', 'enginescript-site-optimizer' ) );
 }
 
 /**

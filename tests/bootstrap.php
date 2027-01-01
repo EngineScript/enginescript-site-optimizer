@@ -713,12 +713,15 @@ if ( ! function_exists( 'wp_die' ) ) {
 	/**
 	 * Stop the request.
 	 *
-	 * @param string $message Message.
+	 * @param string                      $message Message.
+	 * @param string                      $title   Title, ignored.
+	 * @param int|array<array-key, mixed> $args    Status, or arguments with the status as response.
 	 * @return never
-	 * @throws Es_Optimizer_Test_Die Always, with the message.
+	 * @throws Es_Optimizer_Test_Die Always, with the message, and the status as its code.
 	 */
-	function wp_die( string $message = '' ): never {
-		throw new Es_Optimizer_Test_Die( $message );
+	function wp_die( string $message = '', string $title = '', int|array $args = array() ): never {
+		unset( $title );
+		throw new Es_Optimizer_Test_Die( $message, is_int( $args ) ? $args : (int) ( $args['response'] ?? 500 ) );
 	}
 }
 
@@ -1323,6 +1326,7 @@ require __DIR__ . '/doubles-uploads.php';
 require __DIR__ . '/doubles-support.php';
 require __DIR__ . '/doubles-core.php';
 require __DIR__ . '/doubles-access.php';
+require __DIR__ . '/doubles-privacy.php';
 require __DIR__ . '/doubles-sqlite.php';
 require dirname( __DIR__ ) . '/enginescript-site-optimizer.php';
 
