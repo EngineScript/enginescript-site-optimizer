@@ -77,6 +77,16 @@ function php( code ) {
 }
 
 /**
+ * Write a value as PHP code.
+ *
+ * @param {unknown} value Value that JSON can hold.
+ * @return {string} PHP expression.
+ */
+function literal( value ) {
+	return `json_decode(base64_decode('${ Buffer.from( JSON.stringify( value ), 'utf8' ).toString( 'base64' ) }'), true)`;
+}
+
+/**
  * Serve a local WordPress folder with PHP's built-in server on the site's port and the next one.
  *
  * @return {import('node:child_process').ChildProcess[]} The servers, none without E2E_PHP_SERVER_ROOT.
@@ -428,4 +438,4 @@ async function runEngines( name, engines, run, after ) {
 	process.exit( state.failures === 0 ? 0 : 1 );
 }
 
-module.exports = { BASE, check, wp, php, submitForm, fillLogin, axe, tabHelp, narrowList, rowOf, searchEveryName, downloadBeforeDeletion, confirmDeletion, importSql, browse, pluginLogLines, runEngines };
+module.exports = { BASE, check, wp, php, literal, submitForm, fillLogin, axe, tabHelp, narrowList, rowOf, searchEveryName, downloadBeforeDeletion, confirmDeletion, importSql, browse, pluginLogLines, runEngines };

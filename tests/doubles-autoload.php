@@ -254,7 +254,7 @@ $es_optimizer_test_doubles = array(
 			$types[ $name ] = new WP_Post_Type( $name, $label );
 		}
 
-		return $types;
+		return 'names' === $output ? array_combine( array_keys( $types ), array_keys( $types ) ) : $types;
 	},
 	'post_type_exists'                  => static fn ( string $name ): bool => isset( $GLOBALS['es_optimizer_test']['post_types'][ $name ] ),
 	'is_post_type_viewable'             => static fn ( string $name ): bool => in_array( $name, $GLOBALS['es_optimizer_test']['viewable'] ?? array(), true ),

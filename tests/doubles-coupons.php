@@ -46,6 +46,27 @@ if ( ! class_exists( 'WP_Post' ) ) {
 		public $post_title;
 
 		/**
+		 * Post content.
+		 *
+		 * @var string
+		 */
+		public $post_content = '';
+
+		/**
+		 * Post excerpt.
+		 *
+		 * @var string
+		 */
+		public $post_excerpt = '';
+
+		/**
+		 * Password, or an empty string for none.
+		 *
+		 * @var string
+		 */
+		public $post_password = '';
+
+		/**
 		 * Build the post.
 		 *
 		 * @param int    $id     Post ID.
@@ -237,6 +258,17 @@ if ( ! class_exists( 'WC_Coupon' ) ) {
 $es_optimizer_test_coupon_doubles = array(
 	'get_post'              => static function ( int $post_id ): ?WP_Post {
 		$coupon = $GLOBALS['es_optimizer_test']['coupons'][ $post_id ] ?? null;
+		$fields = $GLOBALS['es_optimizer_test']['content_posts'][ $post_id ] ?? null;
+
+		if ( null !== $fields ) {
+			$post = new WP_Post( $post_id, 'page', 'publish' );
+
+			foreach ( $fields as $field => $value ) {
+				$post->$field = $value;
+			}
+
+			return $post;
+		}
 
 		return null === $coupon ? null : new WP_Post( $post_id, $coupon['type'] ?? 'shop_coupon', $coupon['status'] ?? 'publish', $coupon['code'] ?? '' );
 	},

@@ -694,6 +694,7 @@ function es_optimizer_add_settings_page(): void {
 	if ( is_string( $hook ) && '' !== $hook ) {
 		add_action( "load-{$hook}", 'es_optimizer_autoload_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_meta_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_content_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_coupons_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_uploads_handle_request' );
@@ -760,6 +761,11 @@ function es_optimizer_get_column_widths(): array {
 		'owner'      => 18,
 		'recorded'   => 14,
 		'status'     => 12,
+		// Shortcodes & Blocks; "status" is in Post Meta too.
+		'provider'   => 25,
+		'tested'     => 25,
+		'places'     => 14,
+		'type'       => 18,
 		// Used Coupons.
 		'discount'   => 14,
 		'why'        => 10,
@@ -823,7 +829,7 @@ function es_optimizer_add_page_styles(): void {
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) summary { cursor: pointer; }",
 				// Names, codes, and the contents of files can have long parts without a space.
-				"{$page}:is(.column-file, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }",
+				"{$page}:is(.column-file, .column-used, .column-place, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }",
 				// On a narrow screen WordPress makes each row a flex box, whose first cell would stay as wide as its longest word.
 				"{$page}td.column-primary { min-width: 0; }",
 				// There it gives the other cells a line of their own from the third on, as if every list had checkboxes.
@@ -1002,6 +1008,12 @@ function es_optimizer_get_settings_pages(): array {
 			'label'  => __( 'Post Meta', 'enginescript-site-optimizer' ),
 			'url'    => es_optimizer_meta_page_url(),
 			'render' => es_optimizer_meta_render_tab( ... ),
+		],
+		'content'  => [
+			'tab'    => 'database',
+			'label'  => __( 'Shortcodes & Blocks', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_content_page_url(),
+			'render' => es_optimizer_content_render_tab( ... ),
 		],
 	];
 

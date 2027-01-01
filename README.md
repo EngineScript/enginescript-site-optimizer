@@ -11,7 +11,7 @@
 
 ## Description
 
-EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also compares the files of WordPress with the official ones, lists the accounts that can change the site, can hide usernames from visitors, and shows until when the software of your server gets security fixes.
+EngineScript Site Optimizer turns off WordPress features that you do not need and sets resource hints. Its tools find and remove what a site collects over time: options and post meta that removed plugins left behind, used coupons, bot accounts, and files that do not belong in the uploads folder. It also finds content that uses the shortcodes and blocks of a removed plugin, compares the files of WordPress with the official ones, lists the accounts that can change the site, can hide usernames from visitors, and shows until when the software of your server gets security fixes.
 
 Every setting starts turned off, and no tool changes anything until you tell it to. Choose what suits your site and check the effects on your theme and plugins.
 
@@ -28,6 +28,7 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 - **Users List:** Add two columns to Users > All Users, each with its own setting: the registration date, and the number of WooCommerce orders with a link to them; a click on a heading sorts the list by it
 - **Autoloaded Options:** A page on the Database tab that lists the options WordPress loads on every page, largest first, with the plugin or theme each probably belongs to (from folder names, a search of the installed code, or a recording of which options pages read); stop loading the ones you select, with an automatic check that undoes a change that breaks the home page or the dashboard, and WP-CLI commands to restore everything; keep an option off when a plugin switches it on again; delete the options a removed plugin left behind, after downloading them as an SQL file
 - **Post Meta:** A page on the Database tab that lists the meta keys the posts of a type carry and who probably writes each one (WordPress, WooCommerce, an ACF field group, a plugin or theme, or no installed code), records which keys a save writes and which code wrote them, and blocks leftover keys on new posts, with an automatic check that undoes a block that breaks a page, and WP-CLI commands to lift every block; deletes the values a removed plugin or theme left on the posts of a type, after downloading them as an SQL file
+- **Shortcodes & Blocks:** A page on the Database tab that finds content which still uses a shortcode or block of a plugin or theme that is gone: shortcodes that visitors see as plain text, blocks that are missing from the page without a message, and blocks that still show their saved contents, each on a list of its own, with one more for what is not certain; it reads posts, pages, products, patterns, menus, templates, and text widgets, searches the code of the installed plugins and themes for each name, and asks the site for public pages as a visitor would, so that a shortcode which a plugin adds only for visitors is not listed; each name leads to the places that use it, with links to edit and view them; it never changes content, and does not read custom fields, where page builders often keep theirs
 - **Used Coupons:** With WooCommerce active, a page on the WooCommerce tab that lists the coupons that can no longer be used (usage limit reached, or expired), with filters for codes that contain or start with some text, the user who created them, one-time coupons, coupons never used, coupons that expired or were last ordered more than 3 to 24 months ago; it moves the selected ones, or all that match, to the Trash or deletes them permanently; each coupon is checked again just before it is removed, removing all of them runs in the background in batches, and orders keep the codes and discounts they used
 - **Users:** On single sites, a tab that scans Subscribers and Customers with no posts, comments, orders, or Sensei LMS course data for signs of bot accounts (disposable or uncommon mail domains, domain endings often used for spam, sign-up bursts, links in the profile, random-looking names), with an optional check of whether uncommon mail domains can receive mail; it blocks the selected accounts, which can be undone, deletes only blocked ones after a confirmation, and exports the list as CSV
 - **Uploads Scan:** A page on the Security tab that scans the uploads folder for files that do not belong there: program code for the server such as PHP, files that hide what they are (code in an image, two endings, invisible characters in the name, links), files that change the rules of the server, files that can harm visitors, and files that should not be public, such as backups, logs, and keys; each row says why the file is listed, shows its dates, and has links that show its contents as text and search Google for its name; it deletes the selected files permanently after a confirmation, and only while they are unchanged since the scan; on a network it is for network administrators
@@ -247,6 +248,21 @@ home page and the dashboard, and puts the options back at once if either
 answers with a server error. After meta values are deleted, it loads the home
 page, the newest post of the type, the dashboard, and the "Add New" screen,
 and tells you to import the file if one fails.
+
+### What do I do with the names on the Shortcodes & Blocks page?
+
+Open the places of a name and edit each one: take the shortcode or block out,
+or put something else there. If you still need it, activate the plugin or theme
+that had it, or install it again; "Search on Google" helps to find out which one
+that was. Start with the lists "Shown as text" and "Missing from the page",
+because visitors notice those. A block under "Still shown" has kept its
+contents, so it can wait.
+
+The page does not change your content. It reads the content and the text
+widgets, but no custom fields, where page builders often keep theirs, and it
+leaves out the trash and old revisions. The search of the installed code skips
+files over 2 MB. So open a page as a visitor before you take something out of it
+that is on the list "Not certain".
 
 ## Development
 

@@ -1422,6 +1422,7 @@ jobs:
           node tests/e2e/settings.browser.js "$BROWSER" || status=$?
           node tests/e2e/autoload.browser.js "$BROWSER" || status=$?
           node tests/e2e/postmeta.browser.js "$BROWSER" || status=$?
+          node tests/e2e/content.browser.js "$BROWSER" || status=$?
           node tests/e2e/users.browser.js "$BROWSER" || status=$?
           node tests/e2e/uploads.browser.js "$BROWSER" || status=$?
           node tests/e2e/corefiles.browser.js "$BROWSER" || status=$?
@@ -1438,6 +1439,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/settings-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/autoload-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/postmeta-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/content-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/coupons-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/users-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/uploads-browser-results.txt"
@@ -4052,6 +4054,65 @@ jobs:
                   } finally {
                       array_map('unlink', array_filter($paths, 'is_file'));
                   }
+              }
+
+              /**
+               * The check for left-behind shortcodes and blocks reads the content of this site, without revisions and the trash, asks for one public page without a login, and changes nothing. Each site of a network has its own result, and uninstall removes it.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_left_behind_content(): void {
+                  global $wpdb;
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  $requests = new ArrayObject();
+                  add_filter('pre_http_request', static function ($ignored, array $args, string $url) use ($requests): array {
+                      $requests[$url] = $args;
+                      return array('headers' => array(), 'body' => '<body>[es_t_gone id="1"]</body>', 'response' => array('code' => 200, 'message' => ''), 'cookies' => array(), 'filename' => null);
+                  }, 10, 3);
+                  $make = static fn (string $text, string $status = 'publish', string $type = 'page'): string => (string) self::factory()->post->create(array('post_content' => $text, 'post_status' => $status, 'post_type' => $type));
+                  $rows = static fn (): string => md5(serialize($wpdb->get_results("SELECT * FROM $wpdb->posts ORDER BY ID")));
+
+                  $draft  = $make('[es_t_gone id="2"]', 'draft');
+                  $page   = $make('Text [es_t_gone id="1"], [gallery], [1], and [[es_t_example id="1"]].');
+                  $blocks = $make('<!-- wp:es-t/gone {"a":1} /--><!-- wp:paragraph --><p>Text</p><!-- /wp:paragraph --><!-- wp:es-t/saved --><p>Text</p><!-- /wp:es-t/saved -->', 'publish', 'wp_block');
+                  $make('[es_t_trash id="1"]', 'trash');
+                  $make('[es_t_revision id="1"]', 'inherit', 'revision');
+
+                  $before = $rows();
+                  $this->assertSame('scanned', es_optimizer_content_scan(false, 120.0));
+                  $this->assertSame($before, $rows());
+                  wp_cache_flush();
+                  $names = es_optimizer_content_get_scan()['names'];
+                  $keys  = array_keys($names);
+                  sort($keys);
+                  $this->assertSame(array('block:es-t/gone', 'block:es-t/saved', 'shortcode:es_t_gone'), array_values(array_filter($keys, static fn (string $key): bool => 1 === preg_match('~:es[-_]t~', $key))));
+                  $this->assertSame(array($page, $draft), $names['shortcode:es_t_gone']['places']);
+                  $this->assertSame(array(2, 1, 'yes'), array($names['shortcode:es_t_gone']['count'], $names['shortcode:es_t_gone']['published'], $names['shortcode:es_t_gone']['seen']));
+                  $this->assertSame(array($blocks), $names['block:es-t/gone']['places']);
+                  $this->assertSame(array(get_permalink((int) $page)), array_keys($requests->getArrayCopy()));
+                  $this->assertSame(array(), $requests[get_permalink((int) $page)]['cookies'] ?? array());
+                  $this->assertArrayNotHasKey('es_optimizer_content_scan', wp_load_alloptions(), 'It does not load on every page.');
+
+                  $lists = es_optimizer_content_get_lists($names, es_optimizer_content_get_sources());
+                  $this->assertArrayHasKey('shortcode:es_t_gone', $lists['text']);
+                  $this->assertArrayHasKey('block:es-t/gone', $lists['missing']);
+                  $this->assertArrayHasKey('block:es-t/saved', $lists['saved']);
+
+                  for ($clicks = 1; $clicks < 100 && 'scan_paused' === es_optimizer_content_scan($clicks > 1, 0.0); $clicks++) {
+                      $this->assertNotSame('done', es_optimizer_content_get_scan()['step']);
+                  }
+                  $this->assertGreaterThan(4, $clicks);
+                  $this->assertSame(array('done', $names), array(es_optimizer_content_get_scan()['step'], es_optimizer_content_get_scan()['names']), 'In many parts, the result is the same.');
+
+                  if (is_multisite()) {
+                      switch_to_blog(self::factory()->blog->create());
+                      $this->assertNull(es_optimizer_content_get_scan());
+                      restore_current_blog();
+                  }
+                  es_optimizer_uninstall_options();
+                  wp_cache_flush();
+                  $this->assertFalse(get_option('es_optimizer_content_scan'));
               }
 
               /**

@@ -3,7 +3,7 @@
  * See tests/e2e/README.md for how to run it. The environment variables are described there.
  */
 const { chromium, firefox, webkit } = require( '@playwright/test' );
-const { BASE, check, php, submitForm, axe, tabHelp, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
+const { BASE, check, php, literal, submitForm, axe, tabHelp, narrowList, browse, pluginLogLines, runEngines } = require( './lib.js' );
 
 const TAB = `${ BASE }/wp-admin/options-general.php?page=es-optimizer-settings&tab=uploads`;
 const CODE = "<?php\necho 'es-e2e sample';\n";
@@ -26,16 +26,6 @@ const SAMPLES = [
 	{ list: '', name: '.htaccess', text: 'Deny from all\n' },
 	{ list: '', name: 'clean.txt', text: 'Sample' },
 ];
-
-/**
- * Write a value as PHP code.
- *
- * @param {unknown} value Value that JSON can hold.
- * @return {string} PHP expression.
- */
-function literal( value ) {
-	return `json_decode(base64_decode('${ Buffer.from( JSON.stringify( value ), 'utf8' ).toString( 'base64' ) }'), true)`;
-}
 
 /** Remove the samples and the result of the last scan. */
 function reset() {
