@@ -4077,6 +4077,8 @@ jobs:
                   $post   = (int) self::factory()->post->create(array('post_author' => $writer));
                   $note   = (int) self::factory()->comment->create(array('comment_post_ID' => $post, 'user_id' => $writer));
                   $this->set_permalink_structure('/%postname%/');
+                  // The HTML of an embed needs a built script, which the nightly source does not have.
+                  remove_filter('oembed_response_data', 'get_oembed_response_data_rich', 10);
                   $ask = static function (string $route, int $user_id = 0): array {
                       wp_set_current_user($user_id);
                       $response = rest_do_request(new WP_REST_Request('GET', $route));

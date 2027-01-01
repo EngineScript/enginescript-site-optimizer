@@ -39,7 +39,7 @@ final class PrivacyTest extends EsOptimizerTestCase {
 	 * @param callable(): void $callback Callback.
 	 * @return string|null Address, or null without a redirect.
 	 */
-	private function redirect( callable $callback ): ?string {
+	private function redirect_address( callable $callback ): ?string {
 		try {
 			$callback();
 		} catch ( Es_Optimizer_Test_Redirect $redirect ) {
@@ -73,10 +73,10 @@ final class PrivacyTest extends EsOptimizerTestCase {
 		$this->assertNull( es_optimizer_privacy_filter_rest_users( null, array(), $request ) );
 		$this->assertSame( array( 'comment-author-erin' ), es_optimizer_privacy_filter_comment_class( array( 'comment-author-erin' ) ) );
 		$this->assertSame( $error, es_optimizer_privacy_filter_login_error( $error ) );
-		$this->assertNull( $this->redirect( static fn () => es_optimizer_privacy_answer_lost_password( new WP_Error( 'invalidcombo', 'No.' ) ) ) );
+		$this->assertNull( $this->redirect_address( static fn () => es_optimizer_privacy_answer_lost_password( new WP_Error( 'invalidcombo', 'No.' ) ) ) );
 		$this->assertSame( 'Check your email.', es_optimizer_privacy_filter_confirmation( $confirm )->get_error_message() );
 		$_POST = array( 'wc_reset_password' => 'true' );
-		$this->assertNull( $this->redirect( static fn () => es_optimizer_privacy_answer_shop_lost_password( new WP_Error(), false ) ) );
+		$this->assertNull( $this->redirect_address( static fn () => es_optimizer_privacy_answer_shop_lost_password( new WP_Error(), false ) ) );
 		$this->assertSame( 'Sent.', es_optimizer_privacy_filter_shop_confirmation( 'Sent.' ) );
 	}
 
@@ -96,7 +96,7 @@ final class PrivacyTest extends EsOptimizerTestCase {
 			$this->assertSame( $value, es_optimizer_privacy_filter_login_error( $value ) );
 			$this->assertSame( $value, es_optimizer_privacy_filter_confirmation( $value ) );
 			$this->assertSame( $value, es_optimizer_privacy_filter_rest_users( $value, array(), 'no request' ) );
-			$this->assertNull( $this->redirect( static fn () => es_optimizer_privacy_answer_lost_password( $value ) ) );
+			$this->assertNull( $this->redirect_address( static fn () => es_optimizer_privacy_answer_lost_password( $value ) ) );
 		}
 	}
 
@@ -281,7 +281,7 @@ final class PrivacyTest extends EsOptimizerTestCase {
 	 */
 	public function test_lost_password(): void {
 		$this->store_options( array( 'hide_usernames' => 1 ) );
-		$answer = fn ( WP_Error $errors ): ?string => $this->redirect( static fn () => es_optimizer_privacy_answer_lost_password( $errors ) );
+		$answer = fn ( WP_Error $errors ): ?string => $this->redirect_address( static fn () => es_optimizer_privacy_answer_lost_password( $errors ) );
 
 		foreach ( array( 'invalid_email', 'invalidcombo', 'no_password_reset' ) as $code ) {
 			$this->assertSame( 'wp-login.php?checkemail=confirm', $answer( new WP_Error( $code, 'No.' ) ), $code );
@@ -335,7 +335,7 @@ final class PrivacyTest extends EsOptimizerTestCase {
 	 */
 	public function test_lost_password_in_the_shop(): void {
 		$this->store_options( array( 'hide_usernames' => 1 ) );
-		$answer = fn ( mixed $errors, mixed $user ): ?string => $this->redirect( static fn () => es_optimizer_privacy_answer_shop_lost_password( $errors, $user ) );
+		$answer = fn ( mixed $errors, mixed $user ): ?string => $this->redirect_address( static fn () => es_optimizer_privacy_answer_shop_lost_password( $errors, $user ) );
 
 		$this->assertNull( $answer( new WP_Error(), false ), "WordPress's own form has an answer of its own." );
 		$_POST = array( 'wc_reset_password' => 'true' );
