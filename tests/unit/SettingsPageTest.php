@@ -228,11 +228,11 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$sections = $GLOBALS['es_optimizer_test']['sections'];
 		$fields   = $GLOBALS['es_optimizer_test']['fields'];
 
-		$this->assertSame( array( 'es_optimizer_assets', 'es_optimizer_page_head', 'es_optimizer_resource_hints', 'es_optimizer_admin_area', 'es_optimizer_services', 'es_optimizer_menu_shortcuts', 'es_optimizer_usernames', 'es_optimizer_remote_access' ), array_column( $sections, 'id' ) );
-		$this->assertSame( array( 'Scripts and Styles', 'Page Head', 'Resource Hints', 'Admin Area', 'Services', 'Menu Shortcuts', 'Usernames', 'Access From Outside' ), array_column( $sections, 'title' ) );
-		$this->assertSame( array( '__return_null', '__return_null', '__return_null', '__return_null', '__return_null', 'es_optimizer_render_menu_shortcuts', '__return_null', '__return_null' ), array_column( $sections, 'callback' ) );
+		$this->assertSame( array( 'es_optimizer_assets', 'es_optimizer_page_head', 'es_optimizer_resource_hints', 'es_optimizer_admin_area', 'es_optimizer_users_list', 'es_optimizer_services', 'es_optimizer_menu_shortcuts', 'es_optimizer_usernames', 'es_optimizer_remote_access' ), array_column( $sections, 'id' ) );
+		$this->assertSame( array( 'Scripts and Styles', 'Page Head', 'Resource Hints', 'Admin Area', 'Users List', 'Services', 'Menu Shortcuts', 'Usernames', 'Access From Outside' ), array_column( $sections, 'title' ) );
+		$this->assertSame( array( '__return_null', '__return_null', '__return_null', '__return_null', '__return_null', '__return_null', 'es_optimizer_render_menu_shortcuts', '__return_null', '__return_null' ), array_column( $sections, 'callback' ) );
 		$pages = array_column( $sections, 'page', 'id' );
-		$this->assertSame( array( 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-services', 'es-optimizer-settings-services', 'es-optimizer-settings-services', 'es-optimizer-settings-privacy', 'es-optimizer-settings-privacy' ), array_values( $pages ) );
+		$this->assertSame( array( 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-frontend', 'es-optimizer-settings-services', 'es-optimizer-settings-services', 'es-optimizer-settings-services', 'es-optimizer-settings-services', 'es-optimizer-settings-privacy', 'es-optimizer-settings-privacy' ), array_values( $pages ) );
 
 		$this->assertSame( array_values( array_diff( array_keys( es_optimizer_get_default_options() ), es_optimizer_get_menu_option_keys() ) ), $this->field_options_in_default_order( $fields ), 'Each other option has exactly one field.' );
 		$by_section = array();
@@ -255,6 +255,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 				'es_optimizer_page_head'      => array( 'remove_wp_version', 'remove_rsd_link', 'remove_shortlink', 'remove_rest_api_link', 'remove_oembed_links', 'remove_feed_links' ),
 				'es_optimizer_resource_hints' => array( 'enable_preconnect', 'preconnect_domains', 'enable_dns_prefetch', 'dns_prefetch_domains' ),
 				'es_optimizer_admin_area'     => array( 'heartbeat_control', 'disable_remote_patterns', 'disable_jetpack_ads' ),
+				'es_optimizer_users_list'     => array( 'show_user_registered', 'show_user_orders' ),
 				'es_optimizer_services'       => array( 'disable_post_via_email', 'disable_ai_features' ),
 				'es_optimizer_usernames'      => array( 'hide_usernames', 'disable_author_pages' ),
 				'es_optimizer_remote_access'  => array( 'disable_xmlrpc', 'disable_app_passwords' ),
@@ -273,7 +274,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$services = es_optimizer_get_tab_options( 'services' );
 		$privacy  = es_optimizer_get_tab_options( 'privacy' );
 
-		$this->assertSame( array( 'heartbeat_control', 'disable_remote_patterns', 'disable_jetpack_ads', 'disable_post_via_email', 'disable_ai_features', ...es_optimizer_get_menu_option_keys() ), $services );
+		$this->assertSame( array( 'heartbeat_control', 'disable_remote_patterns', 'disable_jetpack_ads', 'show_user_registered', 'show_user_orders', 'disable_post_via_email', 'disable_ai_features', ...es_optimizer_get_menu_option_keys() ), $services );
 		$this->assertCount( 14, $frontend );
 		$this->assertSame( array( 'hide_usernames', 'disable_author_pages', 'disable_xmlrpc', 'disable_app_passwords' ), $privacy );
 		$this->assertEqualsCanonicalizing( array_keys( es_optimizer_get_default_options() ), array( ...$frontend, ...$services, ...$privacy ), 'Each option is on one form.' );
@@ -346,7 +347,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( 'name="option_page" value="es_optimizer_settings"', $page );
 		$this->assertSame( 1, substr_count( $page, 'es_optimizer_options[tab]' ) );
 		$this->assertStringContainsString( '<input type="hidden" name="es_optimizer_options[tab]" value="services" />', $page );
-		$this->assertSame( 16, substr_count( $page, 'type="checkbox"' ), 'Five settings, ten menu shortcuts, and the box that ticks all of those.' );
+		$this->assertSame( 18, substr_count( $page, 'type="checkbox"' ), 'Seven settings, ten menu shortcuts, and the box that ticks all of those.' );
 		$this->assertStringNotContainsString( '<textarea ', $page );
 		$this->assertStringContainsString( 'value="Save Changes"', $page );
 	}

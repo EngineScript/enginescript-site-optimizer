@@ -61,6 +61,8 @@ function es_optimizer_get_default_options(): array {
 		'disable_author_pages'         => 0,
 		'disable_xmlrpc'               => 0,
 		'disable_app_passwords'        => 0,
+		'show_user_registered'         => 0,
+		'show_user_orders'             => 0,
 	] + array_fill_keys( es_optimizer_get_menu_option_keys(), 0 );
 }
 
@@ -114,6 +116,8 @@ function es_optimizer_get_boolean_option_keys(): array {
 		'disable_author_pages',
 		'disable_xmlrpc',
 		'disable_app_passwords',
+		'show_user_registered',
+		'show_user_orders',
 		...es_optimizer_get_menu_option_keys(),
 	];
 }

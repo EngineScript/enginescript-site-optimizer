@@ -41,6 +41,13 @@ class Es_Optimizer_Test_Sqlite extends wpdb {
 	public $before = null;
 
 	/**
+	 * Names of the indexes that the postmeta table has.
+	 *
+	 * @var array<int, string>
+	 */
+	public $indexes = array( 'PRIMARY', 'post_id', 'meta_key' );
+
+	/**
 	 * Database.
 	 *
 	 * @var SQLite3
@@ -143,7 +150,12 @@ class Es_Optimizer_Test_Sqlite extends wpdb {
 			}
 		}
 
-		$result = $this->sqlite->query( $query );
+		// SQLite has other words for both, and the index itself changes no result.
+		if ( 1 === preg_match( "/^SHOW INDEX FROM `wp_postmeta` WHERE Key_name = '(.*)'$/", $query, $index ) ) {
+			return in_array( $index[1], $this->indexes, true ) ? array( array( 'Key_name' => $index[1] ) ) : array();
+		}
+
+		$result = $this->sqlite->query( str_replace( ' FORCE INDEX (meta_key)', '', $query ) );
 		$rows   = array();
 
 		while ( $result->numColumns() > 0 ) {

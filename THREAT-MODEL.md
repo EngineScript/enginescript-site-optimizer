@@ -156,6 +156,11 @@ process (assumed: trusted code).
 - W28 The exported file holds something that is not a setting: an account, a
   password, the address of the site, or a credential in a stored domain entry.
   Where: S17. (assumed)
+- W29 A principal who may not edit orders learns from the list of users how many
+  orders an account has, from the column or from the order of the accounts.
+  Where: S18. (assumed)
+- W30 Through the columns, the address of the list of users changes more of its
+  query than the sorting. Where: S18. (assumed)
 
 ## Not wanted
 
@@ -596,6 +601,27 @@ process (assumed: trusted code).
 - sinks: the options `es_optimizer_options` and `es_optimizer_users_allowed`; HTML
   of the tab; the JSON download
 
+### S18 Columns on WordPress's list of users
+
+- paths: `includes/user-columns.php`
+- reached by: P4, and P3 with `list_users`, who open the list
+- input: the column and the direction of the sorting in the address; the
+  registration dates; the orders of WooCommerce; the names of order statuses,
+  which P6 can add
+- invariants:
+  - I64 The number of orders, and the sorting by it, exist only for a user with
+    `edit_shop_orders`. Everybody who may open the list can see the registration
+    dates when that setting is on. Enforced: `es_optimizer_get_user_columns`,
+    which the columns, the headings, and the sorting all ask.
+  - I65 Of the address only a known column and one of two directions reach the
+    query, whose text is fixed; names of statuses, tables, and IDs are values of
+    `$wpdb->prepare`. Enforced: `es_optimizer_filter_user_list_args`,
+    `es_optimizer_order_users_by_orders`, `es_optimizer_get_user_orders_query`.
+  - I66 Nothing is written or kept. Enforced: `includes/user-columns.php`, whose
+    functions call only functions that read.
+- sinks: the query of the list, HTML of its cells, links to WooCommerce's list of
+  orders
+
 ## Global invariants
 
 - G1 Every admin output escapes for its context (`esc_html`, `esc_attr`,
@@ -605,4 +631,5 @@ process (assumed: trusted code).
   `includes/coupons.php` `es_optimizer_coupons_where`, `includes/users.php`,
   `includes/postmeta.php`, `includes/autoload.php`,
   `includes/autoload-leftovers.php`, `includes/postmeta-leftovers.php`,
-  `includes/uploads-page.php`, `includes/access.php`.
+  `includes/uploads-page.php`, `includes/access.php`,
+  `includes/user-columns.php`.

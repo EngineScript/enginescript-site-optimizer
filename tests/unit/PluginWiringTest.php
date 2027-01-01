@@ -131,6 +131,7 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'admin_menu', 'es_optimizer_add_settings_page' ) );
 		$this->assertSame( 999, es_optimizer_test_hook_priority( 'admin_menu', 'es_optimizer_add_menu_shortcuts' ), 'After the menus and links that other plugins add.' );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'submenu_file', 'es_optimizer_filter_submenu_file' ) );
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'load-users.php', 'es_optimizer_init_user_columns' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'plugin_action_links_enginescript-site-optimizer.php', 'es_optimizer_add_settings_link' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_autoload_plugin_row_notice' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'after_plugin_row_enginescript-site-optimizer.php', 'es_optimizer_users_plugin_row_notice' ) );
