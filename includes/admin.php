@@ -783,7 +783,7 @@ function es_optimizer_add_page_styles(): void {
 			"\n",
 			[
 				// Lines of text that the eye can follow back.
-				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p, .es-optimizer-support-notes p, .es-optimizer-access-notes p, .es-optimizer-result .description) { max-width: 80ch; }",
+				"{$page}:is(.es-optimizer-help, .es-optimizer-recording p, .es-optimizer-scan p, .es-optimizer-users-scan p, .es-optimizer-support-notes p, .es-optimizer-access-notes p, .es-optimizer-overview, .es-optimizer-result .description) { max-width: 80ch; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) summary { cursor: pointer; }",
 				// Names, codes, and the contents of files can have long parts without a space.
@@ -925,7 +925,7 @@ function es_optimizer_render_empty_row( array $columns, string $text ): void {
 }
 
 /**
- * Get the pages of the settings screen that apply to this site: the forms with settings, and the tools.
+ * Get the pages of the settings screen that apply to this site: the Overview, the forms with settings, and the tools.
  *
  * The address names the page, not its tab, so a tool that moves to another tab keeps its address.
  *
@@ -935,10 +935,16 @@ function es_optimizer_render_empty_row( array $columns, string $text ): void {
 function es_optimizer_get_settings_pages(): array {
 	$address = admin_url( 'options-general.php?page=es-optimizer-settings' );
 	$pages   = [
+		'overview' => [
+			'tab'    => 'overview',
+			'label'  => __( 'Overview', 'enginescript-site-optimizer' ),
+			'url'    => $address,
+			'render' => es_optimizer_overview_render_tab( ... ),
+		],
 		'frontend' => [
 			'tab'    => 'frontend',
 			'label'  => __( 'Front End', 'enginescript-site-optimizer' ),
-			'url'    => $address,
+			'url'    => $address . '&tab=frontend',
 			'render' => es_optimizer_render_frontend_page( ... ),
 		],
 		'services' => [
@@ -1029,13 +1035,13 @@ function es_optimizer_get_settings_pages(): array {
  * @since 2.8.0
  * @SuppressWarnings("PHPMD.Superglobals") Reads only which page to show, reduced to one of the known values.
  * @param array<string, array<string, mixed>> $pages Pages that apply to this site, by page key.
- * @return string Page key; 'frontend' for any other value.
+ * @return string Page key; 'overview' for any other value.
  */
 function es_optimizer_get_current_page_key( array $pages ): string {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only choice of page.
 	$page = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 
-	return isset( $pages[ $page ] ) ? $page : 'frontend';
+	return isset( $pages[ $page ] ) ? $page : 'overview';
 }
 
 /**
@@ -1050,6 +1056,7 @@ function es_optimizer_get_current_page_key( array $pages ): string {
  */
 function es_optimizer_render_settings_tabs( array $pages, string $current ): void {
 	$tabs   = [
+		'overview'    => __( 'Overview', 'enginescript-site-optimizer' ),
 		'frontend'    => __( 'Front End', 'enginescript-site-optimizer' ),
 		'services'    => __( 'Admin & Services', 'enginescript-site-optimizer' ),
 		'database'    => __( 'Database', 'enginescript-site-optimizer' ),

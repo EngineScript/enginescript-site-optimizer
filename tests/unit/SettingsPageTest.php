@@ -323,6 +323,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 	 */
 	public function test_page_prints_the_form_and_the_footer_link(): void {
 		es_optimizer_init_settings();
+		$_GET = array( 'tab' => 'frontend' );
 		$page = $this->capture( 'es_optimizer_settings_page' );
 
 		$this->assertStringContainsString( '<h1>Site Optimizer Settings</h1>', $page );
@@ -362,7 +363,8 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		preg_match_all( '#<a href="([^"]*)" class="nav-tab[^>]*>([^<]*)</a>#', $html, $links, PREG_SET_ORDER );
 		$this->assertSame(
 			array(
-				'Front End'            => 'page=es-optimizer-settings',
+				'Overview'             => 'page=es-optimizer-settings',
+				'Front End'            => 'page=es-optimizer-settings&tab=frontend',
 				'Admin &amp; Services' => 'page=es-optimizer-settings&tab=services',
 				'Database'             => 'page=es-optimizer-settings&tab=autoload',
 				'WooCommerce'          => 'page=es-optimizer-settings&tab=coupons',
@@ -397,9 +399,9 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 
 		$page = static fn (): string => es_optimizer_get_current_page_key( es_optimizer_get_settings_pages() );
 		$_GET = array();
-		$this->assertSame( 'frontend', $page() );
+		$this->assertSame( 'overview', $page() );
 
-		foreach ( array( 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads', 'corefiles', 'access', 'privacy', 'support' ) as $key ) {
+		foreach ( array( 'overview', 'frontend', 'services', 'autoload', 'postmeta', 'coupons', 'users', 'uploads', 'corefiles', 'access', 'privacy', 'support' ) as $key ) {
 			$_GET = array( 'tab' => $key );
 			$this->assertSame( $key, $page() );
 		}
@@ -409,7 +411,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 
 		foreach ( array( '<script>', 'database', 'settings', array( 'postmeta' ) ) as $other ) {
 			$_GET = array( 'tab' => $other );
-			$this->assertSame( 'frontend', $page() );
+			$this->assertSame( 'overview', $page() );
 		}
 	}
 
@@ -447,6 +449,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			$payload
 		);
 		es_optimizer_init_settings();
+		$_GET = array( 'tab' => 'frontend' );
 		$page = $this->capture( 'es_optimizer_settings_page' );
 
 		$this->assertStringNotContainsString( '<img', $page );

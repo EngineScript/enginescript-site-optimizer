@@ -146,6 +146,9 @@ process (assumed: trusted code).
   them. Where: S15. (assumed)
 - W24 The one login error hides a refusal that has another reason, or lets a
   login through that WordPress or P6 has refused. Where: S15. (assumed)
+- W25 The Overview shows a result to a principal who may not open the page of
+  its tool, such as a network site's administrator, or it names a file or an
+  account. Where: S16. (assumed)
 
 ## Not wanted
 
@@ -542,6 +545,24 @@ process (assumed: trusted code).
   - I56 A request to `xmlrpc.php` ends before WordPress creates the server, so no
     method runs. Enforced: `es_optimizer_privacy_refuse_xmlrpc`.
 - sinks: redirects, REST errors, the login form, page headers, embed data
+
+### S16 Overview: the results of the other tools
+
+- paths: `includes/overview.php`
+- reached by: P4
+- input: the kept results of S4 to S7, S11, S12, and S13; the size of the
+  autoloaded options; the versions of the server's software; names of post
+  types, which P6 can write
+- invariants:
+  - I57 A tool is asked only when its page is offered to this user on this site,
+    so the rules of its page count here too. Enforced:
+    `es_optimizer_overview_get_findings`, with the pages from
+    `includes/admin.php` `es_optimizer_get_settings_pages`.
+  - I58 The page starts no scan, writes nothing, and has no form. It shows
+    numbers, names of tools, software, and post types, and no file or account.
+    Enforced: `includes/overview.php`, whose functions call only functions that
+    read.
+- sinks: HTML of the tab
 
 ## Global invariants
 

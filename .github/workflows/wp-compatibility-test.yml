@@ -1428,6 +1428,7 @@ jobs:
           node tests/e2e/access.browser.js "$BROWSER" || status=$?
           node tests/e2e/privacy.browser.js "$BROWSER" || status=$?
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
+          node tests/e2e/overview.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
           node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
           # A run that made no check must not pass.
@@ -1441,6 +1442,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/access-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/privacy-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/overview-browser-results.txt"
           [[ $status == 0 ]]
 
       - name: Run the database checks
@@ -2277,7 +2279,14 @@ jobs:
                   wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
                   ob_start();
                   es_optimizer_settings_page();
+                  $overview = ob_get_clean();
+                  $this->assertStringContainsString('aria-current="page">Overview</a>', $overview);
+                  $this->assertStringNotContainsString('<form', $overview);
+                  $_GET['tab'] = 'frontend';
+                  ob_start();
+                  es_optimizer_settings_page();
                   $html = ob_get_clean();
+                  unset($_GET['tab']);
                   $dom = new DOMDocument();
                   $previous = libxml_use_internal_errors(true);
                   try {
