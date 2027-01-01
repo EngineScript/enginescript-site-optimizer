@@ -438,7 +438,7 @@ function es_optimizer_autoload_matches( array $patterns, string $content ): ?arr
  */
 function es_optimizer_autoload_code_files( string $path, int $depth = 0, array $endings = [ 'php' ] ): array {
 	if ( is_file( $path ) ) {
-		return in_array( pathinfo( $path, PATHINFO_EXTENSION ), $endings, true ) && filesize( $path ) <= ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_FILE ? [ $path ] : [];
+		return es_optimizer_autoload_is_code_file( $path, $endings ) ? [ $path ] : [];
 	}
 
 	$entries = $depth <= 25 && is_dir( $path ) && ( 0 === $depth || ! is_link( $path ) ) ? scandir( $path ) : false;
@@ -454,6 +454,18 @@ function es_optimizer_autoload_code_files( string $path, int $depth = 0, array $
 	}
 
 	return $files;
+}
+
+/**
+ * Check whether a file has one of the endings and is small enough to be searched.
+ *
+ * @since 2.8.0
+ * @param string             $file    File path.
+ * @param array<int, string> $endings Endings of the names of the files to list.
+ * @return bool Whether the file is listed.
+ */
+function es_optimizer_autoload_is_code_file( string $file, array $endings ): bool {
+	return in_array( pathinfo( $file, PATHINFO_EXTENSION ), $endings, true ) && filesize( $file ) <= ES_SITE_OPTIMIZER_AUTOLOAD_SEARCH_MAX_FILE;
 }
 
 /**
