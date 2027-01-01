@@ -1429,6 +1429,7 @@ jobs:
           node tests/e2e/privacy.browser.js "$BROWSER" || status=$?
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
           node tests/e2e/overview.browser.js "$BROWSER" || status=$?
+          node tests/e2e/transfer.browser.js "$BROWSER" || status=$?
           # Last: its final step switches WooCommerce off and on again.
           node tests/e2e/coupons.browser.js "$BROWSER" || status=$?
           # A run that made no check must not pass.
@@ -1443,6 +1444,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/privacy-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/overview-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/transfer-browser-results.txt"
           [[ $status == 0 ]]
 
       - name: Run the database checks
@@ -4246,6 +4248,40 @@ jobs:
                   grant_super_admin(get_current_user_id());
                   $this->assertTrue(es_optimizer_support_available());
                   $this->assertArrayHasKey('support', es_optimizer_get_settings_pages());
+              }
+
+              /**
+               * A settings file puts the settings back, through the sanitizer that WordPress runs when the option is saved.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_settings_file_puts_the_settings_back(): void {
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  es_optimizer_load_admin_files();
+                  es_optimizer_init_settings();
+                  wp_set_current_user(self::factory()->user->create(array('role' => 'administrator')));
+
+                  $domains = "https://cdn.example.com\nhttps://fonts.example.com";
+                  $options = array_merge(es_optimizer_get_default_options(), array('disable_emojis' => 1, 'menu_patterns' => 1, 'preconnect_domains' => $domains));
+                  update_option('es_optimizer_options', $options);
+                  update_option('es_optimizer_users_allowed', array('example.org'), false);
+
+                  // On a network the accounts belong to all sites, so the mail domains are not a setting of this one.
+                  $with_mail = es_optimizer_transfer_with_mail();
+                  $this->assertSame(!is_multisite(), $with_mail);
+                  $file = es_optimizer_transfer_write(es_optimizer_transfer_settings($with_mail));
+                  $this->assertSame(!is_multisite(), str_contains($file, 'example.org'));
+
+                  update_option('es_optimizer_options', array('remove_rsd_link' => 1, 'preconnect_domains' => ''));
+                  delete_option('es_optimizer_users_allowed');
+                  $read = es_optimizer_transfer_read($file, $with_mail);
+                  $this->assertSame(array('', array(), array()), array($read['problem'], $read['skipped'], $read['dropped']));
+                  $this->assertCount(is_multisite() ? 4 : 5, es_optimizer_transfer_changes($read['settings'], $with_mail));
+                  $this->assertTrue(es_optimizer_transfer_save($read['settings'], $with_mail));
+                  $this->assertSame($options, get_option('es_optimizer_options'));
+                  $this->assertSame(is_multisite() ? false : array('example.org'), get_option('es_optimizer_users_allowed'));
+                  $this->assertSame(array(), get_settings_errors('es_optimizer_options'));
               }
 
               /**

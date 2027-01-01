@@ -276,6 +276,7 @@ $es_optimizer_test_doubles = array(
 		}
 		return $result;
 	},
+	'wp_json_encode'                    => static fn ( mixed $value, int $flags = 0 ): string|false => json_encode( $value, $flags ),
 	'number_format_i18n'                => static fn ( float|int $number, int $decimals = 0 ): string => number_format( $number, $decimals ),
 	'wp_doing_cron'                     => static fn (): bool => (bool) ( $GLOBALS['es_optimizer_test']['cron'] ?? false ),
 	// Addresses, nonces, and paths.

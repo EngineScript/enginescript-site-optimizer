@@ -88,7 +88,8 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertSame( array( 'inline', 'common' ), array( $action, $handle ) );
 		$this->assertSame( substr_count( $css, '{' ), substr_count( $css, '}' ) );
 		$this->assertStringContainsString( '@media (min-width: 783px) { .settings_page_es-optimizer-settings .wrap th.column-size { box-sizing: border-box; width: 8%; } ', $css );
-		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap th.column-passwords { box-sizing: border-box; width: 28%; } .settings_page_es-optimizer-settings .wrap .search-box { margin-inline-start: 16px; } }' . "\n", $css );
+		$this->assertStringContainsString( ' .settings_page_es-optimizer-settings .wrap th.column-value_new { box-sizing: border-box; width: 32%; } .settings_page_es-optimizer-settings .wrap .search-box { margin-inline-start: 16px; } }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap td:is(.column-value_now, .column-value_new) { white-space: pre-line; overflow-wrap: anywhere; }' . "\n", $css );
 		$this->assertStringContainsString( '.settings_page_es-optimizer-settings .wrap :is(.es-optimizer-help, ', $css );
 		$this->assertStringContainsString( ' { max-width: 80ch; }', $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }' . "\n", $css );
@@ -136,6 +137,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 			es_optimizer_core_columns(),
 			es_optimizer_support_columns(),
 			es_optimizer_access_columns(),
+			es_optimizer_transfer_columns(),
 		);
 		$used   = array();
 
@@ -370,6 +372,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 				'WooCommerce'          => 'page=es-optimizer-settings&tab=coupons',
 				'Users'                => 'page=es-optimizer-settings&tab=users',
 				'Security'             => 'page=es-optimizer-settings&tab=uploads',
+				'Export &amp; Import'  => 'page=es-optimizer-settings&tab=transfer',
 			),
 			array_map( static fn ( string $url ): string => (string) wp_parse_url( html_entity_decode( $url ), PHP_URL_QUERY ), array_column( $links, 1, 2 ) )
 		);

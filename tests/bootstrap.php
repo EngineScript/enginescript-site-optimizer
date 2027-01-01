@@ -714,14 +714,14 @@ if ( ! function_exists( 'wp_die' ) ) {
 	 * Stop the request.
 	 *
 	 * @param string                      $message Message.
-	 * @param string                      $title   Title, ignored.
+	 * @param string|int                  $title   Title, ignored, or the status.
 	 * @param int|array<array-key, mixed> $args    Status, or arguments with the status as response.
 	 * @return never
 	 * @throws Es_Optimizer_Test_Die Always, with the message, and the status as its code.
 	 */
-	function wp_die( string $message = '', string $title = '', int|array $args = array() ): never {
-		unset( $title );
-		throw new Es_Optimizer_Test_Die( $message, is_int( $args ) ? $args : (int) ( $args['response'] ?? 500 ) );
+	function wp_die( string $message = '', string|int $title = '', int|array $args = array() ): never {
+		$status = is_int( $title ) ? $title : 500;
+		throw new Es_Optimizer_Test_Die( $message, is_int( $args ) ? $args : (int) ( $args['response'] ?? $status ) );
 	}
 }
 

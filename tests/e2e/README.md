@@ -25,6 +25,7 @@ any of these features.
 | `privacy.browser.js` | Drives the Account Privacy settings in the three browsers: what a visitor can find out with each setting off and on, in the REST API, author addresses, the sitemap, embeds, comments, XML-RPC, and the login and lost-password forms of WordPress and WooCommerce, each with a name that exists and one that does not; that real logins, the block editor, and application passwords go on working; and that everything answers as before when the settings are off again |
 | `support.browser.js` | Drives the Software Support page in the three browsers: the versions against the ones the server really has, the checks of Site Health and WooCommerce (with the number of tests on the Site Health screen), the links, what the plugin adds to Site Health, and that the page asks no other server |
 | `overview.browser.js` | Drives the Overview in the three browsers: that it opens first, which tools it names as not checked, that opening it stores nothing, that each link opens its tool, and what it says after the scans of the uploads folder, the users, and the post meta have run on their own pages |
+| `transfer.browser.js` | Drives the Export & Import tab in the three browsers: the download and what is in it, the list of changes before anything is saved, saving, a file with unknown and unusable settings, files that are refused, requests without the nonce, and the two WP-CLI commands |
 | `coupons.browser.js` | Drives the Used Coupons page in the three browsers: the list of used-up and expired coupons and its filters (including expiry and last order, with dated orders), selected and full removal with its batches and Stop, and the tab's absence without WooCommerce. Run it last: it switches WooCommerce off and on again |
 | `lib.js` | Helpers the browser tests share |
 | `sqlite-site.sh` | Builds a site on SQLite with PHP's built-in server, for running `compat-check.php` on SQLite |
@@ -86,6 +87,7 @@ node tests/e2e/access.browser.js
 node tests/e2e/privacy.browser.js
 node tests/e2e/support.browser.js
 node tests/e2e/overview.browser.js
+node tests/e2e/transfer.browser.js
 node tests/e2e/coupons.browser.js
 ```
 
@@ -93,6 +95,10 @@ Each test resets the site before each browser, so they can run again on the
 same site. They print one line per check and write
 `<name>-browser-results.txt` and any failure screenshot to `E2E_OUT` (default:
 the temporary folder).
+
+On Windows, Playwright's WebKit can crash at a page that answers a form; the run
+then ends with "Target page, context or browser has been closed". Run that test
+again. The build for Linux, which CI uses, does not have this problem.
 
 Check the update from the last public release. It installs and deletes the
 plugin on the site, so run it last. A version as argument picks another release,

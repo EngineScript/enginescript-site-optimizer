@@ -43,4 +43,5 @@ require_once __DIR__ . '/includes/bootstrap.php';
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once __DIR__ . '/includes/class-es-optimizer-autoload-command.php';
 	require_once __DIR__ . '/includes/class-es-optimizer-meta-command.php';
+	require_once __DIR__ . '/includes/class-es-optimizer-settings-command.php';
 }

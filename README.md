@@ -34,6 +34,7 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 - **Who Controls This Site:** A page on the Security tab that lists every account that can change the site: the administrators, and every other account that can change code, switch plugins or themes, change the settings, or manage accounts; each row shows what the account can do, its role, when it was registered, and its application passwords with their creation, last use, and last address; it searches the database itself, so it also finds an account that something hides from the Users screen, and marks it, as well as rights that do not fit the role; it changes nothing and links to WordPress's own screens; on a network it also lists the super administrators, and is for network administrators
 - **Account Privacy:** A page on the Security tab with four settings: hide usernames from visitors (in the REST API, addresses such as `?author=1`, the sitemap, embeds, and comments, and in the answers of the login and lost-password forms of WordPress and WooCommerce), turn off author pages, turn off XML-RPC with its pingbacks, and turn off application passwords; each one says what can stop working
 - **Software Support:** A page on the Security tab that shows the versions of PHP, the database, the web server, the object cache server, and the operating system, and until when their makers fix security problems in them. The dates come from a list that ships with the plugin, so opening the page contacts no other server; a button runs the tests of WordPress's Site Health screen and reads the status data of WooCommerce, and shows both results on the page; the plugin also adds a test of the software to Site Health, which warns when support has ended
+- **Export & Import:** A tab that downloads the settings as a readable JSON file and brings them in on another site: it lists what would change, with the value now and the value in the file, and saves only after you confirm; WP-CLI commands do the same. The file holds settings only, no scan results, accounts, passwords, or address of the site
 - **Explained Settings:** Every setting says what it does, its effect on the site, and its performance gain or cost
 
 ## Installation
@@ -52,6 +53,7 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 3. Configure resource hint domains if needed, on the Front End tab
 4. Save your changes; each of these pages is saved on its own
 5. Open the other tabs for the tools: Database, WooCommerce, Users, and Security. The Overview, the first tab, shows what they found
+6. To use the same settings on another site, download them on the Export & Import tab and bring the file in there
 
 All feature toggles start disabled. On multisite, configure each site's settings
 separately; network activation does not create shared network settings.
@@ -129,6 +131,22 @@ The option removes WordPress's generator output from the page head and from
 feeds. Other version indicators, such as version arguments on asset URLs, can
 remain. It does not fix vulnerabilities or replace WordPress, theme and plugin
 updates.
+
+### How do I copy my settings to another site?
+
+Open the Export & Import tab, download the settings, and choose the file on the
+same tab of the other site. It lists what would change and saves nothing before
+you confirm. Settings that are not in the file stay as they are. With WP-CLI:
+
+```bash
+wp site-optimizer settings export > site-optimizer-settings.json
+wp site-optimizer settings import site-optimizer-settings.json --dry-run
+wp site-optimizer settings import site-optimizer-settings.json
+```
+
+On a network each site has settings of its own, so add `--url` to name the site.
+The file also holds the mail domains that count as normal on the Users tab; they
+can name a company or a client.
 
 ### What happens when I deactivate or delete the plugin?
 

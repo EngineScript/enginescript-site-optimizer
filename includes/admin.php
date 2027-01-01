@@ -672,6 +672,7 @@ function es_optimizer_add_settings_page(): void {
 		add_action( "load-{$hook}", 'es_optimizer_uploads_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_core_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_support_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_transfer_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_drop_shown_results' );
 		add_action( "admin_print_styles-{$hook}", 'es_optimizer_add_page_styles' );
 	}
@@ -759,6 +760,9 @@ function es_optimizer_get_column_widths(): array {
 		'powers'     => 20,
 		'role'       => 15,
 		'passwords'  => 28,
+		// Export & Import.
+		'value_now'  => 32,
+		'value_new'  => 32,
 	];
 }
 
@@ -793,6 +797,8 @@ function es_optimizer_add_page_styles(): void {
 				// There it gives the other cells a line of their own from the third on, as if every list had checkboxes.
 				"@media (max-width: 782px) { {$page}td.column-primary:first-child ~ td { flex: 0 1 100%; } }",
 				"{$page}.column-passwords ul { margin: 0; }",
+				// Each domain of a list has a line of its own.
+				"{$page}td:is(.column-value_now, .column-value_new) { white-space: pre-line; overflow-wrap: anywhere; }",
 				// Its name is too long for the narrow screen, where WordPress would cut it off.
 				"@media (max-width: 782px) { {$page}td.column-passwords { min-height: 48px; } {$page}.wp-list-table tr:not(.inline-edit-row):not(.no-items) td.column-passwords::before { white-space: normal; } }",
 				// In a table, breaking anywhere would leave columns of single letters. A wide one scrolls in its own box.
@@ -986,6 +992,27 @@ function es_optimizer_get_settings_pages(): array {
 		];
 	}
 
+	$pages += es_optimizer_get_security_pages();
+
+	$pages['transfer'] = [
+		'tab'    => 'transfer',
+		'label'  => __( 'Export & Import', 'enginescript-site-optimizer' ),
+		'url'    => es_optimizer_transfer_page_url(),
+		'render' => es_optimizer_transfer_render_tab( ... ),
+	];
+
+	return $pages;
+}
+
+/**
+ * Get the pages of the Security tab that apply to this site.
+ *
+ * @since 2.8.0
+ * @return array<string, array{tab: string, label: string, url: string, render: Closure(): void}> Tab, label, address, and the function that prints the page, by page key.
+ */
+function es_optimizer_get_security_pages(): array {
+	$pages = [];
+
 	if ( es_optimizer_uploads_available() ) {
 		$pages['uploads']   = [
 			'tab'    => 'security',
@@ -1013,7 +1040,7 @@ function es_optimizer_get_settings_pages(): array {
 	$pages['privacy'] = [
 		'tab'    => 'security',
 		'label'  => __( 'Account Privacy', 'enginescript-site-optimizer' ),
-		'url'    => $address . '&tab=privacy',
+		'url'    => admin_url( 'options-general.php?page=es-optimizer-settings&tab=privacy' ),
 		'render' => es_optimizer_render_privacy_page( ... ),
 	];
 
@@ -1063,6 +1090,7 @@ function es_optimizer_render_settings_tabs( array $pages, string $current ): voi
 		'woocommerce' => 'WooCommerce',
 		'users'       => __( 'Users', 'enginescript-site-optimizer' ),
 		'security'    => __( 'Security', 'enginescript-site-optimizer' ),
+		'transfer'    => __( 'Export & Import', 'enginescript-site-optimizer' ),
 	];
 	$beside = [];
 
