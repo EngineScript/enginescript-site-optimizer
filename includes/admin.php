@@ -97,6 +97,10 @@ function es_optimizer_get_settings_sections(): array {
 			'tab'   => 'services',
 			'title' => __( 'Services', 'enginescript-site-optimizer' ),
 		],
+		'es_optimizer_admin_emails'   => [
+			'tab'   => 'services',
+			'title' => __( 'Emails to the Administrator', 'enginescript-site-optimizer' ),
+		],
 		'es_optimizer_menu_shortcuts' => [
 			'tab'   => 'services',
 			'title' => __( 'Menu Shortcuts', 'enginescript-site-optimizer' ),
@@ -207,7 +211,7 @@ function es_optimizer_get_resource_hint_settings_fields(): array {
 }
 
 /**
- * Get the field definitions of the admin area, of the list of users, and of the services that WordPress runs.
+ * Get the field definitions of the admin area, of the list of users, of the services that WordPress runs, and of its emails.
  *
  * @since 2.8.0
  * @return array<int, array{type: string, section: string, option: string, title: string, description: string}>
@@ -221,6 +225,9 @@ function es_optimizer_get_service_settings_fields(): array {
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_users_list', 'show_user_orders', __( 'Show Number of Orders', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_services', 'disable_post_via_email', __( 'Disable Post via Email', 'enginescript-site-optimizer' ) ),
 		es_optimizer_get_checkbox_field_definition( 'es_optimizer_services', 'disable_ai_features', __( 'Disable WordPress AI Support', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_admin_emails', 'disable_new_user_emails', __( 'Disable New Account Emails', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_admin_emails', 'disable_reset_emails', __( 'Disable Password Change Emails', 'enginescript-site-optimizer' ) ),
+		es_optimizer_get_checkbox_field_definition( 'es_optimizer_admin_emails', 'disable_update_emails', __( 'Disable Successful Update Emails', 'enginescript-site-optimizer' ) ),
 	];
 }
 
@@ -416,7 +423,7 @@ function es_optimizer_get_option_help(): array {
 			'effect'      => __( 'Only the domains entered here get hints. The suggestion below is an example and is never added on its own.', 'enginescript-site-optimizer' ),
 			'performance' => __( 'Lookups are cheap, so a longer list does little harm, but each entry only helps if pages request files from that domain.', 'enginescript-site-optimizer' ),
 		],
-	] + es_optimizer_get_users_list_option_help() + es_optimizer_get_privacy_option_help();
+	] + es_optimizer_get_users_list_option_help() + es_optimizer_get_emails_option_help() + es_optimizer_get_privacy_option_help();
 }
 
 /**
@@ -436,6 +443,32 @@ function es_optimizer_get_users_list_option_help(): array {
 			'what'        => __( 'Adds an Orders column to Users > All Users with the number of WooCommerce orders of each customer. The number links to these orders. A click on the heading sorts the list by it, the most orders first. It does nothing unless WooCommerce is active.', 'enginescript-site-optimizer' ),
 			'effect'      => __( 'Only people who can edit orders see the column, and can hide it there under Screen Options. It counts the orders that the Orders screen lists for a customer, whatever their status. Orders in the Trash, checkouts that were never finished, and orders placed without an account are not counted. Visitors see no difference.', 'enginescript-site-optimizer' ),
 			'performance' => __( 'Each page of the list asks the database one more question. With WooCommerce\'s own order tables that is hardly noticeable. Where orders are still stored as posts, a shop with hundreds of thousands of orders can wait a moment longer for the list, and a second or more when it is sorted by orders. No change on the front end.', 'enginescript-site-optimizer' ),
+		],
+	];
+}
+
+/**
+ * Get the help text of the emails to the administrator.
+ *
+ * @since 2.8.0
+ * @return array<string, array{what: string, effect: string, performance: string}> Help text keyed by option name.
+ */
+function es_optimizer_get_emails_option_help(): array {
+	return [
+		'disable_new_user_emails' => [
+			'what'        => __( 'Stops the email that WordPress sends to the administration email address each time somebody registers, or an account is added on the Users screen.', 'enginescript-site-optimizer' ),
+			'effect'      => __( 'New users still get their own email. You no longer hear about new accounts; Users > All Users lists them. WooCommerce does not send this email when a customer registers, so nothing changes there. On a network, the emails about sign-ups have their own setting on the Network Settings screen.', 'enginescript-site-optimizer' ),
+			'performance' => __( 'Visitors see no difference. The site sends one fewer email for each new account.', 'enginescript-site-optimizer' ),
+		],
+		'disable_reset_emails'    => [
+			'what'        => __( 'Stops the email that the administration email address gets each time somebody sets a new password with the lost-password form. WooCommerce sends it for customers too, so a shop can get many.', 'enginescript-site-optimizer' ),
+			'effect'      => __( 'The lost-password form works as before, and sends the person the link. You lose one sign that somebody else may have taken over an account: a new password that its owner did not ask for.', 'enginescript-site-optimizer' ),
+			'performance' => __( 'Visitors see no difference. The site sends one fewer email for each new password.', 'enginescript-site-optimizer' ),
+		],
+		'disable_update_emails'   => [
+			'what'        => __( 'Stops the emails that say that an automatic update of WordPress, of plugins, or of themes went well.', 'enginescript-site-optimizer' ),
+			'effect'      => __( 'Automatic updates go on as before, and WordPress still sends its emails about updates that failed. When one of several plugins fails, that email also names the plugins that went well. On a network the main site sends these emails, so only the setting of that site counts.', 'enginescript-site-optimizer' ),
+			'performance' => __( 'No change for visitors. Automatic updates run in the background.', 'enginescript-site-optimizer' ),
 		],
 	];
 }
@@ -1298,12 +1331,12 @@ function es_optimizer_render_frontend_page(): void {
 }
 
 /**
- * Print the settings of the admin area and of the services that WordPress runs.
+ * Print the settings of the admin area, and of the services that WordPress runs and the emails that it sends.
  *
  * @since 2.8.0
  */
 function es_optimizer_render_services_page(): void {
-	es_optimizer_render_settings_form( 'services', __( 'Choose which background requests, prompts, and services of WordPress to limit or turn off, and which columns and links to add to the admin area.', 'enginescript-site-optimizer' ) );
+	es_optimizer_render_settings_form( 'services', __( 'Choose which background requests, prompts, services, and emails of WordPress to limit or turn off, and which columns and links to add to the admin area.', 'enginescript-site-optimizer' ) );
 }
 
 /**

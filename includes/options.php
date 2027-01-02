@@ -63,6 +63,9 @@ function es_optimizer_get_default_options(): array {
 		'disable_app_passwords'        => 0,
 		'show_user_registered'         => 0,
 		'show_user_orders'             => 0,
+		'disable_new_user_emails'      => 0,
+		'disable_reset_emails'         => 0,
+		'disable_update_emails'        => 0,
 	] + array_fill_keys( es_optimizer_get_menu_option_keys(), 0 );
 }
 
@@ -118,6 +121,9 @@ function es_optimizer_get_boolean_option_keys(): array {
 		'disable_app_passwords',
 		'show_user_registered',
 		'show_user_orders',
+		'disable_new_user_emails',
+		'disable_reset_emails',
+		'disable_update_emails',
 		...es_optimizer_get_menu_option_keys(),
 	];
 }

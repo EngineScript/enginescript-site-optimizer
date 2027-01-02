@@ -21,6 +21,7 @@ function es_optimizer_init_plugin(): void {
 	es_optimizer_coupons_init();
 	es_optimizer_init_site_health();
 	add_action( '_core_updated_successfully', 'es_optimizer_forget_core_scan', 10, 0 );
+	es_optimizer_emails_init();
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
 }
