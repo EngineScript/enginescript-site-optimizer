@@ -9,10 +9,10 @@ tools under Settings > Site Optimizer: Autoloaded Options, Post Meta, Shortcodes
 Blocks, Large Images, Used Coupons (WooCommerce only), Users (single sites only),
 Uploads Scan, WordPress Files, Exposed Files, Who Controls This Site, and Software
 Support (the last five on a network for network administrators only). A history lists
-what was done with them, when, and by whom. Its settings
-can also hide usernames from visitors and close author pages, XML-RPC, and application passwords. It
-runs inside every WordPress request of the site that activates it, on single
-sites and multisite.
+what was done with them, when, and by whom. Its settings can also hide usernames from
+visitors, turn off comments, and close author pages, XML-RPC, and application
+passwords. It runs inside every WordPress request of the site that activates it, on
+single sites and multisite.
 Site owners install it from release archives; `.distignore` decides what ships.
 `tests/`, `stubs/`, `.github/`, and the lint and analysis configuration do not
 ship. The site is reachable from the internet, with public registration
@@ -206,6 +206,11 @@ process (assumed: trusted code).
   switched off. Known, and not in this entry: with the emails about new accounts or
   new passwords off, one sign of an account in other hands is gone; the help text
   says so. Where: S24. (assumed)
+- W44 A visitor still reads or adds a comment although comments are turned off, or
+  the setting loses something: a comment, a product review, a private message of
+  Sensei LMS, or the choice of a post to be open for comments. Known, and not in
+  this entry: code of P6 that reads or adds comments without asking WordPress whether
+  they are open. Where: S25. (assumed)
 
 ## Not wanted
 
@@ -856,6 +861,29 @@ process (assumed: trusted code).
     never switch one on that other code has stopped, and never touch an email to a
     user. Enforced: `es_optimizer_emails_init`.
 - sinks: none of its own; WordPress and WooCommerce send the emails
+
+### S25 Turned-off comments
+
+- paths: `includes/comments.php`, `includes/comments-template.php`
+- reached by: P1 and P2, who open pages and feeds, send the comment form, and call
+  the REST API and XML-RPC; P3 and P4 in the admin area
+- input: the ID of a post or a comment, and the arguments of a list in the REST API;
+  the saved options decide what each hook does
+- invariants:
+  - I94 Nothing is written. No comment, post, or option changes, and no post type
+    loses its support for comments, because WordPress would then save each edited
+    post as closed. Enforced: no function of the file writes; the browser test saves
+    a post in both ways.
+  - I95 P1 and P2 cannot add a comment, pingback, or trackback, and do not get one
+    from a page, a feed, or the REST API. Enforced:
+    `es_optimizer_comments_filter_open`, `es_optimizer_comments_filter_number`,
+    `es_optimizer_comments_refuse_feed`, `es_optimizer_comments_filter_rest_list`,
+    `es_optimizer_comments_filter_rest_item`.
+  - I96 The comments of products and of messages of Sensei LMS, and the notes of the
+    block editor, are left to the checks of WordPress and these plugins. The hooks
+    never open a post that is closed. Enforced: `es_optimizer_comments_are_off_on`,
+    `ES_SITE_OPTIMIZER_COMMENT_POST_TYPES`, `ES_SITE_OPTIMIZER_NOTE_TYPES`.
+- sinks: none of its own, except a fixed text in the answer to a feed
 
 ## Global invariants
 

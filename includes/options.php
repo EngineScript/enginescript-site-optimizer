@@ -66,6 +66,7 @@ function es_optimizer_get_default_options(): array {
 		'disable_new_user_emails'      => 0,
 		'disable_reset_emails'         => 0,
 		'disable_update_emails'        => 0,
+		'disable_comments'             => 0,
 	] + array_fill_keys( es_optimizer_get_menu_option_keys(), 0 );
 }
 
@@ -124,6 +125,7 @@ function es_optimizer_get_boolean_option_keys(): array {
 		'disable_new_user_emails',
 		'disable_reset_emails',
 		'disable_update_emails',
+		'disable_comments',
 		...es_optimizer_get_menu_option_keys(),
 	];
 }

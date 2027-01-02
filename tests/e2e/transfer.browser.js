@@ -140,6 +140,8 @@ async function partOfTheSettings( { e, page } ) {
 	} ) );
 	check( e, 'the rest is named with its reason', text.includes( '1 setting in the file is skipped, because its value cannot be used: disable_xmlrpc.' ) && text.includes( 'because this version of the plugin does not know it: imgsrcxonerroralert1.' ) && text.includes( 'DNS Prefetch Domains: 2 entries are left out' ), text );
 	check( e, 'the page does not repeat a refused entry', ! text.includes( 'secret' ) && ! ( await page.content() ).includes( 'secret' ) );
+	// The crash that submitForm() describes comes here although two frames are drawn.
+	await page.waitForLoadState( 'networkidle' );
 	await page.setViewportSize( { width: 320, height: 800 } );
 	await page.locator( '.wp-list-table tbody tr', { hasText: 'DNS Prefetch Domains' } ).locator( '.toggle-row' ).click();
 	const overflow = await page.evaluate( () => document.documentElement.scrollWidth - document.documentElement.clientWidth );

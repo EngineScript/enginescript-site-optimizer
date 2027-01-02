@@ -22,6 +22,7 @@ function es_optimizer_init_plugin(): void {
 	es_optimizer_init_site_health();
 	add_action( '_core_updated_successfully', 'es_optimizer_forget_core_scan', 10, 0 );
 	es_optimizer_emails_init();
+	es_optimizer_comments_init();
 	es_optimizer_init_admin();
 	es_optimizer_init_frontend_optimizations();
 }
@@ -87,6 +88,7 @@ function es_optimizer_init_admin(): void {
 	add_action( 'admin_menu', 'es_optimizer_add_menu_shortcuts', 999 );
 	add_filter( 'submenu_file', 'es_optimizer_filter_submenu_file' );
 	add_action( 'load-users.php', 'es_optimizer_init_user_columns' );
+	es_optimizer_comments_init_admin();
 	add_filter( 'wp_privacy_personal_data_exporters', 'es_optimizer_history_add_exporter' );
 	add_filter( 'wp_privacy_personal_data_erasers', 'es_optimizer_history_add_eraser' );
 }

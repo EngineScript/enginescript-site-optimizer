@@ -112,6 +112,21 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			array( 'auto_core_update_send_email', 'es_optimizer_emails_filter_core_update', PHP_INT_MAX, 2 ),
 			array( 'auto_plugin_update_send_email', 'es_optimizer_emails_filter_updates', PHP_INT_MAX, 2 ),
 			array( 'auto_theme_update_send_email', 'es_optimizer_emails_filter_updates', PHP_INT_MAX, 2 ),
+			// Comments are asked for by pages, feeds, the REST API, and XML-RPC, and the toolbar is on pages too.
+			array( 'comments_open', 'es_optimizer_comments_filter_open', PHP_INT_MAX, 2 ),
+			array( 'pings_open', 'es_optimizer_comments_filter_open', PHP_INT_MAX, 2 ),
+			array( 'get_comments_number', 'es_optimizer_comments_filter_number', PHP_INT_MAX, 2 ),
+			array( 'comments_template', 'es_optimizer_comments_filter_template', PHP_INT_MAX, 1 ),
+			array( 'widget_display_callback', 'es_optimizer_comments_filter_widget', PHP_INT_MAX, 2 ),
+			array( 'render_block_core/latest-comments', 'es_optimizer_comments_filter_block', PHP_INT_MAX, 3 ),
+			array( 'render_block_core/post-comments-count', 'es_optimizer_comments_filter_block', PHP_INT_MAX, 3 ),
+			array( 'render_block_core/group', 'es_optimizer_comments_filter_group', PHP_INT_MAX, 2 ),
+			array( 'feed_links_show_comments_feed', 'es_optimizer_comments_filter_feed_link', PHP_INT_MAX, 1 ),
+			array( 'feed_links_extra_show_post_comments_feed', 'es_optimizer_comments_filter_post_feed_link', 10, 1 ),
+			array( 'template_redirect', 'es_optimizer_comments_refuse_feed', 11, 1 ),
+			array( 'rest_comment_query', 'es_optimizer_comments_filter_rest_list', PHP_INT_MAX, 1 ),
+			array( 'rest_request_before_callbacks', 'es_optimizer_comments_filter_rest_item', PHP_INT_MAX, 3 ),
+			array( 'admin_bar_menu', 'es_optimizer_comments_remove_toolbar_item', PHP_INT_MAX, 1 ),
 		);
 
 		$registered = array();
@@ -144,6 +159,10 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 		$this->assertSame( 999, es_optimizer_test_hook_priority( 'admin_menu', 'es_optimizer_add_menu_shortcuts' ), 'After the menus and links that other plugins add.' );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'submenu_file', 'es_optimizer_filter_submenu_file' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'load-users.php', 'es_optimizer_init_user_columns' ) );
+		$this->assertSame( 10, es_optimizer_test_hook_priority( 'load-index.php', 'es_optimizer_comments_init_dashboard' ) );
+		foreach ( array( 'admin_menu' => array( 'remove_menu', 1 ), 'add_meta_boxes' => array( 'remove_meta_box', 1 ), 'manage_posts_columns' => array( 'filter_columns', 2 ), 'manage_pages_columns' => array( 'filter_columns', 1 ), 'manage_media_columns' => array( 'filter_columns', 1 ) ) as $hook => $callback ) {
+			$this->assertSame( array( array( 'callback' => 'es_optimizer_comments_' . $callback[0], 'args' => $callback[1] ) ), $GLOBALS['es_optimizer_test']['hooks'][ $hook ][ PHP_INT_MAX ], 'After other plugins: ' . $hook );
+		}
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'wp_privacy_personal_data_exporters', 'es_optimizer_history_add_exporter' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'wp_privacy_personal_data_erasers', 'es_optimizer_history_add_eraser' ) );
 		$this->assertSame( 10, es_optimizer_test_hook_priority( 'plugin_action_links_enginescript-site-optimizer.php', 'es_optimizer_add_settings_link' ) );

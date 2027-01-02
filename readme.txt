@@ -33,6 +33,7 @@ Key features:
 * Menu Shortcuts: add links to the admin menu for screens that have none, such as all patterns, templates, plugin upload, the Site Health information, and the WooCommerce logs
 * Users List: add columns to Users > All Users that show and sort by the registration date and the number of WooCommerce orders
 * Emails to the Administrator: stop the emails about new accounts, new passwords, and automatic updates that went well
+* Comments: turn off comments on the whole site without deleting any; product reviews keep working
 * Autoloaded Options: see and reduce the options WordPress loads on every page, keep them off, and delete the ones a removed plugin left behind
 * Post Meta: find the meta keys new posts get, and who writes them, stop leftover keys from being added, and delete the values a removed plugin or theme left behind
 * Shortcodes & Blocks: find the pages that still use a shortcode or block of a removed plugin or theme, which visitors see as plain text or not at all
@@ -203,6 +204,14 @@ It helps against programs that collect usernames to guess passwords, but a usern
 
 Programs that connect to your site. The Jetpack plugin can need XML-RPC; mobile apps, automation services, and remote management tools often use an application password. The page Who Controls This Site lists the application passwords and when each was last used. Turn the setting off again, and everything works as before: stored application passwords are kept. The REST API and WooCommerce's REST API keys are not affected.
 
+= What happens to my comments when I turn off comments? =
+
+They stay in the database, and are back when you turn the setting off again. Your posts also keep their own choice under Discussion, so a post that was open for comments is open again.
+
+The Comments menu is gone, but its page still works. To delete old comments, open `/wp-admin/edit-comments.php` on your site, or turn the setting on after you have cleaned up.
+
+Product reviews, order notes, the private messages of Sensei LMS, and the notes in the block editor are stored as comments too. They keep working. Another plugin that uses comments for something of its own, such as support tickets, can stop working, so look at its pages after you turn comments off.
+
 = Which other servers does the plugin contact? =
 
 None on its own. Some buttons and links do, when an administrator uses them:
@@ -255,6 +264,7 @@ No. The option removes WordPress's generator output from the page head and from 
 * Large images: a new Media tab finds images in the Media Library that are much larger than a website needs, such as photos straight from a phone, when you click a button. An image is listed when its dimensions or its file size are more than 50% larger than they should be: 1,920 pixels on the longer side, and the file size that Google Chrome's own test of a page allows for that many pixels, which is 338 KB for 1,920 by 1,080 pixels. Each row shows the dimensions, the file size and the format, how much a smaller version could save, and why the image is listed, and links to the image and to the page it was uploaded to. The page also counts the originals that WordPress keeps beside smaller versions. The savings are estimates, and no image is changed.
 * Users list: two settings on the Admin & Services tab add columns to Users > All Users, where a click on the heading sorts the list: the registration date, and the number of WooCommerce orders, which links to the orders of that customer. Only people who can edit orders see the second one. Both are off at first.
 * Emails to the administrator: three settings on the Admin & Services tab each stop one kind of email to the administration email address: the one about a new account, the one about a new password that somebody set with the lost-password form (WooCommerce sends it for customers too), and the one about automatic updates that went well. New users still get their own email, and WordPress still sends its emails about updates that failed. All are off at first.
+* Turn off comments: a setting on the Admin & Services tab turns off comments, pingbacks, and trackbacks on the whole site. The form, the comments that are there, the comment feeds, and the places in the admin area that lead to comments are gone. Nothing is deleted: with the setting off again, every comment is back. WooCommerce's product reviews and order notes, the private messages of Sensei LMS, and the notes in the block editor keep working. It is off at first.
 * Menu shortcuts: the Admin & Services tab has a list of links you can add to the admin menu, one by one or all at once. They open screens that WordPress and WooCommerce have, but that have no menu item: all patterns, navigation menus, templates, template parts, styles, the Customizer, plugin upload, plugin updates, the Site Health information, and the WooCommerce logs. All are off at first, and people see only the links to screens they may open.
 * Delete the options that removed plugins left behind: the Autoloaded Options page has a "Left behind" list of the options that a search of the installed code found nowhere and that no recorded page read. Before a deletion you see the values and download them as an SQL file, which puts them back when you import it. When the home page or the dashboard answers with a server error after the deletion, the options are put back at once.
 * Delete the post meta that removed plugins and themes left behind: the Post Meta page has the same list for the meta keys of a post type, and deletes their values from the posts of that type. It also shows where else in the database the name of a key is stored.
