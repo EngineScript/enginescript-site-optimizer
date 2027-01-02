@@ -240,6 +240,7 @@ function es_optimizer_uninstall_current_site_options(): void {
 	delete_transient( 'es_optimizer_meta_export' );
 	delete_option( 'es_optimizer_content_scan' );
 	delete_option( 'es_optimizer_images_scan' );
+	delete_option( 'es_optimizer_missing_scan' );
 	delete_option( 'es_optimizer_history' );
 	delete_transient( 'es_optimizer_uploads_scan' );
 	// A network keeps these two among its own options, which are deleted last.
@@ -272,7 +273,7 @@ function es_optimizer_uninstall_current_site_options(): void {
 	// delete_option can mark notoptions even after a failed DELETE; bypass that cache.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Only a successful physical read proves absence after native deletion.
 	$rows = $database->query(
-		(string) $database->prepare( 'SELECT option_id FROM %i WHERE option_name IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) LIMIT 1', $database->options, 'es_optimizer_options', 'es_optimizer_content_scan', 'es_optimizer_core_scan', 'es_optimizer_exposed_scan', 'es_optimizer_images_scan', 'es_optimizer_history', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes', ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION, ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION, ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION, ES_SITE_OPTIMIZER_USERS_SCAN_OPTION, ES_SITE_OPTIMIZER_USERS_MAIL_OPTION, ES_SITE_OPTIMIZER_USERS_ALLOWED_OPTION )
+		(string) $database->prepare( 'SELECT option_id FROM %i WHERE option_name IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) LIMIT 1', $database->options, 'es_optimizer_options', 'es_optimizer_content_scan', 'es_optimizer_core_scan', 'es_optimizer_exposed_scan', 'es_optimizer_images_scan', 'es_optimizer_missing_scan', 'es_optimizer_history', ES_SITE_OPTIMIZER_AUTOLOAD_LOG_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_KEEP_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_RECORDING_OPTION, ES_SITE_OPTIMIZER_AUTOLOAD_USAGE_OPTION, 'es_optimizer_meta_blocked', 'es_optimizer_meta_recording', 'es_optimizer_meta_writes', ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION, ES_SITE_OPTIMIZER_COUPONS_IDS_OPTION, ES_SITE_OPTIMIZER_COUPONS_LOCK_OPTION, ES_SITE_OPTIMIZER_USERS_SCAN_OPTION, ES_SITE_OPTIMIZER_USERS_MAIL_OPTION, ES_SITE_OPTIMIZER_USERS_ALLOWED_OPTION )
 	);
 
 	if ( ! is_int( $rows ) ) {

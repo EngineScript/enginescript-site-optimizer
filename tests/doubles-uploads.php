@@ -15,7 +15,10 @@ if ( ! function_exists( 'wp_get_upload_dir' ) ) {
 	 * @return array<string, mixed> Paths and addresses.
 	 */
 	function wp_get_upload_dir(): array {
-		return array( 'basedir' => $GLOBALS['es_optimizer_test']['uploads'] ?? '' );
+		return array(
+			'basedir' => $GLOBALS['es_optimizer_test']['uploads'] ?? '',
+			'baseurl' => $GLOBALS['es_optimizer_test']['uploads_url'] ?? 'https://site.example/wp-content/uploads',
+		);
 	}
 }
 

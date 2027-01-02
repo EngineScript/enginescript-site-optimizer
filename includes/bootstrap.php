@@ -43,6 +43,8 @@ function es_optimizer_load_admin_files(): void {
 	require_once __DIR__ . '/content-page.php';
 	require_once __DIR__ . '/images.php';
 	require_once __DIR__ . '/images-page.php';
+	require_once __DIR__ . '/missing-files.php';
+	require_once __DIR__ . '/missing-files-page.php';
 	require_once __DIR__ . '/coupons-page.php';
 	require_once __DIR__ . '/users-page.php';
 	require_once __DIR__ . '/uploads-rules.php';

@@ -15,6 +15,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class ImagesTest extends EsOptimizerTestCase {
 
 	/**
+	 * Formats that the check lists.
+	 */
+	private const TYPES = array( 'image/jpeg', 'image/png', 'image/webp' );
+
+	/**
 	 * Database.
 	 *
 	 * @var Es_Optimizer_Test_Sqlite
@@ -416,16 +421,16 @@ final class ImagesTest extends EsOptimizerTestCase {
 		$this->database->add_test_meta( $image_id, '_wp_attachment_metadata', serialize( array( 'width' => 1 ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- As WordPress stores it.
 		$this->database->add_test_meta( $image_id, '_wp_attachment_image_alt', 'c.jpg' );
 
-		$images = es_optimizer_images_list_next( 0 );
+		$images = es_optimizer_images_list_next( 0, self::TYPES );
 		$this->assertSame( array( 'a.jpg', 1600 ), array( $images[ $image_id ]['file'] ?? '', $images[ $image_id ]['meta']['width'] ?? 0 ) );
 		$this->assertSame( 'image/jpeg', $images[ $image_id ]['mime'] ?? '' );
-		$this->assertSame( array(), es_optimizer_images_list_next( $image_id ) );
+		$this->assertSame( array(), es_optimizer_images_list_next( $image_id, self::TYPES ) );
 
 		$this->database->query( "UPDATE wp_postmeta SET meta_value = 'broken' WHERE meta_key = '_wp_attachment_metadata'" );
-		$this->assertSame( array(), es_optimizer_images_list_next( 0 )[ $image_id ]['meta'] ?? null );
+		$this->assertSame( array(), es_optimizer_images_list_next( 0, self::TYPES )[ $image_id ]['meta'] ?? null );
 
 		$this->database->query( 'DELETE FROM wp_postmeta' );
-		$this->assertSame( array( $image_id => array( 'file' => '', 'mime' => 'image/jpeg', 'meta' => array() ) ), es_optimizer_images_list_next( 0 ), 'Nothing is stored about the image.' );
+		$this->assertSame( array( $image_id => array( 'file' => '', 'mime' => 'image/jpeg', 'meta' => array() ) ), es_optimizer_images_list_next( 0, self::TYPES ), 'Nothing is stored about the image.' );
 	}
 
 	/**
@@ -464,7 +469,7 @@ final class ImagesTest extends EsOptimizerTestCase {
 			$this->add( $number . '.jpg', 1000 );
 		}
 
-		$this->assertCount( ES_SITE_OPTIMIZER_IMAGES_BATCH, es_optimizer_images_list_next( 0 ) ?? array() );
+		$this->assertCount( ES_SITE_OPTIMIZER_IMAGES_BATCH, es_optimizer_images_list_next( 0, self::TYPES ) ?? array() );
 		$this->database->queries = array();
 		$this->assertSame( 'scanned', es_optimizer_images_scan( false ) );
 		$this->assertSame( ES_SITE_OPTIMIZER_IMAGES_BATCH + 1, es_optimizer_images_get_scan()['images'] ?? 0 );

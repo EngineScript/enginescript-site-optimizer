@@ -376,7 +376,7 @@ final class OverviewTest extends EsOptimizerTestCase {
 	public function test_only_tools_with_a_page_are_asked(): void {
 		$asked = static fn (): array => array_column( es_optimizer_overview_get_findings( es_optimizer_get_settings_pages() ), 'page' );
 
-		$this->assertSame( array( 'corefiles', 'uploads', 'exposed', 'support', 'support', 'support', 'users', 'autoload', 'postmeta', 'content', 'images' ), $asked() );
+		$this->assertSame( array( 'corefiles', 'uploads', 'exposed', 'support', 'support', 'support', 'users', 'autoload', 'postmeta', 'content', 'images', 'missing' ), $asked() );
 
 		$GLOBALS['es_optimizer_test_options'][ ES_SITE_OPTIMIZER_COUPONS_JOB_OPTION ] = array( 'mode' => 'trash', 'total' => 5, 'done' => 5, 'state' => 'finished', 'failures' => 0, 'updated' => self::TIME );
 		$this->assertSame( array( 'coupons' ), array_column( es_optimizer_overview_get_findings( array( 'coupons' => array() ) ), 'page' ), 'A removal of coupons.' );
@@ -386,7 +386,7 @@ final class OverviewTest extends EsOptimizerTestCase {
 		$this->assertNotContains( 'users', $asked(), 'The Users page needs the right to see the accounts.' );
 
 		$GLOBALS['es_optimizer_test']['multisite'] = true;
-		$this->assertSame( array( 'autoload', 'postmeta', 'content', 'images' ), $asked(), 'The administrator of a site on a network.' );
+		$this->assertSame( array( 'autoload', 'postmeta', 'content', 'images', 'missing' ), $asked(), 'The administrator of a site on a network.' );
 		$this->assertSame( array(), es_optimizer_overview_get_findings( array() ) );
 	}
 
@@ -413,10 +413,11 @@ final class OverviewTest extends EsOptimizerTestCase {
 			'<h3>Needs attention (2)' . $list
 				. '<li>' . $address . 'uploads"><strong>Uploads Scan</strong></a><br>1 file in the uploads folder needs a look: Can run on the server (1).' . $checked
 				. '<li>' . $address . 'corefiles"><strong>WordPress Files</strong></a><br>1 file in the folders of WordPress needs a look: Missing (1).' . $checked . '</ul>'
-				. '<h3>Not checked (4)' . $list . '<li>' . $address . 'exposed"><strong>Exposed Files</strong></a><br>This site has not been checked for exposed files yet.</li>'
+				. '<h3>Not checked (5)' . $list . '<li>' . $address . 'exposed"><strong>Exposed Files</strong></a><br>This site has not been checked for exposed files yet.</li>'
 				. '<li>' . $address . 'users"><strong>Users</strong></a><br>The users have not been scanned yet.</li>'
 				. '<li>' . $address . 'content"><strong>Shortcodes &amp; Blocks</strong></a><br>The content has not been checked for left-behind shortcodes and blocks yet.</li>'
-				. '<li>' . $address . 'images"><strong>Large Images</strong></a><br>The Media Library has not been checked for large images yet.</li></ul>'
+				. '<li>' . $address . 'images"><strong>Large Images</strong></a><br>The Media Library has not been checked for large images yet.</li>'
+				. '<li>' . $address . 'missing"><strong>Missing Files</strong></a><br>The Media Library has not been checked for missing files yet.</li></ul>'
 				. '<h3>No problems found (1)' . $list . '<li>' . $address . 'autoload"><strong>Autoloaded Options</strong></a><br>The options that load on every page take 412.0 KB. Site Health warns from 781.3 KB.</li></ul>'
 				. '<h3>Other results (1)' . $list . '<li>' . $address . 'postmeta"><strong>Post Meta</strong></a><br>The meta of these post types was scanned: Posts.' . $checked . '</ul>',
 			$page
@@ -433,7 +434,7 @@ final class OverviewTest extends EsOptimizerTestCase {
 		$before                                       = array( $GLOBALS['es_optimizer_test_options'] ?? array(), $GLOBALS['es_optimizer_test']['transients'] ?? array() );
 
 		$page = $this->capture( 'es_optimizer_overview_render_tab' );
-		$this->assertStringContainsString( '<p>The tools that have a result found nothing that needs attention.</p><h3>Not checked (6)</h3>', $page );
+		$this->assertStringContainsString( '<p>The tools that have a result found nothing that needs attention.</p><h3>Not checked (7)</h3>', $page );
 		$this->assertStringNotContainsString( 'Needs attention', $page );
 		$this->assertStringNotContainsString( 'Other results', $page );
 		$this->assertSame( $before, array( $GLOBALS['es_optimizer_test_options'] ?? array(), $GLOBALS['es_optimizer_test']['transients'] ?? array() ) );

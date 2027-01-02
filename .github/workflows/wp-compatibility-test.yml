@@ -1424,6 +1424,7 @@ jobs:
           node tests/e2e/postmeta.browser.js "$BROWSER" || status=$?
           node tests/e2e/content.browser.js "$BROWSER" || status=$?
           node tests/e2e/images.browser.js "$BROWSER" || status=$?
+          node tests/e2e/missing.browser.js "$BROWSER" || status=$?
           node tests/e2e/users.browser.js "$BROWSER" || status=$?
           node tests/e2e/uploads.browser.js "$BROWSER" || status=$?
           node tests/e2e/corefiles.browser.js "$BROWSER" || status=$?
@@ -1445,6 +1446,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/postmeta-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/content-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/images-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/missing-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/coupons-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/users-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/uploads-browser-results.txt"
@@ -4178,6 +4180,73 @@ jobs:
                   es_optimizer_uninstall_options();
                   wp_cache_flush();
                   $this->assertFalse(get_option('es_optimizer_images_scan'));
+              }
+
+              /**
+               * The check for missing files reads the Media Library without its trash, and finds what WordPress's own functions say about each file. A file that a plugin keeps on another server is not missing. Nothing is changed.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_missing_files(): void {
+                  global $wpdb;
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  wp_mkdir_p(wp_upload_dir()['path']);
+                  $dir  = wp_upload_dir()['path'] . '/';
+                  $add  = static function (string $name, bool $is_there, array $more = array()) use ($dir): int {
+                      if ($is_there) {
+                          file_put_contents($dir . 'es-m-' . $name, $name);
+                      }
+                      return (int) self::factory()->attachment->create_object($dir . 'es-m-' . $name, 0, $more + array('post_mime_type' => 'image/jpeg', 'post_title' => $name));
+                  };
+                  $rows = static fn (): string => md5(serialize(array($wpdb->get_results("SELECT * FROM $wpdb->posts ORDER BY ID"), $wpdb->get_results("SELECT * FROM $wpdb->postmeta ORDER BY meta_id"))));
+                  $meta = array('width' => 1000, 'height' => 800, 'sizes' => array('thumbnail' => array('file' => 'es-m-sizes-150x150.jpg', 'width' => 150, 'height' => 150, 'mime-type' => 'image/jpeg')));
+
+                  $there  = $add('there.jpg', true);
+                  $gone   = $add('gone.jpg', false);
+                  $sizes  = $add('sizes.jpg', true);
+                  $pdf    = $add('gone.pdf', false, array('post_mime_type' => 'application/pdf'));
+                  $trash  = $add('trash.jpg', false, array('post_status' => 'trash'));
+                  $moved  = $add('moved.jpg', false);
+                  $stream = $add('stream.jpg', false);
+                  $guid   = (int) wp_insert_post(array('post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image/jpeg', 'post_title' => 'guid', 'guid' => 'https://storage.example/guid.jpg'));
+                  $ids    = array($there, $gone, $sizes, $pdf, $trash, $moved, $stream, $guid);
+                  wp_update_attachment_metadata($sizes, $meta);
+                  add_filter('wp_get_attachment_url', static fn (string $url, int $id): string => $id === $moved ? 'https://cdn.example/moved.jpg' : $url, 10, 2);
+                  add_filter('get_attached_file', static fn (string $file, int $id): string => $id === $stream ? 's3://bucket/stream.jpg' : $file, 10, 2);
+
+                  $before = $rows();
+                  $own    = static fn (array $scan, string $list): array => array_values(array_intersect($scan['lists'][$list], $ids));
+                  $this->assertSame('scanned', es_optimizer_missing_scan(false, 120.0));
+                  $this->assertSame($before, $rows());
+                  wp_cache_flush();
+                  $scan = es_optimizer_missing_get_scan();
+                  $this->assertSame(array(array($gone, $pdf), array($sizes)), array($own($scan, 'files'), $own($scan, 'sizes')));
+                  $this->assertGreaterThanOrEqual(3, $scan['elsewhere']);
+                  $this->assertArrayNotHasKey('es_optimizer_missing_scan', wp_load_alloptions(), 'It does not load on every page.');
+                  $this->assertSame(array($gone), array_map(static fn (array $entry): int => $entry['post']->ID, es_optimizer_missing_read_again(array($gone, $there, $sizes, $trash, $moved, $guid, PHP_INT_MAX), 'files')));
+
+                  for ($clicks = 1; $clicks < 1000 && 'scan_paused' === es_optimizer_missing_scan($clicks > 1, 0.0); $clicks++) {
+                      $this->assertSame($clicks, es_optimizer_missing_get_scan()['entries']);
+                  }
+                  $this->assertSame(array($scan['entries'] + 1, $scan['lists']), array($clicks, es_optimizer_missing_get_scan()['lists']), 'One entry per click, the result is the same.');
+
+                  file_put_contents($dir . 'es-m-gone.jpg', 'back');
+                  file_put_contents($dir . 'es-m-sizes-150x150.jpg', 'back');
+                  es_optimizer_missing_scan(false, 120.0);
+                  $this->assertSame(array(array($pdf), array()), array($own(es_optimizer_missing_get_scan(), 'files'), $own(es_optimizer_missing_get_scan(), 'sizes')), 'The files are back.');
+
+                  if (is_multisite()) {
+                      switch_to_blog(self::factory()->blog->create());
+                      $this->assertNull(es_optimizer_missing_get_scan());
+                      restore_current_blog();
+                  }
+                  foreach ($ids as $id) {
+                      wp_delete_attachment($id, true);
+                  }
+                  es_optimizer_uninstall_options();
+                  wp_cache_flush();
+                  $this->assertFalse(get_option('es_optimizer_missing_scan'));
               }
 
               /**

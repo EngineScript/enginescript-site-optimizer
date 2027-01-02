@@ -97,7 +97,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$this->assertStringContainsString( ':is(.es-optimizer-coupons-filter, .es-optimizer-users-filter) select { max-width: calc(100% - 16px); } }', $css );
 		$this->assertStringContainsString( '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap .button { height: auto; ', $css );
 
-		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.column-file, .column-used, .column-place, .column-image, .column-attached, .column-done, .column-items, .column-who, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }' . "\n", $css );
+		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap :is(.column-file, .column-used, .column-place, .column-image, .column-attached, .column-done, .column-items, .column-who, .column-account, .column-passwords, .column-missing, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap td.column-primary { min-width: 0; }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '@media (max-width: 782px) { .settings_page_es-optimizer-settings .wrap td.column-primary:first-child ~ td { flex: 0 1 100%; } }' . "\n", $css );
 		$this->assertStringContainsString( "\n" . '.settings_page_es-optimizer-settings .wrap .column-passwords ul { margin: 0; }' . "\n", $css );
@@ -414,7 +414,7 @@ final class SettingsPageTest extends EsOptimizerTestCase {
 		$_GET = array();
 		$this->assertSame( 'overview', $page() );
 
-		foreach ( array( 'overview', 'frontend', 'services', 'autoload', 'postmeta', 'content', 'images', 'coupons', 'users', 'uploads', 'corefiles', 'exposed', 'access', 'privacy', 'support' ) as $key ) {
+		foreach ( array( 'overview', 'frontend', 'services', 'autoload', 'postmeta', 'content', 'images', 'missing', 'coupons', 'users', 'uploads', 'corefiles', 'exposed', 'access', 'privacy', 'support' ) as $key ) {
 			$_GET = array( 'tab' => $key );
 			$this->assertSame( $key, $page() );
 		}

@@ -750,6 +750,7 @@ function es_optimizer_add_settings_page(): void {
 		add_action( "load-{$hook}", 'es_optimizer_meta_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_content_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_images_handle_request' );
+		add_action( "load-{$hook}", 'es_optimizer_missing_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_coupons_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_users_handle_request' );
 		add_action( "load-{$hook}", 'es_optimizer_uploads_handle_request' );
@@ -892,7 +893,7 @@ function es_optimizer_add_page_styles(): void {
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) { margin-block: 1em; }",
 				"{$page}:is(.es-optimizer-help, .es-optimizer-result) summary { cursor: pointer; }",
 				// Names, codes, and the contents of files can have long parts without a space.
-				"{$page}:is(.column-file, .column-used, .column-place, .column-image, .column-attached, .column-done, .column-items, .column-who, .column-account, .column-passwords, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }",
+				"{$page}:is(.column-file, .column-used, .column-place, .column-image, .column-attached, .column-done, .column-items, .column-who, .column-account, .column-passwords, .column-missing, .es-optimizer-selected, .es-optimizer-support-checks, .es-optimizer-plugins) { overflow-wrap: anywhere; }",
 				"{$page}.column-image img { float: inline-start; width: 60px; height: auto; margin-inline-end: 10px; }",
 				// On a narrow screen WordPress makes each row a flex box, whose first cell would stay as wide as its longest word.
 				"{$page}td.column-primary { min-width: 0; }",
@@ -1090,6 +1091,12 @@ function es_optimizer_get_settings_pages(): array {
 			'label'  => __( 'Large Images', 'enginescript-site-optimizer' ),
 			'url'    => es_optimizer_images_page_url(),
 			'render' => es_optimizer_images_render_tab( ... ),
+		],
+		'missing'  => [
+			'tab'    => 'media',
+			'label'  => __( 'Missing Files', 'enginescript-site-optimizer' ),
+			'url'    => es_optimizer_missing_page_url(),
+			'render' => es_optimizer_missing_render_tab( ... ),
 		],
 	];
 

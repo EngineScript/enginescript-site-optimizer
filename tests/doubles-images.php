@@ -138,7 +138,7 @@ if ( ! function_exists( 'wp_get_attachment_image' ) ) {
 
 if ( ! function_exists( 'wp_get_attachment_url' ) ) {
 	/**
-	 * Get the address of a file in the Media Library.
+	 * Get the address of a file in the Media Library. A test sets another one in 'attachment_urls'.
 	 *
 	 * @param int $post_id ID.
 	 * @return string|false Address, or false when there is none.
@@ -146,7 +146,47 @@ if ( ! function_exists( 'wp_get_attachment_url' ) ) {
 	function wp_get_attachment_url( int $post_id ): string|false {
 		$file = get_post_meta( $post_id, '_wp_attached_file', true );
 
-		return '' === $file ? false : 'https://site.example/wp-content/uploads/' . $file;
+		return $GLOBALS['es_optimizer_test']['attachment_urls'][ $post_id ] ?? ( '' === $file ? false : 'https://site.example/wp-content/uploads/' . $file );
+	}
+}
+
+if ( ! function_exists( '_prime_post_caches' ) ) {
+	/**
+	 * Note which entries are read together.
+	 *
+	 * @param array<int, int> $ids          IDs.
+	 * @param bool            $update_terms Whether their terms are read too.
+	 * @return void
+	 */
+	function _prime_post_caches( array $ids, bool $update_terms = true ): void {
+		$GLOBALS['es_optimizer_test']['primed'][] = array( $ids, $update_terms );
+	}
+}
+
+if ( ! function_exists( 'get_attached_file' ) ) {
+	/**
+	 * Get the path of a file in the Media Library, as a plugin may have changed it in 'attached_files'.
+	 *
+	 * @param int $post_id ID.
+	 * @return string|false Full path, or false when there is none.
+	 */
+	function get_attached_file( int $post_id ): string|false {
+		$file = get_post_meta( $post_id, '_wp_attached_file', true );
+
+		$GLOBALS['es_optimizer_test']['asked_for_file'][] = $post_id;
+
+		return $GLOBALS['es_optimizer_test']['attached_files'][ $post_id ] ?? ( '' === $file ? false : $GLOBALS['es_optimizer_test']['uploads'] . '/' . $file );
+	}
+}
+
+if ( ! function_exists( 'site_url' ) ) {
+	/**
+	 * Get the address of WordPress itself.
+	 *
+	 * @return string URL.
+	 */
+	function site_url(): string {
+		return $GLOBALS['es_optimizer_test']['site_url'] ?? 'https://site.example';
 	}
 }
 

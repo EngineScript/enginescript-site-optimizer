@@ -4,12 +4,12 @@
 ## System
 
 A WordPress plugin (minimums WordPress 7.0, PHP 8.3) that turns off optional
-WordPress features, adds resource hints, and gives administrators eleven
+WordPress features, adds resource hints, and gives administrators twelve
 tools under Settings > Site Optimizer: Autoloaded Options, Post Meta, Shortcodes &
-Blocks, Large Images, Used Coupons (WooCommerce only), Users (single sites only),
-Uploads Scan, WordPress Files, Exposed Files, Who Controls This Site, and Software
-Support (the last five on a network for network administrators only). A history lists
-what was done with them, when, and by whom. Its settings can also hide usernames from
+Blocks, Large Images, Missing Files, Used Coupons (WooCommerce only), Users (single
+sites only), Uploads Scan, WordPress Files, Exposed Files, Who Controls This Site, and
+Software Support (the last five on a network for network administrators only). A
+history lists what was done with them, when, and by whom. Its settings can also hide usernames from
 visitors, turn off comments, and close author pages, XML-RPC, and application
 passwords. It runs inside every WordPress request of the site that activates it, on
 single sites and multisite.
@@ -75,8 +75,8 @@ process (assumed: trusted code).
   export the user list, remove coupons, switch autoload flags, block meta keys,
   download or delete left-behind options and meta, scan the uploads folder,
   check the WordPress files, look for exposed files, check the content for
-  left-behind shortcodes and blocks, check the Media Library for large images,
-  show or delete a file, start a recording, or change settings. Where: S1, S3.
+  left-behind shortcodes and blocks, check the Media Library for large images
+  or missing files, show or delete a file, start a recording, or change settings. Where: S1, S3.
   Why: these actions
   delete data and change every request. (assumed)
 - W2 Stored script in an admin tab or the CSV export from data that P1, P2,
@@ -211,6 +211,12 @@ process (assumed: trusted code).
   Sensei LMS, or the choice of a post to be open for comments. Known, and not in
   this entry: code of P6 that reads or adds comments without asking WordPress whether
   they are open. Where: S25. (assumed)
+- W45 The check for missing files changes an entry or a file, or an administrator
+  deletes entries because of it although their files are not lost: they are on another
+  server, or the whole folder was out of reach. Where: S26. (assumed)
+- W46 The title or file name of an entry, which P3 and P6 write, runs as script on the
+  Missing Files page, makes the check look outside the uploads folder, or shows the
+  path of the site's folder on the server. Where: S26. (assumed)
 
 ## Not wanted
 
@@ -265,7 +271,8 @@ process (assumed: trusted code).
   `includes/coupons-page.php`, `includes/users-page.php`,
   `includes/uploads-page.php`, `includes/core-files-page.php`,
   `includes/exposed-files-page.php`, `includes/support-page.php`,
-  `includes/content-page.php`, `includes/images-page.php`;
+  `includes/content-page.php`, `includes/images-page.php`,
+  `includes/missing-files-page.php`;
   `includes/access-page.php` has no form and takes only a page number
 - reached by: P4; P1 to P3 by forged requests or direct `load-` requests
 - input: POST fields of each tab form, GET view and paging fields, the
@@ -282,6 +289,7 @@ process (assumed: trusted code).
     `es_optimizer_exposed_process_request`,
     `es_optimizer_content_process_request`,
     `es_optimizer_images_process_request`,
+    `es_optimizer_missing_process_request`,
     `es_optimizer_support_process_request`,
     `es_optimizer_transfer_process_request`.
   - I6 The Users tab also requires `list_users`, to show it as well as to act
@@ -884,6 +892,37 @@ process (assumed: trusted code).
     never open a post that is closed. Enforced: `es_optimizer_comments_are_off_on`,
     `ES_SITE_OPTIMIZER_COMMENT_POST_TYPES`, `ES_SITE_OPTIMIZER_NOTE_TYPES`.
 - sinks: none of its own, except a fixed text in the answer to a feed
+
+### S26 Missing Files: entries whose file is not on the server
+
+- paths: `includes/missing-files.php`, `includes/missing-files-page.php`, and the
+  functions of `includes/images.php` and `includes/images-page.php` that read and
+  print entries
+- reached by: P4, on a network the administrator of each site for that site; P1
+  to P3 by forged requests
+- input: the entries of the Media Library with their titles, file names, and
+  metadata, which P3 and P6 write; the path and the address that P6 gives for an
+  entry; the name of the list and the page number in the address
+- invariants:
+  - I97 The check runs only when an administrator presses the button, with the
+    capability and the nonce of I5. Enforced:
+    `es_optimizer_missing_process_request`.
+  - I98 The check changes no file and no entry. It writes nothing but its own
+    result, which keeps a limited number of entries and does not load on every page.
+    Enforced: `es_optimizer_missing_scan`, the one function of these files that
+    writes, and `es_optimizer_missing_note`.
+  - I99 No file is opened; the check only asks whether it is there. A name with an
+    address, a full path, or a step to a parent folder is not used. Only a path that
+    WordPress or P6 gives for the whole entry can be outside the uploads folder.
+    Enforced: `es_optimizer_images_locate`, `es_optimizer_missing_find`.
+  - I100 An entry whose path or address is on another server is not listed as
+    missing. When at least half of the files are missing, the page says that the
+    folder is the problem and that the entries must stay. Enforced:
+    `es_optimizer_missing_find`, `es_optimizer_missing_is_folder_gone`.
+  - I101 Titles and file names are printed as escaped text, and a place only below
+    WordPress's folder or the uploads folder. Enforced:
+    `es_optimizer_missing_render_row`, `es_optimizer_missing_get_place`.
+- sinks: HTML of the tab, the option with the result
 
 ## Global invariants
 

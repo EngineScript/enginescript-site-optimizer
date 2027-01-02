@@ -74,6 +74,13 @@ if ( ! class_exists( 'WP_Post' ) ) {
 		public $post_mime_type = '';
 
 		/**
+		 * Date of the post.
+		 *
+		 * @var string
+		 */
+		public $post_date = '';
+
+		/**
 		 * ID of the post that this one belongs to.
 		 *
 		 * @var int

@@ -33,6 +33,7 @@ Every setting starts turned off, and no tool changes anything until you tell it 
 - **Post Meta:** A page on the Database tab that lists the meta keys the posts of a type carry and who probably writes each one (WordPress, WooCommerce, an ACF field group, a plugin or theme, or no installed code), records which keys a save writes and which code wrote them, and blocks leftover keys on new posts, with an automatic check that undoes a block that breaks a page, and WP-CLI commands to lift every block; deletes the values a removed plugin or theme left on the posts of a type, after downloading them as an SQL file
 - **Shortcodes & Blocks:** A page on the Database tab that finds content which still uses a shortcode or block of a plugin or theme that is gone: shortcodes that visitors see as plain text, blocks that are missing from the page without a message, and blocks that still show their saved contents, each on a list of its own, with one more for what is not certain; it reads posts, pages, products, patterns, menus, templates, and text widgets, searches the code of the installed plugins and themes for each name, and asks the site for public pages as a visitor would, so that a shortcode which a plugin adds only for visitors is not listed; each name leads to the places that use it, with links to edit and view them; it never changes content, and does not read custom fields, where page builders often keep theirs
 - **Large Images:** A page on the Media tab that finds images in the Media Library which are much larger than a website needs: more than 50% over 1,920 pixels on the longer side, or over the file size that Google Chrome's own test of a page allows for the dimensions; each row shows the dimensions, the file size and the format, the possible saving, why the image is listed, and the page it was uploaded to; a smaller WebP or AVIF copy beside an image counts in its place, and the originals that WordPress keeps are counted apart; it only reports, and never changes an image
+- **Missing Files:** A page on the Media tab that finds entries in the Media Library whose file is no longer on the server, or whose smaller versions are missing, such as thumbnails; each row shows where the file belongs, what is missing, what is still there, and the page it was uploaded to; files that a plugin keeps in outside storage do not count as missing; it only reports, and never changes an entry or a file
 - **Used Coupons:** With WooCommerce active, a page on the WooCommerce tab that lists the coupons that can no longer be used (usage limit reached, or expired), with filters for codes that contain or start with some text, the user who created them, one-time coupons, coupons never used, coupons that expired or were last ordered more than 3 to 24 months ago; it moves the selected ones, or all that match, to the Trash or deletes them permanently; each coupon is checked again just before it is removed, removing all of them runs in the background in batches, and orders keep the codes and discounts they used
 - **Users:** On single sites, a tab that scans Subscribers and Customers with no posts, comments, orders, or Sensei LMS course data for signs of bot accounts (disposable or uncommon mail domains, domain endings often used for spam, sign-up bursts, links in the profile, random-looking names), with an optional check of whether uncommon mail domains can receive mail; it blocks the selected accounts, which can be undone, deletes only blocked ones after a confirmation, and exports the list as CSV
 - **Uploads Scan:** A page on the Security tab that scans the uploads folder for files that do not belong there: program code for the server such as PHP, files that hide what they are (code in an image, two endings, invisible characters in the name, links), files that change the rules of the server, files that can harm visitors, and files that should not be public, such as backups, logs, and keys; each row says why the file is listed, shows its dates, and has links that show its contents as text and search Google for its name; it deletes the selected files permanently after a confirmation, and only while they are unchanged since the scan; on a network it is for network administrators
@@ -285,6 +286,23 @@ version of an image. WordPress also makes smaller versions, and sends them where
 a page shows the image smaller, so the saving for one visitor can be less.
 Images of themes and plugins, SVG images, and files that are not in the Media
 Library are not checked.
+
+### What do I do with the entries on the Missing Files page?
+
+- **Most files are missing:** the uploads folder itself is the problem. It was
+  not copied in full when the site moved, or the server cannot reach it. Put the
+  folder back from a backup or from the old server, and do not delete the
+  entries.
+- **A single file is missing:** put the file back in the place that the row
+  shows. Without a copy of it, upload another file, choose it on the page, and
+  then delete the old entry in the Media Library.
+- **Smaller versions are missing:** WordPress can make them again from the file,
+  with a plugin that regenerates thumbnails or with
+  `wp media regenerate --only-missing`.
+
+Files that a plugin has moved to outside storage are counted, but not checked
+there. The page does not look for unused files, because nothing can tell safely
+that a file is not used.
 
 ## Development
 
