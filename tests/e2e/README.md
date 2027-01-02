@@ -26,6 +26,7 @@ any of these features.
 | `exposed.browser.js` | Drives the Exposed Files page in the three browsers, on a site with private files that the web server gives away, refuses, or redirects: the three lists and why each file is on its list, that a browser without a login gets what the page says, that what a file contains is neither shown nor kept, the search links, deleting with its confirmation, what is refused (a changed file, a file of a repository, a path in the form, any deletion on a site that forbids it), the rule that blocks a repository, a site that turns its own requests away, a check that goes on where it stopped, and the result in Site Health. The web server must be Apache with `.htaccess` files |
 | `access.browser.js` | Drives the page Who Controls This Site in the three browsers, on a site with accounts of several roles, one with a right of its own, and one that a small plugin hides from the Users screen: which accounts are listed and marked, their application passwords (never the password itself), that opening the page changes nothing in the database, the links, and that an account without the right to see users does not get the page |
 | `privacy.browser.js` | Drives the Account Privacy settings in the three browsers: what a visitor can find out with each setting off and on, in the REST API, author addresses, the sitemap, embeds, comments, XML-RPC, and the login and lost-password forms of WordPress and WooCommerce, each with a name that exists and one that does not; that real logins, the block editor, and application passwords go on working; and that everything answers as before when the settings are off again |
+| `emails.browser.js` | Drives the settings for emails to the administrator in the three browsers: who gets an email when an account is added on the Users screen, and when a new password is set with the lost-password forms of WordPress and WooCommerce, with each setting off and on. No email leaves the site |
 | `support.browser.js` | Drives the Software Support page in the three browsers: the versions against the ones the server really has, the check of the plugins with sample plugins whose folders have the names of closed, abandoned, and unknown ones (it asks the real WordPress.org), the checks of Site Health and WooCommerce (with the number of tests on the Site Health screen), the links, what the plugin adds to Site Health, and that the page asks no other server |
 | `overview.browser.js` | Drives the Overview in the three browsers: that it opens first, which tools it names as not checked, that opening it stores nothing, that each link opens its tool, and what it says after the scans of the uploads folder, the users, and the post meta have run on their own pages |
 | `history.browser.js` | Drives the History page in the three browsers: that it is empty at first and that opening it stores nothing, the entries for settings, a deleted file, and a blocked account after they were changed on their own pages, for WP-CLI, and for the hourly check (through a real WP-Cron request), that nothing of what was deleted is kept, WordPress's own screens that export and erase personal data, and a history with many entries and long names |
@@ -86,14 +87,17 @@ node tests/e2e/settings.browser.js
 node tests/e2e/autoload.browser.js
 node tests/e2e/postmeta.browser.js chromium
 node tests/e2e/content.browser.js
+node tests/e2e/images.browser.js
 node tests/e2e/users.browser.js
 node tests/e2e/uploads.browser.js
 node tests/e2e/corefiles.browser.js
 node tests/e2e/exposed.browser.js
 node tests/e2e/access.browser.js
 node tests/e2e/privacy.browser.js
+node tests/e2e/emails.browser.js
 node tests/e2e/support.browser.js
 node tests/e2e/overview.browser.js
+node tests/e2e/history.browser.js
 node tests/e2e/transfer.browser.js
 node tests/e2e/usercolumns.browser.js
 node tests/e2e/coupons.browser.js

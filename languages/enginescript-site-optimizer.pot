@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-01T22:43:09+00:00\n"
+"POT-Creation-Date: 2027-01-02T00:14:28+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: enginescript-site-optimizer\n"
@@ -121,7 +121,7 @@ msgid "Created %s."
 msgstr ""
 
 #: includes/access-page.php:133
-#: includes/admin.php:1106
+#: includes/admin.php:1139
 msgid "Who Controls This Site"
 msgstr ""
 
@@ -228,550 +228,602 @@ msgid "Services"
 msgstr ""
 
 #: includes/admin.php:102
-msgid "Menu Shortcuts"
+msgid "Emails to the Administrator"
 msgstr ""
 
 #: includes/admin.php:106
-msgid "Usernames"
+msgid "Menu Shortcuts"
 msgstr ""
 
 #: includes/admin.php:110
+msgid "Usernames"
+msgstr ""
+
+#: includes/admin.php:114
 msgid "Access From Outside"
 msgstr ""
 
-#: includes/admin.php:156
+#: includes/admin.php:160
 msgid "Disable WordPress Emojis"
 msgstr ""
 
-#: includes/admin.php:157
+#: includes/admin.php:161
 msgid "Remove jQuery Migrate"
 msgstr ""
 
-#: includes/admin.php:158
+#: includes/admin.php:162
 msgid "Disable Classic Theme Styles"
 msgstr ""
 
-#: includes/admin.php:159
+#: includes/admin.php:163
 msgid "Remove Recent Comments Style"
 msgstr ""
 
-#: includes/admin.php:173
+#: includes/admin.php:177
 msgid "Remove WordPress Version"
 msgstr ""
 
-#: includes/admin.php:174
+#: includes/admin.php:178
 msgid "Remove RSD Link"
 msgstr ""
 
-#: includes/admin.php:175
+#: includes/admin.php:179
 msgid "Remove Shortlink"
 msgstr ""
 
-#: includes/admin.php:176
+#: includes/admin.php:180
 msgid "Remove REST API Link"
 msgstr ""
 
-#: includes/admin.php:177
+#: includes/admin.php:181
 msgid "Remove oEmbed Discovery Links"
 msgstr ""
 
-#: includes/admin.php:178
+#: includes/admin.php:182
 msgid "Remove Feed Links"
 msgstr ""
 
-#: includes/admin.php:192
+#: includes/admin.php:196
 msgid "Enable Preconnect"
 msgstr ""
 
-#: includes/admin.php:196
+#: includes/admin.php:200
 msgid "Preconnect Domains"
 msgstr ""
 
-#: includes/admin.php:197
+#: includes/admin.php:201
 msgid "Use preconnect for domains that host critical resources. Enter one HTTPS domain per line, with no port or port 443 only. Do not include file paths, query parameters, fragments, or credentials. Invalid lines are removed on save; an all-invalid list is cleared. Domain checks do not verify DNS destinations."
 msgstr ""
 
-#: includes/admin.php:199
+#: includes/admin.php:203
 msgid "Enable DNS Prefetch"
 msgstr ""
 
-#: includes/admin.php:203
+#: includes/admin.php:207
 msgid "DNS Prefetch Domains"
 msgstr ""
 
-#: includes/admin.php:204
+#: includes/admin.php:208
 msgid "DNS prefetch performs only a DNS lookup of the domain name; ports do not affect the hint. Enter one HTTPS domain per line without file paths, query parameters, fragments, or credentials. Invalid lines are removed on save; an all-invalid list is cleared. Domain checks do not verify DNS destinations."
 msgstr ""
 
-#: includes/admin.php:217
+#: includes/admin.php:221
 msgid "Limit Heartbeat"
 msgstr ""
 
-#: includes/admin.php:218
+#: includes/admin.php:222
 msgid "Disable Pattern Directory Patterns"
 msgstr ""
 
-#: includes/admin.php:219
+#: includes/admin.php:223
 msgid "Disable Jetpack Promotions"
 msgstr ""
 
-#: includes/admin.php:220
+#: includes/admin.php:224
 msgid "Show Registration Date"
 msgstr ""
 
-#: includes/admin.php:221
+#: includes/admin.php:225
 msgid "Show Number of Orders"
 msgstr ""
 
-#: includes/admin.php:222
+#: includes/admin.php:226
 msgid "Disable Post via Email"
 msgstr ""
 
-#: includes/admin.php:223
+#: includes/admin.php:227
 msgid "Disable WordPress AI Support"
 msgstr ""
 
-#: includes/admin.php:251
+#: includes/admin.php:228
+msgid "Disable New Account Emails"
+msgstr ""
+
+#: includes/admin.php:229
+msgid "Disable Password Change Emails"
+msgstr ""
+
+#: includes/admin.php:230
+msgid "Disable Successful Update Emails"
+msgstr ""
+
+#: includes/admin.php:258
 msgid "Hide Usernames"
 msgstr ""
 
-#: includes/admin.php:252
+#: includes/admin.php:259
 msgid "Disable Author Pages"
 msgstr ""
 
-#: includes/admin.php:253
+#: includes/admin.php:260
 msgid "Disable XML-RPC"
 msgstr ""
 
-#: includes/admin.php:254
+#: includes/admin.php:261
 msgid "Disable Application Passwords"
 msgstr ""
 
 #. translators: 1: Maximum bytes per domain list, 2: Maximum nonblank lines, 3: Maximum bytes per nonblank line.
-#: includes/admin.php:267
+#: includes/admin.php:274
 #, php-format
 msgid "Limits: %1$d bytes per list, %2$d nonblank lines, and %3$d bytes per nonblank line. Duplicate and invalid lines count toward the limit. Oversize submissions keep your previous list."
 msgstr ""
 
-#: includes/admin.php:325
+#: includes/admin.php:332
 msgid "Stops WordPress from adding its emoji detection script and emoji styles to every page, the admin area, and embedded posts, and from replacing emoji in feeds and emails with images from WordPress.org."
 msgstr ""
 
-#: includes/admin.php:326
+#: includes/admin.php:333
 msgid "Emoji still appear, drawn by the visitor's own device, which every current browser and operating system supports. On very old systems without emoji fonts, some emoji may show as empty boxes. Emoji in feeds and emails stay as characters instead of images."
 msgstr ""
 
-#: includes/admin.php:327
+#: includes/admin.php:334
 msgid "Removes a small inline script and its styles from every page, and the check that script runs in the browser: a small gain for visitors. No change on the server."
 msgstr ""
 
-#: includes/admin.php:330
+#: includes/admin.php:337
 msgid "Stops loading jQuery Migrate on the front end when a theme or plugin loads jQuery. jQuery Migrate restores functions that newer jQuery versions removed. The admin area is not changed."
 msgstr ""
 
-#: includes/admin.php:331
+#: includes/admin.php:338
 msgid "Front-end code written for old jQuery versions can stop working, which shows as broken sliders, menus, or forms and as errors in the browser console. Check the interactive parts of the site after turning this on. Pages that do not load jQuery are not affected."
 msgstr ""
 
-#: includes/admin.php:332
+#: includes/admin.php:339
 msgid "One script file fewer to download and run on every page that loads jQuery: a small gain for visitors. No change on the server."
 msgstr ""
 
-#: includes/admin.php:335
+#: includes/admin.php:342
 msgid "Removes the small classic-theme stylesheet that WordPress adds on the front end for themes without a theme.json file. It gives the Button and File blocks their default look. Block themes never load it, so on them this setting changes nothing. The editor is not changed."
 msgstr ""
 
-#: includes/admin.php:336
+#: includes/admin.php:343
 msgid "Buttons and File blocks in your content may lose their default spacing and colors if the theme does not style them itself. A stylesheet that another plugin loads on top of this one will not load either."
 msgstr ""
 
-#: includes/admin.php:337
+#: includes/admin.php:344
 msgid "Removes a few lines of CSS, usually printed inline in the page head, on classic themes: a very small gain for visitors. No change on the server."
 msgstr ""
 
-#: includes/admin.php:340
+#: includes/admin.php:347
 msgid "Limits the Heartbeat, a script that keeps a page in touch with the server through regular background requests. On the front end it stops the script from loading; WordPress loads it there only when a theme or plugin asks for it. On admin screens it sends a request every 120 seconds instead of every 60. The post editor, the site editor, and the Customizer keep the usual timing."
 msgstr ""
 
-#: includes/admin.php:341
+#: includes/admin.php:348
 msgid "Front-end features that rely on the Heartbeat, such as live chat, live notifications, or front-end editing in some plugins, stop updating, and their scripts may not load. In the admin area, dashboard widgets that refresh through the Heartbeat update half as often, and the notice that your login has expired can appear up to two minutes later. Post locking and autosave in the editors are not changed."
 msgstr ""
 
-#: includes/admin.php:342
+#: includes/admin.php:349
 msgid "Each Heartbeat request loads WordPress in full on the server and is never served from a page cache. Halving them on admin screens, and removing them from the front end, saves server work, which adds up when several people keep the admin area open. Visitors see no difference in page speed."
 msgstr ""
 
-#: includes/admin.php:345
+#: includes/admin.php:352
 msgid "Stops the block editor from loading patterns from the WordPress.org Pattern Directory: the general and featured patterns, and the directory patterns a theme asks for. Patterns that come with your theme, your plugins, or WordPress itself, and the patterns you create, stay available."
 msgstr ""
 
-#: includes/admin.php:346
+#: includes/admin.php:353
 msgid "The pattern inserter shows far fewer ready-made patterns, because most of the patterns it offers come from the directory. Patterns already used in your content are not changed."
 msgstr ""
 
-#: includes/admin.php:347
+#: includes/admin.php:354
 msgid "Saves the requests the server makes to WordPress.org when the editor loads patterns, and the stored copies of their results, which are refreshed about every hour. The editor's pattern list can open faster. No change on the front end."
 msgstr ""
 
-#: includes/admin.php:350
+#: includes/admin.php:357
 msgid "Removes the generator tag that names your WordPress version from the page head and from your RSS, Atom, and other feeds. Version numbers on script and stylesheet addresses, and export files, are left as they are."
 msgstr ""
 
-#: includes/admin.php:351
+#: includes/admin.php:358
 msgid "Hides the version from casual inspection and from scanners that read the tag. It is not real protection, because the version can be worked out in other ways; keeping WordPress up to date matters far more. Nothing on the site looks different."
 msgstr ""
 
-#: includes/admin.php:352
+#: includes/admin.php:359
 msgid "Removes one line from each page and feed. No measurable speed change."
 msgstr ""
 
-#: includes/admin.php:355
+#: includes/admin.php:362
 msgid "Removes the Really Simple Discovery (RSD) link from the page head. Old desktop blogging programs used it to find the site's XML-RPC address."
 msgstr ""
 
-#: includes/admin.php:356
+#: includes/admin.php:363
 msgid "A blogging program that relies on this link may need the XML-RPC address entered by hand. XML-RPC itself keeps working; only the link is removed. Most sites notice no difference."
 msgstr ""
 
-#: includes/admin.php:357
+#: includes/admin.php:364
 msgid "Removes one line from each page. No measurable speed change."
 msgstr ""
 
-#: includes/admin.php:360
+#: includes/admin.php:367
 msgid "Removes the shortlink, the short ?p=123 address of a post, from the page head and from the Link header that WordPress sends with each page."
 msgstr ""
 
-#: includes/admin.php:361
+#: includes/admin.php:368
 msgid "Shortlinks still work when someone uses them; they are only no longer advertised. A tool that reads the shortlink from the page uses the full address instead."
 msgstr ""
 
-#: includes/admin.php:362
-#: includes/admin.php:372
+#: includes/admin.php:369
+#: includes/admin.php:379
 msgid "Removes one line from each page and one response header. No measurable speed change."
 msgstr ""
 
-#: includes/admin.php:365
+#: includes/admin.php:372
 msgid "Stops WordPress from printing a small inline style for the classic Recent Comments widget. WordPress prints it only on classic themes that support widgets."
 msgstr ""
 
-#: includes/admin.php:366
+#: includes/admin.php:373
 msgid "The widget's links may look slightly different if your theme relied on that style. Block themes and the Latest Comments block are not affected."
 msgstr ""
 
-#: includes/admin.php:367
+#: includes/admin.php:374
 msgid "Removes a few bytes of CSS from pages that show the widget. No measurable speed change."
 msgstr ""
 
-#: includes/admin.php:370
+#: includes/admin.php:377
 msgid "Removes the link to the site's REST API address from the page head and from the Link header that WordPress sends with each page."
 msgstr ""
 
-#: includes/admin.php:371
+#: includes/admin.php:378
 msgid "The REST API keeps working: the block editor, mobile apps, and plugins that use it are not affected. Only the advertised address is removed, which a few tools and services use to find the API on their own."
 msgstr ""
 
-#: includes/admin.php:375
+#: includes/admin.php:382
 msgid "Removes the oEmbed discovery links from the page head of posts and pages. Other sites read them to show one of your posts as an embedded card when someone pastes its link."
 msgstr ""
 
-#: includes/admin.php:376
+#: includes/admin.php:383
 msgid "A link to one of your posts pasted into another WordPress site, or into some apps and services, shows as a plain link instead of a card. Embedding videos, posts, and other content from other sites in your own posts keeps working."
 msgstr ""
 
-#: includes/admin.php:377
+#: includes/admin.php:384
 msgid "Removes two lines from each post and page. No measurable speed change."
 msgstr ""
 
-#: includes/admin.php:380
+#: includes/admin.php:387
 msgid "Removes the links to the site's RSS feeds, for posts, comments, and categories, tags, or authors, from the page head."
 msgstr ""
 
-#: includes/admin.php:381
+#: includes/admin.php:388
 msgid "The feeds keep working at their usual addresses, but browsers and feed readers can no longer find them from a page, so someone who subscribes by entering the site's address may need the feed's address instead. Leave this off if people follow the site in a feed reader."
 msgstr ""
 
-#: includes/admin.php:382
+#: includes/admin.php:389
 msgid "Removes a few lines from each page. No measurable speed change."
 msgstr ""
 
-#: includes/admin.php:385
+#: includes/admin.php:392
 msgid "Tells WordPress that AI features are not supported on this site. WordPress then does not register its built-in AI provider connectors, and refuses AI provider connectors from plugins."
 msgstr ""
 
-#: includes/admin.php:386
+#: includes/admin.php:393
 msgid "AI features that rely on WordPress's AI support are unavailable, including those in plugins that check for it. Connectors that are not AI providers, such as Akismet, are not affected. Setting the WP_AI_SUPPORT constant to false in wp-config.php has the same effect."
 msgstr ""
 
-#: includes/admin.php:387
+#: includes/admin.php:394
 msgid "No measurable speed change. WordPress only skips registering its AI provider connectors on each request."
 msgstr ""
 
-#: includes/admin.php:390
+#: includes/admin.php:397
 msgid "Turns off Jetpack's promotional notices, its Just-in-Time upgrade messages, and its Blaze prompts to advertise your posts. It does nothing unless Jetpack is installed."
 msgstr ""
 
-#: includes/admin.php:391
+#: includes/admin.php:398
 msgid "Jetpack keeps working; you no longer see its upgrade and advertising prompts in the admin area. Visitors see no difference."
 msgstr ""
 
-#: includes/admin.php:392
+#: includes/admin.php:399
 msgid "Jetpack skips loading and showing these messages, which saves a little work and some requests in the admin area. No change on the front end."
 msgstr ""
 
-#: includes/admin.php:395
+#: includes/admin.php:402
 msgid "Turns off publishing by email: the mail server settings disappear from Settings > Writing and can no longer be saved, and the wp-mail.php address that collects the mail refuses requests."
 msgstr ""
 
-#: includes/admin.php:396
+#: includes/admin.php:403
 msgid "Nobody can publish posts by sending email to the configured mailbox. Existing posts are not affected. Leave this off if you post by email."
 msgstr ""
 
-#: includes/admin.php:397
+#: includes/admin.php:404
 msgid "No speed change. It closes a rarely used way into the site."
 msgstr ""
 
-#: includes/admin.php:400
+#: includes/admin.php:407
 msgid "Adds a preconnect hint to the page head for each domain in the Preconnect Domains list, so the browser opens a connection to those servers before it needs them. Front-end pages only; the admin area and the login page are skipped."
 msgstr ""
 
-#: includes/admin.php:401
+#: includes/admin.php:408
 msgid "Files from those domains, such as web fonts, can start downloading sooner. A listed domain that the page does not use wastes a connection."
 msgstr ""
 
-#: includes/admin.php:402
+#: includes/admin.php:409
 msgid "Can save one or more network round trips the first time each listed domain is used, which helps most on slow or distant connections. Each hint costs the browser a connection, so list only the few domains that serve files a page needs early. No measurable cost on the server."
 msgstr ""
 
-#: includes/admin.php:405
+#: includes/admin.php:412
 msgid "The domains that get a preconnect hint while Enable Preconnect is on."
 msgstr ""
 
-#: includes/admin.php:406
+#: includes/admin.php:413
 msgid "Only the domains entered here get hints. The suggestions below are examples and are never added on their own."
 msgstr ""
 
-#: includes/admin.php:407
+#: includes/admin.php:414
 msgid "Two or three domains are usually enough. More hints compete for the browser's connections and can slow down the files that matter most."
 msgstr ""
 
-#: includes/admin.php:410
+#: includes/admin.php:417
 msgid "Adds a DNS prefetch hint to the page head for each domain in the DNS Prefetch Domains list, so the browser looks up those domain names before it needs them. Front-end pages only; the admin area and the login page are skipped."
 msgstr ""
 
-#: includes/admin.php:411
+#: includes/admin.php:418
 msgid "Requests to those domains start slightly sooner. Unlike preconnect, no connection is opened, so it suits domains that are used later or only on some pages."
 msgstr ""
 
-#: includes/admin.php:412
+#: includes/admin.php:419
 msgid "Saves the name lookup, often a few tens of milliseconds, the first time each listed domain is used. It costs the browser very little, even for a domain that ends up unused. No measurable cost on the server."
 msgstr ""
 
-#: includes/admin.php:415
+#: includes/admin.php:422
 msgid "The domains that get a DNS prefetch hint while Enable DNS Prefetch is on."
 msgstr ""
 
-#: includes/admin.php:416
+#: includes/admin.php:423
 msgid "Only the domains entered here get hints. The suggestion below is an example and is never added on its own."
 msgstr ""
 
-#: includes/admin.php:417
+#: includes/admin.php:424
 msgid "Lookups are cheap, so a longer list does little harm, but each entry only helps if pages request files from that domain."
 msgstr ""
 
-#: includes/admin.php:431
+#: includes/admin.php:438
 msgid "Adds a Registered column to Users > All Users with the date on which each account was made. A click on the heading sorts the list by it, the newest accounts first."
 msgstr ""
 
-#: includes/admin.php:432
+#: includes/admin.php:439
 msgid "Everybody who can open the list of users sees the column, and can hide it there under Screen Options. Visitors see no difference."
 msgstr ""
 
-#: includes/admin.php:433
+#: includes/admin.php:440
 msgid "WordPress has read the date already, so showing it costs nothing. No change on the front end."
 msgstr ""
 
-#: includes/admin.php:436
+#: includes/admin.php:443
 msgid "Adds an Orders column to Users > All Users with the number of WooCommerce orders of each customer. The number links to these orders. A click on the heading sorts the list by it, the most orders first. It does nothing unless WooCommerce is active."
 msgstr ""
 
-#: includes/admin.php:437
+#: includes/admin.php:444
 msgid "Only people who can edit orders see the column, and can hide it there under Screen Options. It counts the orders that the Orders screen lists for a customer, whatever their status. Orders in the Trash, checkouts that were never finished, and orders placed without an account are not counted. Visitors see no difference."
 msgstr ""
 
-#: includes/admin.php:438
+#: includes/admin.php:445
 msgid "Each page of the list asks the database one more question. With WooCommerce's own order tables that is hardly noticeable. Where orders are still stored as posts, a shop with hundreds of thousands of orders can wait a moment longer for the list, and a second or more when it is sorted by orders. No change on the front end."
 msgstr ""
 
-#: includes/admin.php:452
-msgid "Closes the places where WordPress tells visitors the usernames of this site: the list of users in the REST API, addresses such as ?author=1, the sitemap of authors, the author of an embedded post, and the code around comments. The login and lost-password forms, WooCommerce's too, no longer say whether an account exists."
-msgstr ""
-
-#: includes/admin.php:453
-msgid "Programs that collect usernames find none in these places. A name can still be read where your theme links an author, and a registration form still has to say that a name is taken. A display name that is the same as the username stays visible; change it in the profile. Apps and other sites that read author names through the REST API no longer get them. Nothing changes for people who write posts. With plain permalinks, ?author=1 is the author page itself and stays open."
-msgstr ""
-
-#: includes/admin.php:454
 #: includes/admin.php:459
-msgid "No measurable speed change."
+msgid "Stops the email that WordPress sends to the administration email address each time somebody registers, or an account is added on the Users screen."
 msgstr ""
 
-#: includes/admin.php:457
-msgid "Turns off the pages and feeds that list the posts of one author. They answer \"not found\", also for you, and the sitemap leaves them out."
+#: includes/admin.php:460
+msgid "New users still get their own email. You no longer hear about new accounts; Users > All Users lists them. WooCommerce does not send this email when a customer registers, so nothing changes there. On a network, the emails about sign-ups have their own setting on the Network Settings screen."
 msgstr ""
 
-#: includes/admin.php:458
-msgid "Useful for a shop or a company site, where nobody needs these pages. On a blog, readers lose the page with all posts by an author, and an author's name that your theme links leads to a \"not found\" page."
-msgstr ""
-
-#: includes/admin.php:462
-msgid "Turns off XML-RPC, an old way for programs to log in, publish, and send pingbacks. Requests to xmlrpc.php are refused, and pages no longer name that address."
-msgstr ""
-
-#: includes/admin.php:463
-msgid "Closes an address that is often used to guess passwords and to send pingback spam. The Jetpack plugin, mobile apps, and some publishing programs can need XML-RPC and then stop working. Other sites can no longer send you pingbacks. The REST API is not affected."
+#: includes/admin.php:461
+msgid "Visitors see no difference. The site sends one fewer email for each new account."
 msgstr ""
 
 #: includes/admin.php:464
-msgid "Visitors see no difference. WordPress still starts for each refused request; only a rule in the web server saves that work too."
+msgid "Stops the email that the administration email address gets each time somebody sets a new password with the lost-password form. WooCommerce sends it for customers too, so a shop can get many."
 msgstr ""
 
-#: includes/admin.php:467
-msgid "Turns off application passwords, with which an app or another site can act as an account without its normal password. Nobody can create or use one. Stored ones are kept, and work again when you turn this setting off."
+#: includes/admin.php:465
+msgid "The lost-password form works as before, and sends the person the link. You lose one sign that somebody else may have taken over an account: a new password that its owner did not ask for."
 msgstr ""
 
-#: includes/admin.php:468
-msgid "Apps and services that connect with an application password stop working, for example the WordPress mobile app. The page Who Controls This Site shows which ones exist and when they were last used. WooCommerce's REST API keys are separate and keep working."
+#: includes/admin.php:466
+msgid "Visitors see no difference. The site sends one fewer email for each new password."
 msgstr ""
 
 #: includes/admin.php:469
-msgid "No speed change. It closes a way into the site."
+msgid "Stops the emails that say that an automatic update of WordPress, of plugins, or of themes went well."
 msgstr ""
 
-#: includes/admin.php:488
-#: includes/admin.php:891
-msgid "What it does:"
+#: includes/admin.php:470
+msgid "Automatic updates go on as before, and WordPress still sends its emails about updates that failed. When one of several plugins fails, that email also names the plugins that went well. On a network the main site sends these emails, so only the setting of that site counts."
 msgstr ""
 
-#: includes/admin.php:489
-#: includes/admin.php:892
-msgid "Effect on your site:"
+#: includes/admin.php:471
+msgid "No change for visitors. Automatic updates run in the background."
+msgstr ""
+
+#: includes/admin.php:485
+msgid "Closes the places where WordPress tells visitors the usernames of this site: the list of users in the REST API, addresses such as ?author=1, the sitemap of authors, the author of an embedded post, and the code around comments. The login and lost-password forms, WooCommerce's too, no longer say whether an account exists."
+msgstr ""
+
+#: includes/admin.php:486
+msgid "Programs that collect usernames find none in these places. A name can still be read where your theme links an author, and a registration form still has to say that a name is taken. A display name that is the same as the username stays visible; change it in the profile. Apps and other sites that read author names through the REST API no longer get them. Nothing changes for people who write posts. With plain permalinks, ?author=1 is the author page itself and stays open."
+msgstr ""
+
+#: includes/admin.php:487
+#: includes/admin.php:492
+msgid "No measurable speed change."
 msgstr ""
 
 #: includes/admin.php:490
-#: includes/admin.php:893
+msgid "Turns off the pages and feeds that list the posts of one author. They answer \"not found\", also for you, and the sitemap leaves them out."
+msgstr ""
+
+#: includes/admin.php:491
+msgid "Useful for a shop or a company site, where nobody needs these pages. On a blog, readers lose the page with all posts by an author, and an author's name that your theme links leads to a \"not found\" page."
+msgstr ""
+
+#: includes/admin.php:495
+msgid "Turns off XML-RPC, an old way for programs to log in, publish, and send pingbacks. Requests to xmlrpc.php are refused, and pages no longer name that address."
+msgstr ""
+
+#: includes/admin.php:496
+msgid "Closes an address that is often used to guess passwords and to send pingback spam. The Jetpack plugin, mobile apps, and some publishing programs can need XML-RPC and then stop working. Other sites can no longer send you pingbacks. The REST API is not affected."
+msgstr ""
+
+#: includes/admin.php:497
+msgid "Visitors see no difference. WordPress still starts for each refused request; only a rule in the web server saves that work too."
+msgstr ""
+
+#: includes/admin.php:500
+msgid "Turns off application passwords, with which an app or another site can act as an account without its normal password. Nobody can create or use one. Stored ones are kept, and work again when you turn this setting off."
+msgstr ""
+
+#: includes/admin.php:501
+msgid "Apps and services that connect with an application password stop working, for example the WordPress mobile app. The page Who Controls This Site shows which ones exist and when they were last used. WooCommerce's REST API keys are separate and keep working."
+msgstr ""
+
+#: includes/admin.php:502
+msgid "No speed change. It closes a way into the site."
+msgstr ""
+
+#: includes/admin.php:521
+#: includes/admin.php:924
+msgid "What it does:"
+msgstr ""
+
+#: includes/admin.php:522
+#: includes/admin.php:925
+msgid "Effect on your site:"
+msgstr ""
+
+#: includes/admin.php:523
+#: includes/admin.php:926
 msgid "Performance:"
 msgstr ""
 
-#: includes/admin.php:686
-#: includes/admin.php:1268
+#: includes/admin.php:719
+#: includes/admin.php:1301
 msgid "Site Optimizer Settings"
 msgstr ""
 
-#: includes/admin.php:687
+#: includes/admin.php:720
 #: includes/autoload.php:995
 msgid "Site Optimizer"
 msgstr ""
 
-#: includes/admin.php:896
+#: includes/admin.php:929
 msgid "What it does, its effect on your site, and its performance"
 msgstr ""
 
-#: includes/admin.php:967
+#: includes/admin.php:1000
 msgid "Show more details"
 msgstr ""
 
-#: includes/admin.php:994
-#: includes/admin.php:1158
+#: includes/admin.php:1027
+#: includes/admin.php:1191
 #: includes/overview.php:492
 msgid "Overview"
 msgstr ""
 
-#: includes/admin.php:1000
+#: includes/admin.php:1033
 #: includes/history-page.php:125
 msgid "History"
 msgstr ""
 
-#: includes/admin.php:1006
-#: includes/admin.php:1159
+#: includes/admin.php:1039
+#: includes/admin.php:1192
 msgid "Front End"
 msgstr ""
 
-#: includes/admin.php:1012
-#: includes/admin.php:1160
+#: includes/admin.php:1045
+#: includes/admin.php:1193
 msgid "Admin & Services"
 msgstr ""
 
-#: includes/admin.php:1018
+#: includes/admin.php:1051
 #: includes/autoload-page.php:670
 msgid "Autoloaded Options"
 msgstr ""
 
-#: includes/admin.php:1024
+#: includes/admin.php:1057
 #: includes/postmeta-page.php:560
 msgid "Post Meta"
 msgstr ""
 
-#: includes/admin.php:1030
+#: includes/admin.php:1063
 #: includes/content-page.php:171
 msgid "Shortcodes & Blocks"
 msgstr ""
 
-#: includes/admin.php:1036
+#: includes/admin.php:1069
 #: includes/images-page.php:162
 msgid "Large Images"
 msgstr ""
 
-#: includes/admin.php:1045
+#: includes/admin.php:1078
 #: includes/coupons-page.php:446
 msgid "Used Coupons"
 msgstr ""
 
-#: includes/admin.php:1055
-#: includes/admin.php:1164
+#: includes/admin.php:1088
+#: includes/admin.php:1197
 #: includes/users-page.php:449
 msgid "Users"
 msgstr ""
 
-#: includes/admin.php:1065
-#: includes/admin.php:1166
+#: includes/admin.php:1098
+#: includes/admin.php:1199
 #: includes/transfer-page.php:248
 msgid "Export & Import"
 msgstr ""
 
-#: includes/admin.php:1085
+#: includes/admin.php:1118
 #: includes/uploads-page.php:368
 msgid "Uploads Scan"
 msgstr ""
 
-#: includes/admin.php:1091
+#: includes/admin.php:1124
 #: includes/core-files-page.php:265
 msgid "WordPress Files"
 msgstr ""
 
-#: includes/admin.php:1097
+#: includes/admin.php:1130
 #: includes/exposed-files-page.php:255
 msgid "Exposed Files"
 msgstr ""
 
-#: includes/admin.php:1114
-#: includes/admin.php:1315
+#: includes/admin.php:1147
+#: includes/admin.php:1348
 msgid "Account Privacy"
 msgstr ""
 
-#: includes/admin.php:1122
+#: includes/admin.php:1155
 #: includes/support-page.php:147
 msgid "Software Support"
 msgstr ""
 
-#: includes/admin.php:1161
+#: includes/admin.php:1194
 msgid "Database"
 msgstr ""
 
-#: includes/admin.php:1162
+#: includes/admin.php:1195
 msgid "Media"
 msgstr ""
 
-#: includes/admin.php:1165
+#: includes/admin.php:1198
 #: includes/core-files-page.php:688
 #: includes/exposed-files-page.php:583
 #: includes/plugin-support-page.php:249
@@ -779,21 +831,21 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: includes/admin.php:1170
+#: includes/admin.php:1203
 msgid "Site Optimizer sections"
 msgstr ""
 
-#: includes/admin.php:1195
+#: includes/admin.php:1228
 msgid "Tools on this tab"
 msgstr ""
 
 #. translators: 1: Current page number, 2: Number of pages.
-#: includes/admin.php:1241
+#: includes/admin.php:1274
 #, php-format
 msgid "Page %1$s of %2$s."
 msgstr ""
 
-#: includes/admin.php:1244
+#: includes/admin.php:1277
 #: includes/autoload-page.php:1232
 #: includes/coupons-page.php:1158
 #: includes/postmeta-page.php:1175
@@ -801,7 +853,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: includes/admin.php:1248
+#: includes/admin.php:1281
 #: includes/autoload-page.php:1236
 #: includes/coupons-page.php:1162
 #: includes/postmeta-page.php:1179
@@ -809,59 +861,59 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: includes/admin.php:1261
+#: includes/admin.php:1294
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: includes/admin.php:1276
+#: includes/admin.php:1309
 msgid "This plugin is part of the EngineScript project."
 msgstr ""
 
-#: includes/admin.php:1278
+#: includes/admin.php:1311
 msgid "Visit the EngineScript GitHub page"
 msgstr ""
 
 #. translators: Hidden accessibility text.
-#: includes/admin.php:1282
+#: includes/admin.php:1315
 #: includes/exposed-files-page.php:519
 #: includes/plugin-support-page.php:173
 #: includes/uploads-page.php:776
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/admin.php:1297
+#: includes/admin.php:1330
 msgid "Choose what WordPress leaves out of the pages that visitors see, and list the domains for resource hints."
 msgstr ""
 
-#: includes/admin.php:1306
-msgid "Choose which background requests, prompts, and services of WordPress to limit or turn off, and which columns and links to add to the admin area."
+#: includes/admin.php:1339
+msgid "Choose which background requests, prompts, services, and emails of WordPress to limit or turn off, and which columns and links to add to the admin area."
 msgstr ""
 
-#: includes/admin.php:1316
+#: includes/admin.php:1349
 msgid "Choose what visitors can learn about the accounts of this site, and which ways to log in from outside stay open."
 msgstr ""
 
-#: includes/admin.php:1338
+#: includes/admin.php:1371
 msgid "Save Changes"
 msgstr ""
 
-#: includes/admin.php:1396
+#: includes/admin.php:1429
 msgid "This saved list exceeds a size limit. It remains displayed here but adds no resource hints until you shorten and save it."
 msgstr ""
 
-#: includes/admin.php:1398
+#: includes/admin.php:1431
 msgid "Some saved preconnect entries use unsupported ports. They remain displayed here but are skipped in page hints. Saving removes invalid entries; if none are valid, the list is cleared."
 msgstr ""
 
-#: includes/admin.php:1404
+#: includes/admin.php:1437
 msgid "Format:"
 msgstr ""
 
-#: includes/admin.php:1406
+#: includes/admin.php:1439
 msgid "Optional suggestions: copy only the domains your site uses into the field above, one per line. This list starts empty; suggestions are not enabled automatically. Enable the setting and save your list to add hints."
 msgstr ""
 
-#: includes/admin.php:1425
+#: includes/admin.php:1458
 msgid "Settings"
 msgstr ""
 
@@ -1402,19 +1454,19 @@ msgstr ""
 msgid "%s (inactive plugin)"
 msgstr ""
 
-#: includes/bootstrap.php:127
+#: includes/bootstrap.php:128
 msgid "Support of the server software"
 msgstr ""
 
-#: includes/bootstrap.php:134
+#: includes/bootstrap.php:135
 msgid "WordPress files"
 msgstr ""
 
-#: includes/bootstrap.php:141
+#: includes/bootstrap.php:142
 msgid "Exposed files"
 msgstr ""
 
-#: includes/bootstrap.php:149
+#: includes/bootstrap.php:150
 msgid "Closed and abandoned plugins"
 msgstr ""
 
@@ -3187,56 +3239,56 @@ msgstr ""
 msgid "Add %s to the menu"
 msgstr ""
 
-#: includes/options.php:205
+#: includes/options.php:211
 msgid "The submitted settings have an invalid format. Your previous settings were retained."
 msgstr ""
 
-#: includes/options.php:227
+#: includes/options.php:233
 msgid "Enter domains as text. Your previous list was retained."
 msgstr ""
 
-#: includes/options.php:275
+#: includes/options.php:281
 msgid "Your previous list was retained."
 msgstr ""
 
 #. translators: 1: Line number in the submitted domain list, 2: Validation reason, a complete sentence without submitted text.
-#: includes/options.php:312
+#: includes/options.php:318
 #, php-format
 msgid "Line %1$d: %2$s"
 msgstr ""
 
 #. translators: %d: Maximum raw bytes allowed in one domain list.
-#: includes/options.php:340
+#: includes/options.php:346
 #, php-format
 msgid "Each domain list is limited to %d bytes."
 msgstr ""
 
-#: includes/options.php:348
+#: includes/options.php:354
 msgid "The domain list could not be read."
 msgstr ""
 
 #. translators: %d: Maximum raw bytes allowed in a nonblank domain line.
-#: includes/options.php:363
+#: includes/options.php:369
 #, php-format
 msgid "Each nonblank domain line is limited to %d bytes."
 msgstr ""
 
 #. translators: %d: Maximum nonblank lines allowed before removing duplicates or invalid domains.
-#: includes/options.php:373
+#: includes/options.php:379
 #, php-format
 msgid "Each domain list is limited to %d nonblank lines, including duplicates and invalid entries."
 msgstr ""
 
-#: includes/options.php:395
+#: includes/options.php:401
 msgid "Preconnect supports HTTPS port 443 only."
 msgstr ""
 
-#: includes/options.php:415
+#: includes/options.php:421
 msgid "Further rejected lines are not listed."
 msgstr ""
 
 #. translators: 1: Total number of rejected lines, 2: At most three reasons with their line numbers, each a complete sentence.
-#: includes/options.php:421
+#: includes/options.php:427
 #, php-format
 msgid "%1$d line was rejected. %2$s"
 msgid_plural "%1$d lines were rejected. %2$s"
@@ -3244,55 +3296,55 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: Safe validation reasons and line numbers, without submitted domains.
-#: includes/options.php:432
+#: includes/options.php:438
 #, php-format
 msgid "The preconnect list could not be fully accepted: %s"
 msgstr ""
 
 #. translators: %s: Safe validation reasons and line numbers, without submitted domains.
-#: includes/options.php:444
+#: includes/options.php:450
 #, php-format
 msgid "The DNS prefetch list could not be fully accepted: %s"
 msgstr ""
 
-#: includes/options.php:521
+#: includes/options.php:527
 msgid "Encoded characters, backslashes, markup, and control characters are not allowed."
 msgstr ""
 
-#: includes/options.php:528
+#: includes/options.php:534
 msgid "Empty domain."
 msgstr ""
 
-#: includes/options.php:534
-#: includes/options.php:553
+#: includes/options.php:540
+#: includes/options.php:559
 msgid "Invalid domain entry."
 msgstr ""
 
-#: includes/options.php:624
+#: includes/options.php:630
 msgid "HTTPS is required."
 msgstr ""
 
-#: includes/options.php:628
+#: includes/options.php:634
 msgid "No domain name found."
 msgstr ""
 
-#: includes/options.php:632
+#: includes/options.php:638
 msgid "File paths are not allowed; use domains only."
 msgstr ""
 
-#: includes/options.php:637
+#: includes/options.php:643
 msgid "Query parameters, fragments, and credentials are not allowed."
 msgstr ""
 
-#: includes/options.php:642
+#: includes/options.php:648
 msgid "Invalid port."
 msgstr ""
 
-#: includes/options.php:661
+#: includes/options.php:667
 msgid "IP addresses and private, local, or reserved domain names are not allowed."
 msgstr ""
 
-#: includes/options.php:666
+#: includes/options.php:672
 msgid "Invalid domain name."
 msgstr ""
 

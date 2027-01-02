@@ -105,6 +105,13 @@ final class PluginWiringTest extends EsOptimizerTestCase {
 			array( 'update_option_es_optimizer_users_allowed', 'es_optimizer_history_note_mail_domains', 10, 2 ),
 			// WordPress can update itself from cron.
 			array( '_core_updated_successfully', 'es_optimizer_forget_core_scan', 10, 0 ),
+			// Emails are sent from every kind of request.
+			array( 'wp_send_new_user_notification_to_admin', 'es_optimizer_emails_filter_new_user', PHP_INT_MAX, 1 ),
+			array( 'init', 'es_optimizer_emails_stop_password_change', 10, 1 ),
+			array( 'woocommerce_disable_password_change_notification', 'es_optimizer_emails_filter_shop_password_change', PHP_INT_MAX, 1 ),
+			array( 'auto_core_update_send_email', 'es_optimizer_emails_filter_core_update', PHP_INT_MAX, 2 ),
+			array( 'auto_plugin_update_send_email', 'es_optimizer_emails_filter_updates', PHP_INT_MAX, 2 ),
+			array( 'auto_theme_update_send_email', 'es_optimizer_emails_filter_updates', PHP_INT_MAX, 2 ),
 		);
 
 		$registered = array();

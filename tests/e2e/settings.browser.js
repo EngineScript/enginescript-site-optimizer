@@ -122,7 +122,7 @@ async function tabs( { e, page } ) {
 	const headings = {
 		Overview: 'Overview',
 		'Front End': 'Scripts and Styles|Page Head|Resource Hints',
-		'Admin & Services': 'Admin Area|Users List|Services|Menu Shortcuts',
+		'Admin & Services': 'Admin Area|Users List|Services|Emails to the Administrator|Menu Shortcuts',
 		Database: 'Autoloaded Options',
 		Media: 'Large Images',
 		WooCommerce: 'Used Coupons',

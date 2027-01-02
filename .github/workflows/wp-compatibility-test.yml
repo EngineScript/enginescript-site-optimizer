@@ -1430,6 +1430,7 @@ jobs:
           node tests/e2e/exposed.browser.js "$BROWSER" || status=$?
           node tests/e2e/access.browser.js "$BROWSER" || status=$?
           node tests/e2e/privacy.browser.js "$BROWSER" || status=$?
+          node tests/e2e/emails.browser.js "$BROWSER" || status=$?
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
           node tests/e2e/overview.browser.js "$BROWSER" || status=$?
           node tests/e2e/history.browser.js "$BROWSER" || status=$?
@@ -1450,6 +1451,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/exposed-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/access-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/privacy-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/emails-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/overview-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/history-browser-results.txt"
@@ -2115,8 +2117,8 @@ jobs:
                   $this->assertSame(get_plugin_data(ES_SITE_OPTIMIZER_FILE, false, false)['Version'], ES_SITE_OPTIMIZER_VERSION);
                   $this->assertSame(10, has_filter('wp_resource_hints', 'es_optimizer_add_preconnect_resource_hints'));
                   $this->assertSame(10, has_filter('tiny_mce_plugins', 'es_optimizer_disable_emojis_tinymce'));
-                  $this->assertCount(35, es_optimizer_get_settings_fields());
-                  $this->assertCount(33, es_optimizer_get_boolean_option_keys());
+                  $this->assertCount(38, es_optimizer_get_settings_fields());
+                  $this->assertCount(36, es_optimizer_get_boolean_option_keys());
               }
 
               /**
@@ -4425,6 +4427,77 @@ jobs:
                   $this->expectException(WPDieException::class);
                   $this->expectExceptionMessage('XML-RPC is turned off on this site.');
                   apply_filters('wp_xmlrpc_server_class', 'wp_xmlrpc_server');
+              }
+
+              /**
+               * Each setting stops one kind of email to the administrator. The ones to users, and about updates that failed, are still sent.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_emails_to_the_administrator(): void {
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+                  update_option('admin_email', 'boss@example.org');
+                  update_site_option('admin_email', 'boss@example.org');
+                  $sent = new ArrayObject();
+                  add_filter('pre_wp_mail', static function ($ignored, array $mail) use ($sent): bool {
+                      $sent[] = $mail['to'];
+                      return true;
+                  }, 10, 2);
+
+                  $update = static fn ($result, string $version): object => (object) array(
+                      'item'   => (object) array('plugin' => 'es-t/a.php', 'theme' => 'es-t', 'current_version' => '1.0', 'new_version' => $version, 'current' => $version, 'version' => $version, 'response' => 'autoupdate'),
+                      'name'   => 'Sample',
+                      'result' => $result,
+                  );
+                  $after  = static fn (string $method, $results) => (new ReflectionMethod(WP_Automatic_Updater::class, $method))->invoke(new WP_Automatic_Updater(), $results);
+                  $round  = 0;
+                  $emails = static function () use ($sent, $update, $after, &$round): array {
+                      ++$round;
+                      es_optimizer_emails_stop_password_change();
+                      $good  = $update(true, '2.' . $round);
+                      $bad   = $update(new WP_Error('download_failed', 'No.'), '3.' . $round);
+                      $tasks = array(
+                          'new user'       => static fn () => register_new_user('es-t-new-' . $round, 'new@example.org' . str_repeat('x', $round)),
+                          'new password'   => static fn () => reset_password(get_user_by('login', 'es-t-new-' . $round), wp_generate_password()),
+                          'good plugins'   => static fn () => $after('after_plugin_theme_update', array('plugin' => array($good, $good))),
+                          'good both'      => static fn () => $after('after_plugin_theme_update', array('plugin' => array($good), 'theme' => array($good))),
+                          'one bad plugin' => static fn () => $after('after_plugin_theme_update', array('plugin' => array($good, $bad))),
+                          'bad theme'      => static fn () => $after('after_plugin_theme_update', array('plugin' => array($good), 'theme' => array($bad))),
+                          'good core'      => static fn () => $after('after_core_update', $update('99.' . $round, '99.' . $round)),
+                          'bad core'       => static fn () => $after('after_core_update', $update(new WP_Error('disk_full', 'No.'), '99.' . $round)),
+                      );
+
+                      return array_map(static function (callable $task) use ($sent): array {
+                          $sent->exchangeArray(array());
+                          $task();
+                          return $sent->getArrayCopy();
+                      }, $tasks);
+                  };
+
+                  $boss = array('boss@example.org');
+                  $all  = array(
+                      'new user'       => array('boss@example.org', 'new@example.orgx'),
+                      'new password'   => $boss,
+                      'good plugins'   => $boss,
+                      'good both'      => $boss,
+                      'one bad plugin' => $boss,
+                      'bad theme'      => $boss,
+                      'good core'      => $boss,
+                      'bad core'       => $boss,
+                  );
+                  update_option('es_optimizer_options', array('disable_new_user_emails' => 0));
+                  $this->assertSame($all, $emails(), 'WordPress sends each of these emails by itself.');
+
+                  update_option('es_optimizer_options', array('disable_new_user_emails' => 1));
+                  $this->assertSame(array_merge($all, array('new user' => array('new@example.orgxx'))), $emails());
+
+                  update_option('es_optimizer_options', array('disable_update_emails' => 1));
+                  $this->assertSame(array_merge($all, array('new user' => array('boss@example.org', 'new@example.orgxxx'), 'good plugins' => array(), 'good both' => array(), 'good core' => array())), $emails());
+
+                  update_option('es_optimizer_options', array('disable_reset_emails' => 1));
+                  $this->assertSame(array_merge($all, array('new user' => array('boss@example.org', 'new@example.orgxxxx'), 'new password' => array())), $emails());
               }
 
               /**

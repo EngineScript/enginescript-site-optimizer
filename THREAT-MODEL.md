@@ -201,6 +201,11 @@ process (assumed: trusted code).
   has no entry for it. Known, and not in this entry: a request that the server ends
   in the middle of its work, an entry that the database refuses, and P5 and P6, who
   can change the stored history. Where: S23. (assumed)
+- W43 The administrator does not hear that an automatic update has failed, or a user
+  gets no email about their own account, because an email to the administrator was
+  switched off. Known, and not in this entry: with the emails about new accounts or
+  new passwords off, one sign of an account in other hands is gone; the help text
+  says so. Where: S24. (assumed)
 
 ## Not wanted
 
@@ -833,6 +838,24 @@ process (assumed: trusted code).
     `es_optimizer_history_export_person`, `es_optimizer_history_erase_person`.
 - sinks: HTML of the tab, the option with the entries, WordPress's export file of
   personal data
+
+### S24 Emails to the administrator
+
+- paths: `includes/admin-emails.php`
+- reached by: P1 and P2, who register or set a new password; WordPress's own
+  automatic updates
+- input: what WordPress and WooCommerce pass to their filters: whether to send the
+  email, the kind of email, and the result of each update; the saved options decide
+  what each hook does
+- invariants:
+  - I92 An email about updates is stopped only when every update in it has the
+    result `true`, and for WordPress itself only when its kind is `success`.
+    Anything else, also a result of an unknown kind, leaves it as it was. Enforced:
+    `es_optimizer_emails_filter_updates`, `es_optimizer_emails_filter_core_update`.
+  - I93 The hooks change only whether an email to the administrator is sent. They
+    never switch one on that other code has stopped, and never touch an email to a
+    user. Enforced: `es_optimizer_emails_init`.
+- sinks: none of its own; WordPress and WooCommerce send the emails
 
 ## Global invariants
 
