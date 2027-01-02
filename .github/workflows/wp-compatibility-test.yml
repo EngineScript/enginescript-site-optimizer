@@ -1431,6 +1431,7 @@ jobs:
           node tests/e2e/access.browser.js "$BROWSER" || status=$?
           node tests/e2e/privacy.browser.js "$BROWSER" || status=$?
           node tests/e2e/emails.browser.js "$BROWSER" || status=$?
+          node tests/e2e/comments.browser.js "$BROWSER" || status=$?
           node tests/e2e/support.browser.js "$BROWSER" || status=$?
           node tests/e2e/overview.browser.js "$BROWSER" || status=$?
           node tests/e2e/history.browser.js "$BROWSER" || status=$?
@@ -1452,6 +1453,7 @@ jobs:
           grep -q '^PASS ' "$E2E_OUT/access-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/privacy-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/emails-browser-results.txt"
+          grep -q '^PASS ' "$E2E_OUT/comments-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/support-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/overview-browser-results.txt"
           grep -q '^PASS ' "$E2E_OUT/history-browser-results.txt"
@@ -2117,8 +2119,8 @@ jobs:
                   $this->assertSame(get_plugin_data(ES_SITE_OPTIMIZER_FILE, false, false)['Version'], ES_SITE_OPTIMIZER_VERSION);
                   $this->assertSame(10, has_filter('wp_resource_hints', 'es_optimizer_add_preconnect_resource_hints'));
                   $this->assertSame(10, has_filter('tiny_mce_plugins', 'es_optimizer_disable_emojis_tinymce'));
-                  $this->assertCount(38, es_optimizer_get_settings_fields());
-                  $this->assertCount(36, es_optimizer_get_boolean_option_keys());
+                  $this->assertCount(39, es_optimizer_get_settings_fields());
+                  $this->assertCount(37, es_optimizer_get_boolean_option_keys());
               }
 
               /**
@@ -4498,6 +4500,152 @@ jobs:
 
                   update_option('es_optimizer_options', array('disable_reset_emails' => 1));
                   $this->assertSame(array_merge($all, array('new user' => array('boss@example.org', 'new@example.orgxxxx'), 'new password' => array())), $emails());
+              }
+
+              /**
+               * Turned-off comments close posts and hide what is there, leave reviews and notes alone, and are back unchanged.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_turned_off_comments(): void {
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  require_once ABSPATH . 'wp-admin/includes/dashboard.php';
+                  add_theme_support('automatic-feed-links');
+                  add_filter('wp_die_xml_handler', array($this, 'get_wp_die_handler'));
+                  add_filter('comment_flood_filter', '__return_false', PHP_INT_MAX);
+                  remove_all_filters('check_comment_flood');
+                  register_post_type('product', array('public' => true, 'show_in_rest' => true, 'supports' => array('title', 'comments')));
+                  $author = (int) self::factory()->user->create(array('role' => 'editor'));
+                  $reader = (int) self::factory()->user->create(array('role' => 'subscriber'));
+                  $ids    = $old = array();
+                  foreach (array('post', 'page', 'product') as $type) {
+                      $ids[$type] = (int) self::factory()->post->create(array('post_type' => $type, 'post_author' => $author, 'post_title' => 'Es ' . $type, 'comment_status' => 'open', 'ping_status' => 'open'));
+                      $old[$type] = (int) self::factory()->comment->create(array('comment_post_ID' => $ids[$type], 'comment_content' => 'Old words on a ' . $type, 'comment_approved' => 1));
+                  }
+                  wp_update_comment_count_now($ids['post']);
+
+                  $code = static fn ($answer): string => is_wp_error($answer) ? (string) $answer->get_error_code() : 'taken';
+                  $rest = static function (string $method, string $route, array $data = array()): array {
+                      $request = new WP_REST_Request($method, '/wp/v2/comments' . $route);
+                      foreach ($data as $name => $value) {
+                          $request->set_param($name, $value);
+                      }
+                      $response = rest_do_request($request);
+                      $answer   = $response->get_data();
+                      return array($response->get_status(), $answer['code'] ?? (is_array($answer) && array_is_list($answer) ? count($answer) : 'one'));
+                  };
+                  $feed = function (string $address): string {
+                      $this->go_to($address);
+                      try {
+                          es_optimizer_comments_refuse_feed();
+                          return is_comment_feed() ? 'comments' : 'posts';
+                      } catch (WPDieException $stop) {
+                          return $stop->getMessage();
+                      }
+                  };
+                  $round = 0;
+                  $look  = function () use ($ids, $old, $author, $reader, $code, $rest, $feed, &$round): array {
+                      ++$round;
+                      $seen = array();
+                      wp_set_current_user($reader);
+                      foreach ($ids as $type => $post_id) {
+                          $seen[$type] = array(
+                              'open'   => array(comments_open($post_id), pings_open($post_id)),
+                              'number' => (int) get_comments_number($post_id) > 0,
+                              'form'   => $code(wp_handle_comment_submission(array('comment_post_ID' => $post_id, 'comment' => 'New words ' . $round))),
+                              'rest'   => $rest('POST', '', array('post' => $post_id, 'content' => 'More words ' . $round))[0],
+                              'list'   => $rest('GET', '', array('post' => $post_id))[1] > 0,
+                              'one'    => $rest('GET', '/' . $old[$type]),
+                              // The address to which WordPress leads the one that it prints for a product.
+                              'feed'   => $feed('product' === $type ? home_url('/?feed=rss2&product=' . get_post($post_id)->post_name) : get_post_comments_feed_link($post_id)),
+                              'link'   => str_contains(get_echo('feed_links_extra'), esc_url(get_post_comments_feed_link($post_id))),
+                          );
+                      }
+                      $seen['all']       = array($rest('GET', '')[1] > 0, $feed(get_feed_link('comments_rss2')), $feed(get_feed_link()));
+                      $seen['head']      = str_contains(get_echo('feed_links'), esc_url(get_feed_link('comments_rss2')));
+                      $seen['block']     = str_contains(do_blocks('<!-- wp:latest-comments /-->'), 'Es post');
+                      $seen['group']     = str_contains(do_blocks('<!-- wp:group --><div class="wp-block-group"><!-- wp:heading --><h2>Recent Comments</h2><!-- /wp:heading --><!-- wp:latest-comments /--></div><!-- /wp:group -->'), 'Recent Comments');
+                      $seen['widget']    = str_contains(get_echo('the_widget', array('WP_Widget_Recent_Comments')), 'Es post');
+                      wp_set_current_user($author);
+                      $seen['by editor'] = array($rest('GET', '/' . $old['post'])[0], $rest('POST', '', array('post' => $ids['post'], 'type' => 'note', 'content' => 'A note ' . $round))[0], $rest('GET', '', array('post' => $ids['post'], 'type' => 'note', 'status' => 'all', 'context' => 'edit'))[1]);
+
+                      // Only the dashboard adds these two filters, so they go again after it.
+                      es_optimizer_comments_init_dashboard();
+                      $seen['dashboard'] = array(str_contains(get_echo('wp_dashboard_site_activity'), 'latest-comments'), str_contains(get_echo('wp_dashboard_right_now'), 'comment-count'));
+                      remove_filter('comments_pre_query', 'es_optimizer_comments_filter_dashboard_list', PHP_INT_MAX);
+                      remove_filter('wp_count_comments', 'es_optimizer_comments_filter_dashboard_numbers', PHP_INT_MAX);
+                      $seen['stored']    = array(get_post($ids['post'])->comment_status, get_post($ids['post'])->ping_status, get_default_comment_status('post'));
+                      return $seen;
+                  };
+
+                  $type = static fn (array $change = array()): array => array_merge(array('open' => array(true, true), 'number' => true, 'form' => 'taken', 'rest' => 201, 'list' => true, 'one' => array(200, 'one'), 'feed' => 'comments', 'link' => true), $change);
+                  $all  = array(
+                      'post'      => $type(),
+                      'page'      => $type(),
+                      'product'   => $type(),
+                      'all'       => array(true, 'comments', 'posts'),
+                      'head'      => true,
+                      'block'     => true,
+                      'group'     => true,
+                      'widget'    => true,
+                      'by editor' => array(200, 201, 1),
+                      'dashboard' => array(true, true),
+                      'stored'    => array('open', 'open', 'open'),
+                  );
+                  update_option('es_optimizer_options', array('disable_comments' => 0));
+                  $this->assertSame($all, $look(), 'WordPress shows and takes comments by itself.');
+
+                  update_option('es_optimizer_options', array('disable_comments' => 1));
+                  $none = 'Comments are turned off on this site.';
+                  $off  = $type(array('open' => array(false, false), 'number' => false, 'form' => 'comment_closed', 'rest' => 403, 'list' => false, 'one' => array(404, 'rest_comment_invalid_id'), 'feed' => $none, 'link' => false));
+                  $this->assertSame(array_merge($all, array('post' => $off, 'page' => $off, 'all' => array(false, $none, 'posts'), 'head' => false, 'block' => false, 'group' => false, 'widget' => false, 'by editor' => array(200, 201, 2), 'dashboard' => array(false, false))), $look());
+
+                  update_option('es_optimizer_options', array('disable_comments' => 0));
+                  $this->assertSame(array_merge($all, array('by editor' => array(200, 201, 3))), $look(), 'Everything is back.');
+              }
+
+              /**
+               * The places in the admin area that lead to comments are gone, except the ones of products.
+               *
+               * @since 2.8.0
+               * @return void
+               */
+              public function test_turned_off_comments_in_the_admin_area(): void {
+                  global $menu, $wp_meta_boxes;
+
+                  require_once ABSPATH . 'wp-admin/includes/admin.php';
+                  require_once ABSPATH . 'wp-admin/includes/meta-boxes.php';
+                  require_once ABSPATH . WPINC . '/class-wp-admin-bar.php';
+                  register_post_type('product', array('public' => true, 'supports' => array('title', 'comments')));
+                  wp_set_current_user((int) self::factory()->user->create(array('role' => 'administrator')));
+                  es_optimizer_comments_init_admin();
+
+                  $look = function () use (&$menu, &$wp_meta_boxes): array {
+                      $menu    = array(array('Comments', 'edit_posts', 'edit-comments.php'), array('Posts', 'edit_posts', 'edit.php'));
+                      $toolbar = new WP_Admin_Bar();
+                      $toolbar->add_node(array('id' => 'comments', 'title' => '3'));
+                      do_action_ref_array('admin_bar_menu', array(&$toolbar));
+                      es_optimizer_comments_remove_menu();
+                      $seen = array('menu' => array_column($menu, 2), 'toolbar' => null !== $toolbar->get_node('comments'));
+                      foreach (array('post', 'page', 'product') as $type) {
+                          $wp_meta_boxes = array();
+                          set_current_screen($type);
+                          $post          = self::factory()->post->create_and_get(array('post_type' => $type, 'post_status' => 'publish', 'comment_status' => 'open'));
+                          register_and_do_post_meta_boxes($post);
+                          $boxes        = $wp_meta_boxes[$type]['normal']['core'] ?? array();
+                          $seen[$type] = array(!empty($boxes['commentsdiv']), !empty($boxes['commentstatusdiv']), isset(_get_list_table('WP_Posts_List_Table', array('screen' => 'edit-' . $type))->get_columns()['comments']));
+                      }
+                      return $seen;
+                  };
+
+                  $shown = array('menu' => array('edit-comments.php', 'edit.php'), 'toolbar' => true, 'post' => array(true, true, true), 'page' => array(true, true, true), 'product' => array(true, true, true));
+                  update_option('es_optimizer_options', array('disable_comments' => 0));
+                  $this->assertSame($shown, $look());
+
+                  update_option('es_optimizer_options', array('disable_comments' => 1));
+                  $gone = array(false, true, false);
+                  $this->assertSame(array_merge($shown, array('menu' => array('edit.php'), 'toolbar' => false, 'post' => $gone, 'page' => $gone)), $look(), 'The Discussion box stays.');
               }
 
               /**
