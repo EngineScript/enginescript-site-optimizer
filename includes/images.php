@@ -139,7 +139,7 @@ function es_optimizer_images_scan( bool $go_on, float $seconds = ES_SITE_OPTIMIZ
 	}
 
 	do {
-		$rows = es_optimizer_images_list_next( $scan['after'] );
+		$rows = es_optimizer_images_list_next( $scan['after'], array_keys( ES_SITE_OPTIMIZER_IMAGES_FORMATS ) );
 
 		es_optimizer_images_note_all( $scan, $rows ?? [], $folder, $start + $seconds );
 
@@ -201,24 +201,25 @@ function es_optimizer_images_get_scan(): ?array {
 }
 
 /**
- * List the next images of the Media Library, without those in the trash.
+ * List the next images of the Media Library, or its next entries of every kind, without those in the trash.
  *
  * @since 2.8.0
- * @param int $after List the images after this ID.
- * @return array<int, array{file: string, mime: string, meta: array<array-key, mixed>}>|null File below the uploads folder, MIME type, and what WordPress has stored about the image, by ID, or null when the database cannot be read.
+ * @param int                $after List the entries after this ID.
+ * @param array<int, string> $types MIME types to list; none for every kind of file.
+ * @return array<int, array{file: string, mime: string, meta: array<array-key, mixed>}>|null File below the uploads folder, MIME type, and what WordPress has stored about the entry, by ID, or null when the database cannot be read.
  */
-function es_optimizer_images_list_next( int $after ): ?array {
+function es_optimizer_images_list_next( int $after, array $types ): ?array {
 	$database = es_optimizer_autoload_db();
 
 	if ( null === $database ) {
 		return null;
 	}
 
-	$types = array_keys( ES_SITE_OPTIMIZER_IMAGES_FORMATS );
+	$only = [] === $types ? '' : ' AND post_mime_type IN (' . implode( ', ', array_fill( 0, count( $types ), '%s' ) ) . ')';
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- WordPress would keep every entry of a large library in memory; the added part holds placeholders only.
 	$rows = $database->get_results(
 		(string) $database->prepare(
-			'SELECT ID, post_mime_type FROM %i WHERE ID > %d AND post_type = %s AND post_status <> %s AND post_mime_type IN (' . implode( ', ', array_fill( 0, count( $types ), '%s' ) ) . ') ORDER BY ID LIMIT %d',
+			'SELECT ID, post_mime_type FROM %i WHERE ID > %d AND post_type = %s AND post_status <> %s' . $only . ' ORDER BY ID LIMIT %d',
 			[ $database->posts, $after, 'attachment', 'trash', ...$types, ES_SITE_OPTIMIZER_IMAGES_BATCH ]
 		),
 		'ARRAY_A'

@@ -1297,10 +1297,10 @@ if ( ! function_exists( 'wp_cache_supports' ) ) {
 	 * Whether the object cache supports a feature.
 	 *
 	 * @param string $feature Feature name.
-	 * @return bool True for flush_runtime.
+	 * @return bool True for flush_runtime, unless a test sets 'cache_keeps_all'.
 	 */
 	function wp_cache_supports( string $feature ): bool {
-		return 'flush_runtime' === $feature;
+		return 'flush_runtime' === $feature && ! isset( $GLOBALS['es_optimizer_test']['cache_keeps_all'] );
 	}
 }
 

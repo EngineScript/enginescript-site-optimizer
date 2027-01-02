@@ -421,6 +421,24 @@ function es_optimizer_overview_find_images(): array {
 }
 
 /**
+ * Get what the check for missing files found.
+ *
+ * @since 2.8.0
+ * @return array<int, array{state: string, text: string, time: int}> Findings.
+ */
+function es_optimizer_overview_find_missing(): array {
+	$scan = es_optimizer_missing_get_scan();
+
+	return [
+		match ( true ) {
+			null === $scan => es_optimizer_overview_finding( 'unchecked', __( 'The Media Library has not been checked for missing files yet.', 'enginescript-site-optimizer' ) ),
+			! $scan['is_done'] => es_optimizer_overview_finding( 'unchecked', __( 'The check for missing files is not finished.', 'enginescript-site-optimizer' ), $scan['time'] ),
+			default => es_optimizer_overview_finding( $scan['files'] + $scan['sizes'] > 0 ? 'recommended' : 'good', es_optimizer_missing_describe_counts( $scan ), $scan['time'] ),
+		},
+	];
+}
+
+/**
  * Ask the tools that this person has on this site, the ones about security first.
  *
  * @since 2.8.0
@@ -438,6 +456,7 @@ function es_optimizer_overview_get_findings( array $pages ): array {
 		'postmeta'  => [ es_optimizer_overview_find_post_meta( ... ) ],
 		'content'   => [ es_optimizer_overview_find_content( ... ) ],
 		'images'    => [ es_optimizer_overview_find_images( ... ) ],
+		'missing'   => [ es_optimizer_overview_find_missing( ... ) ],
 		'coupons'   => [ es_optimizer_overview_find_coupons( ... ) ],
 	];
 	$findings = [];

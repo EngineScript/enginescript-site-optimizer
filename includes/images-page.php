@@ -304,14 +304,14 @@ function es_optimizer_images_columns(): array {
 }
 
 /**
- * Judge listed images again, so the ones that were dealt with since the check are not shown.
+ * Read listed entries of the Media Library, and the posts that they belong to, with a few queries.
  *
  * @since 2.8.0
- * @param array<int, int> $ids IDs of the images.
- * @return array<int, array{post: WP_Post, judged: array{mime: string, width: int, height: int, bytes: int, is_large: bool, has_copy: bool}}> Images that are still too large, in the same order.
+ * @param array<int, int> $ids IDs of the entries, not more than one page of the list has.
+ * @return array<int, WP_Post> Entries that still exist, in the same order.
  */
-function es_optimizer_images_read_again( array $ids ): array {
-	// Reads all of them, and the posts that they belong to, with a few queries. A plugin for several languages must not hide any.
+function es_optimizer_images_read_posts( array $ids ): array {
+	// A plugin for several languages must not hide any.
 	$posts = get_posts( // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.get_posts_get_posts -- As said above.
 		[
 			'post_type'   => 'attachment',
@@ -324,19 +324,37 @@ function es_optimizer_images_read_again( array $ids ): array {
 
 	update_post_parent_caches( $posts );
 
+	return $posts;
+}
+
+/**
+ * Read what WordPress has stored about an entry, as es_optimizer_images_list_next() gives it.
+ *
+ * @since 2.8.0
+ * @param WP_Post $post Entry.
+ * @return array{file: string, mime: string, meta: array<array-key, mixed>} File below the uploads folder, MIME type, and metadata.
+ */
+function es_optimizer_images_read_entry( WP_Post $post ): array {
+	return [
+		'file' => es_optimizer_autoload_to_string( get_post_meta( $post->ID, '_wp_attached_file', true ) ),
+		'mime' => $post->post_mime_type,
+		'meta' => es_optimizer_support_to_array( wp_get_attachment_metadata( $post->ID, true ) ),
+	];
+}
+
+/**
+ * Judge listed images again, so the ones that were dealt with since the check are not shown.
+ *
+ * @since 2.8.0
+ * @param array<int, int> $ids IDs of the images.
+ * @return array<int, array{post: WP_Post, judged: array{mime: string, width: int, height: int, bytes: int, is_large: bool, has_copy: bool}}> Images that are still too large, in the same order.
+ */
+function es_optimizer_images_read_again( array $ids ): array {
 	$folder = es_optimizer_autoload_to_string( wp_get_upload_dir()['basedir'] );
 	$images = [];
 
-	foreach ( $posts as $post ) {
-		$meta   = wp_get_attachment_metadata( $post->ID, true );
-		$judged = es_optimizer_images_judge(
-			[
-				'file' => es_optimizer_autoload_to_string( get_post_meta( $post->ID, '_wp_attached_file', true ) ),
-				'mime' => $post->post_mime_type,
-				'meta' => is_array( $meta ) ? $meta : [],
-			],
-			$folder
-		);
+	foreach ( es_optimizer_images_read_posts( $ids ) as $post ) {
+		$judged = es_optimizer_images_judge( es_optimizer_images_read_entry( $post ), $folder );
 
 		if ( $judged['is_large'] ?? false ) {
 			$images[] = [
@@ -369,7 +387,7 @@ function es_optimizer_images_render_row( WP_Post $post, array $image, array $col
 	}
 
 	echo '<strong>' . esc_html( $title ) . '</strong><br />' . esc_html( $file ) . '<br />';
-	es_optimizer_images_render_links( $post->ID, $title );
+	es_optimizer_images_render_links( $post->ID, $title, es_optimizer_autoload_to_string( wp_get_attachment_url( $post->ID ) ) );
 	es_optimizer_render_row_toggle();
 	echo '</td>';
 	es_optimizer_render_list_cells(
@@ -404,13 +422,14 @@ function es_optimizer_images_get_title( WP_Post $post ): string {
  * Print the links to the entry of an image in the Media Library, and to its file.
  *
  * @since 2.8.0
- * @param int    $image_id    ID of the image.
- * @param string $title Its title.
+ * @param int    $image_id ID of the image.
+ * @param string $title    Its title.
+ * @param string $file_url Address of its file, or an empty string for no link to it.
  */
-function es_optimizer_images_render_links( int $image_id, string $title ): void {
+function es_optimizer_images_render_links( int $image_id, string $title, string $file_url ): void {
 	$links = [
 		[ es_optimizer_autoload_to_string( get_edit_post_link( $image_id, 'raw' ) ), __( 'Edit', 'enginescript-site-optimizer' ) ],
-		[ es_optimizer_autoload_to_string( wp_get_attachment_url( $image_id ) ), __( 'View the file', 'enginescript-site-optimizer' ) ],
+		[ $file_url, __( 'View the file', 'enginescript-site-optimizer' ) ],
 	];
 	$texts = [];
 
